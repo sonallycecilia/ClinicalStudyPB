@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { router } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { studies } from '../../../tests/fixtures/studies';
-import { completeFirstAccess } from '../../../tests/fixtures/completeFirstAccess';
 
 jest.mock('expo-secure-store');
 jest.setTimeout(30000);
@@ -21,6 +20,10 @@ beforeEach(() => {
   fetchMock.mockReset().mockImplementation(async url => {
     if (String(url).endsWith('/auth/me')) return response(200, user);
     if (String(url).endsWith('/me/studies')) return studyResponses.shift() ?? response(200, studies);
+    if (String(url).includes('/me/consents?estudo_id=')) {
+      const studyId = String(url).split('estudo_id=')[1];
+      return response(200, { estudo_id: studyId, versao: '1.0', texto: 'Termo de teste.', estado: 'aceito', aceito_em: '2026-11-26T12:00:00.000Z' });
+    }
     return response(201);
   });
   jest.mocked(SecureStore.getItemAsync).mockReset().mockResolvedValue('saved-token');
@@ -32,7 +35,6 @@ afterEach(() => {
 });
 async function openStudies() {
   const app = await renderRouter('./src/app', { initialUrl: '/' });
-  await completeFirstAccess();
   await screen.findByRole('button', { name: 'Ver detalhes de Qualidade do sono' });
   return app;
 }
@@ -60,7 +62,7 @@ describe('RF17 — detalhes dos estudos autenticados', () => {
     await waitFor(() => expect(app.getPathname()).toBe('/'));
     expect(screen.getByRole('button', { name: 'Ver detalhes de Qualidade do sono' })).toBeTruthy();
     const queries = fetchMock.mock.calls.filter(([url]) => String(url).includes('/me/studies'));
-    expect(queries).toHaveLength(2);
+    expect(queries).toHaveLength(3);
     for (const [url, options] of queries) {
       expect(url).toBe('http://localhost:3000/me/studies');
       expect(options?.headers).toEqual(expect.objectContaining({ Authorization: 'Bearer saved-token' }));

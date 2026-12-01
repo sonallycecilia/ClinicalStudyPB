@@ -26,7 +26,7 @@ A tabela distingue recursos integrados à API, comportamentos locais e interface
 | --- | --- | --- |
 | Acesso | Login com e-mail e senha | Integrado à API; exclusivo para contas ativas com perfil Participante. |
 | Sessão | Restauração, validação e encerramento | Integrado à API; token persistido no armazenamento seguro em Android/iOS. |
-| Primeiro acesso | Leitura e aceite do termo de consentimento | Implementado localmente; aceite mantido somente em memória. |
+| Consentimento por estudo | Consulta e aceite individual da versão vigente | Interface e serviço Mobile preparados para `/me/consents`; persistência e integração real aguardam a S3C-BE-05. Sem confirmação do servidor, o estudo e suas visitas permanecem bloqueados. |
 | Estudos | Listagem e detalhes das próprias participações | Integrados à API, com carregamento, estado vazio e recuperação de erros. |
 | Visitas | Próximas visitas, histórico e detalhes | Integrados à API, com filtros por situação e data. |
 | Perfil | Consulta dos dados da conta e logout | Implementados; sem edição de cadastro. |
@@ -62,20 +62,16 @@ O logout bloqueia as telas protegidas imediatamente, tenta revogar a sessão no 
 
 As consultas também descartam respostas de sessões anteriores para evitar a exibição de dados antigos após logout ou troca de conta.
 
-### Primeiro acesso e termo de consentimento
+### Termo e aceite específico por estudo
 
-O fluxo segue o protótipo do Figma:
+O login não apresenta nem exige um termo geral. A tela **Meus Estudos Clínicos** consulta o estado individual de cada participação; ao abrir um estudo, o aplicativo sempre verifica o estado e a versão vigentes no servidor antes de liberar os detalhes.
 
-1. Após autenticar sem aceite local válido, o participante acessa a tela **Primeiro acesso**.
-2. **Visualizar termo de consentimento** abre o documento completo, com instituição, versão, publicação e seções de conteúdo.
-3. A leitura possui rolagem independente e ações fixas no rodapé. **Confirmar aceite** permanece desabilitado até marcar a concordância.
-4. **Voltar sem aceitar** retorna ao primeiro acesso e mantém **Continuar** desabilitado.
-5. A confirmação retorna ao primeiro acesso com o estado **Lido e aceito**. O termo pode ser reaberto para consulta antes de continuar.
-6. **Continuar** libera o acesso a estudos, visitas e perfil. A opção **Sair** mantém o encerramento real da sessão disponível durante o primeiro acesso.
+- Aceite pendente: apresenta o texto completo enviado pelo serviço, identifica o estudo e a versão, e mantém os detalhes bloqueados. **Agora não** retorna à lista sem registrar recusa nem alterar a inclusão.
+- **Li e aceito** envia `POST /me/consents` com `estudo_id` e `versao`. A tela só confirma o aceite após resposta válida do servidor; se a resposta falhar, consulta novamente antes de permitir outra tentativa.
+- Falha de consulta mantém o estudo bloqueado e oferece **Tentar novamente**. As visitas também são ocultadas até que o aceite esteja confirmado.
+- O estado não é gravado em armazenamento local. Novo login, troca de conta e versão atualizada dependem da nova consulta autenticada.
 
-O documento atual é a versão **1.0**, publicada em **novembro de 2026**, e está definido em [`src/consent/consentTerm.ts`](src/consent/consentTerm.ts).
-
-O aceite associa o ID da conta autenticada, a versão do documento e a data/hora. Esse registro fica **somente em memória**, sem chamada de gravação na API. Na mesma execução, sair e entrar na mesma conta conserva o aceite; outra conta precisa aceitar separadamente. Reiniciar o processo do aplicativo ou recarregar a web elimina esse registro e exige novo aceite. O bloqueio é uma regra de navegação do mobile; não constitui uma exigência adicional dos endpoints `/me/*` no backend.
+O contrato documentado pela S3C-PO-02 prevê `GET /me/consents?estudo_id=...` e `POST /me/consents`. A camada Mobile está preparada em [`src/consent/participantStudyConsentApi.ts`](src/consent/participantStudyConsentApi.ts), mas o backend ainda não implementa essas rotas. A funcionalidade integrada requer a conclusão da S3C-BE-05; até lá, a resposta de rota inexistente é tratada como falha, nunca como aceite.
 
 ### Estudos clínicos
 
@@ -319,14 +315,12 @@ mobile/
 | --- | --- | --- |
 | `/login` | Login | Sem sessão autenticada. |
 | `/session` | Verificação e recuperação da sessão | Inicialização, validação ou falha de verificação. |
-| `/primeiro-acesso` | Boas-vindas e situação do termo | Participante autenticado no fluxo de primeiro acesso. |
-| `/termo-consentimento` | Leitura e aceite do termo | Participante autenticado no fluxo de primeiro acesso. |
-| `/` | Meus Estudos Clínicos | Participante autenticado após aceite e continuidade. |
-| `/estudos/[id]` | Detalhes do estudo | Mesmo controle de acesso; dados das próprias participações. |
-| `/visitas` | Próximas visitas e histórico | Participante autenticado após aceite e continuidade. |
+| `/` | Meus Estudos Clínicos e estados de aceite | Participante autenticado. |
+| `/estudos/[id]` | Termo pendente ou detalhes do estudo | Participante autenticado; os detalhes exigem aceite confirmado pelo servidor. |
+| `/visitas` | Próximas visitas e histórico | Participante autenticado; visitas sem aceite confirmado ficam bloqueadas. |
 | `/visitas/[id]` | Detalhes da visita | Mesmo controle de acesso; dados da agenda carregada. |
 | `/visitas/[id]/[action]` | Prévia de confirmação ou reagendamento | Ações `confirmar` e `reagendar` para visitas agendadas. |
-| `/perfil` | Minha conta | Participante autenticado após aceite e continuidade. |
+| `/perfil` | Minha conta | Participante autenticado. |
 
 ## Interface e acessibilidade
 

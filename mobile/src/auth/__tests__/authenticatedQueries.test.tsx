@@ -81,7 +81,21 @@ describe('Consultas com a sessão real do AuthContext', () => {
     }
     expect(SecureStore.getItemAsync).toHaveBeenCalledTimes(1);
     expect(SecureStore.setItemAsync).toHaveBeenCalledTimes(1);
-    expect(Object.keys(client)).toEqual(['get']);
+    expect(Object.keys(client)).toEqual(['get', 'post']);
+    expect(result.current).not.toHaveProperty('accessToken');
+  });
+
+  it('envia registro do aceite pelo cliente autenticado, sem expor nem reler o token', async () => {
+    const { result } = await loggedIn();
+    const client = result.current.client!;
+    const registration = { estudo_id: 'study-1', versao: '1.0', estado: 'aceito', aceito_em: '2026-11-26T12:00:00Z' };
+    fetchMock.mockResolvedValueOnce(response(201, registration));
+    await expect(client.post('/me/consents', { estudo_id: 'study-1', versao: '1.0' })).resolves.toEqual(registration);
+    expect(fetchMock).toHaveBeenLastCalledWith('https://api.example.test/base/me/consents', expect.objectContaining({
+      method: 'POST', body: JSON.stringify({ estudo_id: 'study-1', versao: '1.0' }),
+      headers: expect.objectContaining({ Authorization: 'Bearer token-1' }),
+    }));
+    expect(SecureStore.getItemAsync).toHaveBeenCalledTimes(1);
     expect(result.current).not.toHaveProperty('accessToken');
   });
 

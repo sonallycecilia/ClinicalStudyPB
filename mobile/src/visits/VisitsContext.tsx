@@ -1,9 +1,12 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import type { AuthenticatedHttpClient } from '../api/http';
 import { participantVisitsService, type Visit, type VisitScope, visitsForScope } from './participantVisitsApi';
+import { participantStudyConsentService } from '../consent/participantStudyConsentApi';
 
-type VisitState = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'success'; visits: Visit[] };
+type VisitState = { kind: 'loading' } | { kind: 'error'; message: string } | {
+  kind: 'success'; visits: Visit[]; blockedStudies: { pending: number; unverified: number };
+};
 const VisitsContext = createContext<{
   state: VisitState; scope: VisitScope; setScope: (scope: VisitScope) => void;
   retry: () => void;
@@ -15,6 +18,7 @@ export function VisitsProvider({ children }: { children: ReactNode }) {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ user: typeof user; client: AuthenticatedHttpClient; scope: VisitScope; attempt: number; state: VisitState } | null>(null);
   const active = status === 'authenticated' && user?.role === 'Participante' && user.status === 'Ativo';
+  const retry = useCallback(() => setAttempt(value => value + 1), []);
   useEffect(() => {
     if (!active || !client) return;
     const sessionClient = client;
@@ -30,7 +34,25 @@ export function VisitsProvider({ children }: { children: ReactNode }) {
           && !visit.location
           ? { ...visit, location: 'Centro de Pesquisa ClinicalStudyPB — João Pessoa/PB ' }
           : visit);
-        save({ kind: 'success', visits: visitsForScope(displayVisits, scope) });
+        const studyIds = [...new Set(displayVisits.map(visit => visit.studyId))];
+        const consentResults = await Promise.all(studyIds.map(async studyId => {
+          try {
+            const consent = await participantStudyConsentService.getForStudy(sessionClient, studyId);
+            return { studyId, accepted: consent.estado === 'aceito', verified: true };
+          } catch {
+            return { studyId, accepted: false, verified: false };
+          }
+        }));
+        const acceptedStudies = new Set(consentResults.filter(result => result.accepted).map(result => result.studyId));
+        const blockedStudies = {
+          pending: consentResults.filter(result => result.verified && !result.accepted).length,
+          unverified: consentResults.filter(result => !result.verified).length,
+        };
+        save({
+          kind: 'success',
+          visits: visitsForScope(displayVisits.filter(visit => acceptedStudies.has(visit.studyId)), scope),
+          blockedStudies,
+        });
       } catch (reason) {
         save({ kind: 'error', message: reason instanceof Error ? reason.message : 'Não foi possível carregar suas visitas. Tente novamente.' });
       }
@@ -38,9 +60,10 @@ export function VisitsProvider({ children }: { children: ReactNode }) {
     void load();
     return () => { current = false; };
   }, [active, user, client, scope, attempt]);
-  const state: VisitState = active && result?.user === user && result.client === client && result.scope === scope && result.attempt === attempt
-    ? result.state : { kind: 'loading' };
-  return <VisitsContext.Provider value={{ state, scope, setScope, retry: () => setAttempt(value => value + 1) }}>{children}</VisitsContext.Provider>;
+  const state = useMemo<VisitState>(() => active && result?.user === user && result.client === client && result.scope === scope && result.attempt === attempt
+    ? result.state : { kind: 'loading' }, [active, attempt, client, result, scope, user]);
+  const value = useMemo(() => ({ state, scope, setScope, retry }), [state, scope, retry]);
+  return <VisitsContext.Provider value={value}>{children}</VisitsContext.Provider>;
 }
 
 export function useVisits() {

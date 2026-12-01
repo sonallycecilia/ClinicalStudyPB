@@ -1,20 +1,36 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useAuth } from '../auth/AuthContext';
 import { DashboardScaffold } from '../components/DashboardScaffold';
 import { Icon } from '../components/Icon';
 import { StudyBadge, StudyDates, StudyWithdrawalPreview } from '../components/StudyCard';
+import { StudyConsentTerm } from '../components/StudyConsentTerm';
 import { StudyStates } from '../components/StudyStates';
+import { useParticipantStudyConsent } from '../consent/useParticipantStudyConsent';
 import { useParticipantStudies } from '../studies/useParticipantStudies';
 import { colors, shadows, useTypography } from '../ui/theme';
+import { useState } from 'react';
 
 export default function StudyDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { client } = useAuth();
   const { state, retry } = useParticipantStudies();
+  const [openedAfterAcceptance, setOpenedAfterAcceptance] = useState(false);
   const type = useTypography();
   // Resolve only from E09, never from the administrative study endpoint or route data.
   const participation = state.kind === 'success' ? state.studies.find(item => item.study.id === id) : undefined;
+  const consentFlow = useParticipantStudyConsent(client, participation?.study.id);
+  const backToStudies = () => router.replace('/');
+
+  if (participation && (consentFlow.state.kind !== 'accepted'
+    && !(consentFlow.state.kind === 'confirmed' && openedAfterAcceptance))) {
+    return <StudyConsentTerm study={participation.study} state={consentFlow.state}
+      onBack={backToStudies} onAccept={() => void consentFlow.accept()} onRetry={consentFlow.retry}
+      onContinue={() => setOpenedAfterAcceptance(true)} />;
+  }
+
   return <DashboardScaffold activeTab="studies">
-    <Pressable accessibilityRole="button" onPress={() => router.canGoBack() ? router.back() : router.replace('/')}
+    <Pressable accessibilityRole="button" onPress={backToStudies}
       style={styles.back}><Icon name="arrowLeft" size={16} color={colors.brand} />
       <Text style={[styles.backText, type.extraBold]}>Voltar aos meus estudos</Text></Pressable>
     {!participation ? <StudyStates state={state} onRetry={retry} missing /> : <View style={styles.card}>

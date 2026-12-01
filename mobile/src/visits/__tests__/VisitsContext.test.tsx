@@ -13,6 +13,15 @@ jest.mock('../participantVisitsApi', () => ({
   ...jest.requireActual<typeof import('../participantVisitsApi')>('../participantVisitsApi'),
   participantVisitsService: { listForAuthenticatedParticipant: (scope: VisitScope) => mockList(scope) },
 }));
+jest.mock('../../consent/participantStudyConsentApi', () => ({
+  ...jest.requireActual<typeof import('../../consent/participantStudyConsentApi')>('../../consent/participantStudyConsentApi'),
+  participantStudyConsentService: {
+    getForStudy: jest.fn(async (_client: unknown, studyId: string) => ({
+      estudo_id: studyId, versao: '1.0', texto: 'Termo de teste.', estado: 'aceito', aceito_em: '2026-11-26T12:00:00.000Z',
+    })),
+    registerAcceptance: jest.fn(),
+  },
+}));
 const user = { id: 'participant-1', name: 'Ana Costa', email: 'ana@example.test', role: 'Participante' as const, status: 'Ativo' as const, phone: '', createdAt: '' };
 function Probe() {
   const { state, setScope } = useVisits();
@@ -26,7 +35,7 @@ function deferred() {
 }
 beforeEach(() => {
   jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-22T12:00:00Z'));
-  mockAuth = { status: 'authenticated', user, client: { get: async () => [] }, message: null, login: async () => {}, logout: async () => {}, retry: async () => {} };
+  mockAuth = { status: 'authenticated', user, client: { get: async () => [], post: async () => ({}) }, message: null, login: async () => {}, logout: async () => {}, retry: async () => {} };
   mockList.mockReset();
 });
 afterEach(() => { jest.restoreAllMocks(); });

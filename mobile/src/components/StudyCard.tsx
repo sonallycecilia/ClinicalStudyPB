@@ -43,7 +43,11 @@ export function StudyWithdrawalPreview() {
   </View>;
 }
 
-export function StudyCard({ participation, onSelect }: { participation: ParticipantStudy; onSelect: () => void }) {
+export type StudyConsentBadgeState = 'loading' | 'pending' | 'accepted' | 'error';
+
+export function StudyCard({ participation, onSelect, consentState }: {
+  participation: ParticipantStudy; onSelect: () => void; consentState: StudyConsentBadgeState;
+}) {
   const { study, participationStatus } = participation;
   const type = useTypography();
   return <View style={styles.card}>
@@ -53,11 +57,17 @@ export function StudyCard({ participation, onSelect }: { participation: Particip
       <Text accessibilityRole="header" style={[styles.title, type.extraBold]}>{study.title}</Text>
       <Text numberOfLines={3} style={[styles.description, type.regular]}>{study.objective}</Text>
       <Text style={[styles.description, type.regular]}>Participação: {participationStatus}</Text>
+      <View style={[styles.consentBadge, consentState === 'accepted' ? styles.acceptedBadge : consentState === 'error' ? styles.errorBadge : styles.pendingBadge]}>
+        <Text style={[styles.consentBadgeText, type.extraBold]}>
+          {consentState === 'accepted' ? 'Aceite confirmado' : consentState === 'error' ? 'Aceite não verificado' : consentState === 'loading' ? 'Verificando aceite…' : 'Aceite pendente'}
+        </Text>
+      </View>
       <View style={styles.period}><StudyDates study={study} /></View>
       <Pressable accessibilityRole="button" accessibilityLabel={`Ver detalhes de ${study.title}`} onPress={onSelect}
         style={({ pressed }) => [styles.details, pressed && { backgroundColor: colors.brandPale }]}>
-        <Text style={[styles.detailsText, type.extraBold]}>Ver detalhes</Text><Icon name="chevron" color={colors.brand} size={16} />
+        <Text style={[styles.detailsText, type.extraBold]}>{consentState === 'accepted' ? 'Acessar estudo' : 'Ler termo do estudo'}</Text><Icon name="chevron" color={colors.brand} size={16} />
       </Pressable>
+      {consentState !== 'accepted' && <Text style={[styles.lockedHint, type.regular]}>Incluído no estudo · conteúdo bloqueado</Text>}
       {participationStatus === 'Ativo' && <StudyWithdrawalPreview />}
     </View>
   </View>;
@@ -70,6 +80,10 @@ const styles = StyleSheet.create({
   badge: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: colors.brandPale },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.brand }, badgeText: { fontSize: 11, color: colors.brandDark },
   title: { fontSize: 18, color: colors.ink, lineHeight: 25 }, description: { fontSize: 14, color: colors.muted, lineHeight: 22, marginTop: 8 },
+  consentBadge: { alignSelf: 'flex-start', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 6, marginTop: 12 },
+  acceptedBadge: { backgroundColor: colors.successSoft }, pendingBadge: { backgroundColor: colors.preparation },
+  errorBadge: { backgroundColor: colors.alertPale }, consentBadgeText: { color: colors.ink, fontSize: 11 },
+  lockedHint: { fontSize: 12, lineHeight: 18, color: colors.muted, textAlign: 'center', marginTop: 8 },
   period: { marginTop: 20, borderTopWidth: 1, borderColor: colors.line, paddingTop: 16 },
   dates: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12 },
   calendar: { width: 36, height: 36, borderRadius: 12, backgroundColor: colors.brandPale, alignItems: 'center', justifyContent: 'center' },
