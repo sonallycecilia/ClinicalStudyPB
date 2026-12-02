@@ -232,14 +232,14 @@ Execute apenas o comando da plataforma desejada. O simulador iOS requer macOS; n
 
 ### Conta de demonstração
 
-Após executar o seed, utilize a conta do perfil Participante:
+Após executar o seed, utilize a conta oficial de participante:
 
-| Campo | Valor |
-| --- | --- |
-| E-mail | `bianca.oliveira@clinicalstudypb.test` |
-| Senha | `Demo123!` |
+| Nome | Perfil | E-mail/login | Senha fictícia | Finalidade | Limitação conhecida |
+| --- | --- | --- | --- | --- | --- |
+| Bianca Oliveira | Participante | `bianca.oliveira@clinicalstudypb.test` | `Demo123!` | Acessar o aplicativo do participante. | O seed cria a conta, mas não cria participação em estudo nem visitas; até que exista um vínculo, a lista de estudos pode ficar vazia. |
 
 Contas de Administrador, Pesquisador e Coordenador são recusadas pelo mobile. O primeiro login da execução passa pelo termo de consentimento antes de liberar o dashboard.
+As demais contas oficiais e as credenciais de cada perfil estão no [README principal](../README.md); usuários `example.test` usados em testes automatizados são fixtures isoladas, não contas do seed.
 
 ## Configuração da conexão com a API
 

@@ -50,7 +50,7 @@ interface RequestRow {
 /** Linhas demonstrativas do relatório de visitas (tela de Relatórios, fora do escopo de RF12–RF16). */
 const reportVisitRows: string[][] = [
   ['Bianca Oliveira', 'Qualidade do sono', '24/10/2026 · 09:00', 'Confirmada'],
-  ['Rafael Lima', 'Pressão arterial', '24/10/2026 · 10:30', 'Aguardando'],
+  ['Lucas Martins', 'Pressão arterial', '24/10/2026 · 10:30', 'Aguardando'],
   ['Ana Maria', 'Atividade física', '25/10/2026 · 14:00', 'Confirmada'],
   ['Bianca Oliveira', 'Qualidade do sono', '26/10/2026 · 08:30', 'Reagendamento'],
 ];

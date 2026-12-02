@@ -148,7 +148,7 @@ describe('HomeScreen — estudos do participante', () => {
     mockListForAuthenticatedParticipant.mockReturnValueOnce(pending.promise).mockResolvedValueOnce([otherStudy]);
     const app = await render(<HomeScreen />);
 
-    const nextParticipant = { ...participant, id: 'participant-2', name: 'Ana Costa' };
+    const nextParticipant = { ...participant, id: 'participant-2', name: 'Ana Costa', email: 'next.participant@example.test' };
     await act(async () => {
       mockAuth = authenticatedUser(nextParticipant);
       app.rerender(<HomeScreen />);
