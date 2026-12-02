@@ -203,8 +203,3 @@ Cada linha abaixo corresponde a uma única Task. A tabela serve tanto à equipe 
 | S4-QA-REV · Participar da review e retrospectiva | Demonstrar ou verificar as entregas de Zeton, registrar resultado, impedimento e ação de melhoria para a próxima sprint. | Zeton | 2 | 1 | Requirements | S4-REL | S4-QA-05 | S4-PO-06 |
 
 **Conferência do PO após o cadastro:** cada um dos seis integrantes tem 38h de Remaining Work inicial, incluindo uma task de sincronização de 1h e uma task de review/retro de 1h por pessoa. As tasks dos sete PBIs S3C somam 39h e já estão incluídas nas 228h cadastradas. As 12h de reserva permanecem livres, com 2h por integrante. Vincular o quadro e os gráficos reais ao README no fechamento.
-
-**Ata D01–D10 e contratos:** [Especificação de contratos e aceite do PO](https://chatgpt.com/library?file_id=libfile_2bfb16c97924819190c5327c9d488628&account_id=personal).
-
-**Documentos de referência:** `ProjetoES2.md`, seções 3, 5, 7 e 10; `planejamento-sprint4-clinicalstudypb.md`, seções 2 a 5. Datas, capacidade e papéis seguem a solicitação atual.
-
