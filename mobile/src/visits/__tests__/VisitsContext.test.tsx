@@ -32,9 +32,11 @@ function Probe() {
   const confirmationError = confirmationStates[visits[0].id];
   return <><Text>{state.kind}</Text>{state.kind === 'success' && state.visits.map(visit => <Text key={visit.id}>{visit.plannedVisitName}</Text>)}
     {state.kind === 'success' && state.visits.map(visit => <Text key={`confirm-${visit.id}`}>{visit.attendanceConfirmed ? `Confirmada|${visit.status}|${visit.confirmedAt}` : `Nao confirmada|${visit.status}`}</Text>)}
+    <Text testID="confirmation-state">{confirmationStates[visits[0].id]?.kind ?? 'idle'}</Text>
     {confirmationError?.kind === 'error' && <Text>{confirmationError.message}</Text>}
     {state.kind === 'success' && <Pressable accessibilityRole="button" onPress={() => void confirmAttendance(visits[0].id).catch(() => {})}><Text>Confirmar visita</Text></Pressable>}
-    <Pressable accessibilityRole="button" onPress={() => setScope('history')}><Text>Histórico</Text></Pressable></>;
+    <Pressable accessibilityRole="button" onPress={() => setScope('history')}><Text>Histórico</Text></Pressable>
+    <Pressable accessibilityRole="button" onPress={() => setScope('upcoming')}><Text>Próximas</Text></Pressable></>;
 }
 function deferred() {
   let resolve!: (visits: Visit[]) => void;
@@ -172,4 +174,75 @@ it('ignora resposta pendente após logout', async () => {
     confirmedAt: '2026-11-22T12:30:00.000Z',
   }); });
   expect(screen.queryByText('Confirmada|Agendada|2026-11-22T12:30:00.000Z')).toBeNull();
+});
+
+it('uma operação antiga não libera o bloqueio de confirmação da nova sessão', async () => {
+  let resolveOld!: (value: unknown) => void;
+  let resolveCurrent!: (value: unknown) => void;
+  mockList.mockResolvedValue([visits[0]]);
+  mockConfirm
+    .mockReturnValueOnce(new Promise(done => { resolveOld = done; }))
+    .mockReturnValueOnce(new Promise(done => { resolveCurrent = done; }));
+  const app = await render(<VisitsProvider><Probe /></VisitsProvider>);
+  await screen.findByText('Nao confirmada|Agendada');
+  await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Confirmar visita' })); });
+  expect(screen.getByTestId('confirmation-state').props.children).toBe('sending');
+
+  await act(async () => {
+    mockAuth = {
+      ...mockAuth,
+      user: { ...user, id: 'participant-2' },
+      client: { get: async () => [], post: async () => ({}) },
+    };
+    app.rerender(<VisitsProvider><Probe /></VisitsProvider>);
+  });
+  await screen.findByText('Nao confirmada|Agendada');
+  expect(screen.getByTestId('confirmation-state').props.children).toBe('idle');
+  await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Confirmar visita' })); });
+  expect(mockConfirm).toHaveBeenCalledTimes(2);
+
+  await act(async () => { resolveOld({
+    scheduledVisitId: 1, scheduledDate: '2026-11-29', status: 'Agendada',
+    attendanceConfirmed: true, confirmedAt: '2026-11-22T12:30:00.000Z',
+  }); });
+  expect(screen.getByTestId('confirmation-state').props.children).toBe('sending');
+  await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Confirmar visita' })); });
+  expect(mockConfirm).toHaveBeenCalledTimes(2);
+
+  await act(async () => { resolveCurrent({
+    scheduledVisitId: 1, scheduledDate: '2026-11-29', status: 'Agendada',
+    attendanceConfirmed: true, confirmedAt: '2026-11-22T12:31:00.000Z',
+  }); });
+  expect(await screen.findByText('Confirmada|Agendada|2026-11-22T12:31:00.000Z')).toBeTruthy();
+});
+
+it('descarta erro local ao trocar o escopo', async () => {
+  mockList.mockResolvedValue([visits[0], visits[3]]);
+  mockConfirm.mockRejectedValueOnce(new Error('falha'));
+  await render(<VisitsProvider><Probe /></VisitsProvider>);
+  await screen.findByText('Nao confirmada|Agendada');
+  await fireEvent.press(screen.getByRole('button', { name: 'Confirmar visita' }));
+  expect(await screen.findByText('Não foi possível confirmar sua presença. Tente novamente.')).toBeTruthy();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Histórico' }));
+  await screen.findByText(visits[3].plannedVisitName);
+  expect(screen.getByTestId('confirmation-state').props.children).toBe('idle');
+  expect(screen.queryByText('Não foi possível confirmar sua presença. Tente novamente.')).toBeNull();
+});
+
+it('usa confirmação válida devolvida pela nova sessão sem apagar seus dados', async () => {
+  mockList
+    .mockResolvedValueOnce([visits[0]])
+    .mockResolvedValueOnce([{ ...visits[0], attendanceConfirmed: true, confirmedAt: '2026-11-22T12:30:00.000Z' }]);
+  const app = await render(<VisitsProvider><Probe /></VisitsProvider>);
+  await screen.findByText('Nao confirmada|Agendada');
+  await act(async () => {
+    mockAuth = {
+      ...mockAuth,
+      user: { ...user, id: 'participant-2' },
+      client: { get: async () => [], post: async () => ({}) },
+    };
+    app.rerender(<VisitsProvider><Probe /></VisitsProvider>);
+  });
+  expect(await screen.findByText('Confirmada|Agendada|2026-11-22T12:30:00.000Z')).toBeTruthy();
 });
