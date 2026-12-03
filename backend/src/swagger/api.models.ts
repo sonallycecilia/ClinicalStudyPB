@@ -73,6 +73,75 @@ import type {
 import { ArrayMinSize, IsArray, IsUUID, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 
+export class ParticipantConsentConflictResponseDto {
+  @ApiProperty({ example: 409 })
+  statusCode!: number;
+
+  @ApiProperty({ example: 'Conflict' })
+  error!: string;
+
+  @ApiProperty({ example: 'Versão desatualizada. Consulte o termo vigente para nova leitura.' })
+  message!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  estudo_id!: string;
+
+  @ApiProperty({ example: '1.0' })
+  versao!: string;
+
+  @ApiProperty({ description: 'Texto vigente para nova leitura.' })
+  texto!: string;
+}
+
+export class ParticipantConsentQueryDto {
+  @ApiProperty({ format: 'uuid', description: 'Estudo com inclusão vinculada à conta autenticada.' })
+  @IsUUID()
+  estudo_id!: string;
+}
+
+export class AcceptParticipantConsentRequestDto extends ParticipantConsentQueryDto {
+  @ApiProperty({ example: '1.0', description: 'Versão vigente apresentada na consulta do termo.' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(50)
+  @Matches(/\S/)
+  versao!: string;
+}
+
+export class ParticipantConsentResponseDto {
+  @ApiProperty({ format: 'uuid' })
+  estudo_id!: string;
+
+  @ApiProperty({ example: '1.0' })
+  versao!: string;
+
+  @ApiProperty({ enum: ['aceito'] })
+  estado!: 'aceito';
+
+  @ApiProperty({ format: 'date-time', description: 'Instante original do aceite em UTC, atribuído pelo servidor.' })
+  aceito_em!: string;
+}
+
+export class ParticipantConsentTermResponseDto {
+  @ApiProperty({ format: 'uuid' })
+  estudo_id!: string;
+
+  @ApiProperty({ example: 'Qualidade do sono' })
+  estudo_nome!: string;
+
+  @ApiProperty({ example: '1.0' })
+  versao!: string;
+
+  @ApiProperty({ description: 'Texto integral vigente da S3C-PO-02, com o nome do estudo.' })
+  texto!: string;
+
+  @ApiProperty({ enum: ['pendente', 'aceito'] })
+  estado!: 'pendente' | 'aceito';
+
+  @ApiPropertyOptional({ format: 'date-time', description: 'Presente somente quando esta versão foi aceita.' })
+  aceito_em?: string;
+}
+
 export class ApiErrorResponseDto {
   @ApiProperty({ example: 400, description: 'Código HTTP da resposta.' })
   statusCode!: number;
