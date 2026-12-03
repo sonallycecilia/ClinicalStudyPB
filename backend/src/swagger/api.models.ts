@@ -16,6 +16,7 @@ import {
   Validate,
   ValidationArguments,
   ValidatorConstraint,
+  ValidateIf,
   isISO8601,
 } from 'class-validator';
 import { USER_ROLES } from '../users/user.types.js';
@@ -26,6 +27,7 @@ import type { StudyKind, StudySymbol } from '../studies/study.types.js';
 import type { CriterionType } from '../studies/criteria.types.js';
 import type {
   CreatePlannedVisitInput,
+  UpdatePlannedVisitInput,
   CreateVisitActivityInput,
 } from '../studies/visits.types.js';
 import type {
@@ -454,6 +456,52 @@ export class CreatePlannedVisitRequestDto implements CreatePlannedVisitInput {
     maxLength: 2000,
     nullable: true,
     example: 'Realizada após a inclusão.',
+  })
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim() || null : value,
+  )
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  description?: string | null;
+}
+
+export class UpdatePlannedVisitRequestDto implements UpdatePlannedVisitInput {
+  @ApiPropertyOptional({ minLength: 1, maxLength: 150, example: 'Consulta de retorno' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(150)
+  name?: string;
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 1,
+    example: 2,
+    description: 'Editável somente enquanto a visita não possui agendamentos.',
+  })
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsInt()
+  @Min(1)
+  order?: number;
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 0,
+    nullable: true,
+    example: 30,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  intervalDays?: number | null;
+
+  @ApiPropertyOptional({
+    maxLength: 2000,
+    nullable: true,
+    type: String,
+    example: 'Realizada após a primeira avaliação.',
   })
   @Transform(({ value }) =>
     typeof value === 'string' ? value.trim() || null : value,

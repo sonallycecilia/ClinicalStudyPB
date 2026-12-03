@@ -286,6 +286,11 @@ describe('Consultas autenticadas do participante (E2E)', () => {
       createPlannedVisit(withdrawnStudy.id, 2),
     ]);
     const foreignPlan = await createPlannedVisit(foreignStudy.id, 1);
+    const activity = await request(api())
+      .post(`/studies/${activeStudy.id}/visits/${activePlans[3]!.id}/activities`)
+      .set('Authorization', bearer(researcherToken))
+      .send({ name: 'Avaliação fictícia', type: 'Exame' })
+      .expect(201);
     const activeFuture = await insertScheduledVisit(
       active.participationId,
       activePlans[0]!.id,
@@ -353,11 +358,6 @@ describe('Consultas autenticadas do participante (E2E)', () => {
       'Agendada',
     );
 
-    const activity = await request(api())
-      .post(`/studies/${activeStudy.id}/visits/${activePlans[3]!.id}/activities`)
-      .set('Authorization', bearer(researcherToken))
-      .send({ name: 'Avaliação fictícia', type: 'Exame' })
-      .expect(201);
     await fixture.app.get(DatabaseService).query(
       `INSERT INTO resultados_avaliacao
          (id_visita, id_atividade, id_registrado_por, valor_ficticio)
