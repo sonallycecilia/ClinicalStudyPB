@@ -15,6 +15,11 @@ import { VisitsService } from './visits.service.js';
 import { ParticipantVisitsController } from './participant-visits.controller.js';
 import { ParticipantVisitsService } from './participant-visits.service.js';
 import { ParticipantSelfServiceController } from './participant-self-service.controller.js';
+import { ParticipantConsentsController } from './participant-consents.controller.js';
+import {
+  ParticipantConsentsService,
+  ParticipantConsentTerm,
+} from './participant-consents.service.js';
 import {
   ParticipantSelfService,
   ParticipantSelfServiceClock,
@@ -31,6 +36,7 @@ import {
     CandidatesController,
     ParticipantVisitsController,
     ParticipantSelfServiceController,
+    ParticipantConsentsController,
   ],
   providers: [
     StudiesService,
@@ -40,6 +46,8 @@ import {
     ParticipantVisitsService,
     ParticipantSelfService,
     ParticipantSelfServiceClock,
+    ParticipantConsentsService,
+    ParticipantConsentTerm,
     AccessTokenGuard,
     RolesGuard,
   ],

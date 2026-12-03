@@ -3,9 +3,11 @@ import {
   Controller,
   Get,
   Param,
+  Patch,
   ParseUUIDPipe,
   Post,
   Req,
+  UnprocessableEntityException,
   UseGuards,
   UsePipes,
   ValidationPipe,
@@ -24,6 +26,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
   ApiConflictResponse,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { AccessTokenGuard } from '../auth/access-token.guard.js';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.js';
@@ -33,6 +36,7 @@ import {
   ApiErrorResponseDto,
   CreatePlannedVisitRequestDto,
   CreateVisitActivityRequestDto,
+  UpdatePlannedVisitRequestDto,
   PlannedVisitResponseDto,
   VisitActivityResponseDto,
 } from '../swagger/api.models.js';
@@ -42,6 +46,17 @@ const visitBodyValidationPipe = new ValidationPipe({
   transform: true,
   whitelist: true,
   forbidNonWhitelisted: true,
+});
+
+const unprocessableBodyValidationPipe = new ValidationPipe({
+  transform: true,
+  whitelist: true,
+  forbidNonWhitelisted: true,
+  exceptionFactory: (errors) => new UnprocessableEntityException({
+    statusCode: 422,
+    message: errors.flatMap((error) => Object.values(error.constraints ?? {})),
+    error: 'Unprocessable Entity',
+  }),
 });
 
 @Controller('studies/:studyId/visits')
@@ -103,6 +118,32 @@ export class VisitsController {
     return this.visitsService.create(studyId, input, request.user!.sub);
   }
 
+  @Patch(':visitId')
+  @Roles('Pesquisador')
+  @ApiOperation({
+    summary: 'Editar uma visita prevista do estudo',
+    description:
+      'Atualização parcial com pelo menos um campo. Em visita com agendamentos de qualquer situação, somente nome, intervalo e descrição podem ser alterados (D09).',
+  })
+  @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
+  @ApiParam({ name: 'visitId', description: 'UUID da visita prevista.', format: 'uuid' })
+  @ApiBody({ type: UpdatePlannedVisitRequestDto })
+  @ApiOkResponse({ description: 'Visita prevista atualizada.', type: PlannedVisitResponseDto })
+  @ApiBadRequestResponse({ description: 'Parâmetros studyId ou visitId inválidos.', type: ApiErrorResponseDto })
+  @ApiUnauthorizedResponse({ description: 'Token ausente, inválido ou expirado.', type: ApiErrorResponseDto })
+  @ApiForbiddenResponse({ description: 'Somente o pesquisador ativo responsável pelo estudo pode editar visitas.', type: ApiErrorResponseDto })
+  @ApiNotFoundResponse({ description: 'Estudo ou visita prevista não encontrada neste estudo.', type: ApiErrorResponseDto })
+  @ApiUnprocessableEntityResponse({ description: 'Corpo inválido ou vazio, estudo encerrado, ordem já utilizada ou alteração de ordem bloqueada por agendamentos.', type: ApiErrorResponseDto })
+  @UsePipes(unprocessableBodyValidationPipe)
+  update(
+    @Param('studyId', new ParseUUIDPipe()) studyId: string,
+    @Param('visitId', new ParseUUIDPipe()) visitId: string,
+    @Body() input: UpdatePlannedVisitRequestDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.visitsService.update(studyId, visitId, input, request.user!.sub);
+  }
+
   @Get(':visitId/activities')
   @ApiOperation({ summary: 'Listar atividades de uma visita prevista do estudo' })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
@@ -122,16 +163,20 @@ export class VisitsController {
 
   @Post(':visitId/activities')
   @Roles('Pesquisador')
-  @ApiOperation({ summary: 'Cadastrar uma atividade em uma visita prevista' })
+  @ApiOperation({
+    summary: 'Cadastrar uma atividade em uma visita prevista',
+    description: 'Permitido somente em visitas sem agendamentos. As atividades anteriores são preservadas.',
+  })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
   @ApiParam({ name: 'visitId', description: 'UUID da visita prevista.', format: 'uuid' })
   @ApiBody({ type: CreateVisitActivityRequestDto })
   @ApiCreatedResponse({ description: 'Atividade cadastrada.', type: VisitActivityResponseDto })
-  @ApiBadRequestResponse({ description: 'Parâmetros inválidos ou dados obrigatórios ausentes ou inválidos.', type: ApiErrorResponseDto })
+  @ApiBadRequestResponse({ description: 'Parâmetros studyId ou visitId inválidos.', type: ApiErrorResponseDto })
   @ApiUnauthorizedResponse({ description: 'Token ausente, inválido ou expirado.', type: ApiErrorResponseDto })
   @ApiForbiddenResponse({ description: 'Somente o pesquisador proprietário pode cadastrar atividades.', type: ApiErrorResponseDto })
   @ApiNotFoundResponse({ description: 'Estudo ou visita prevista não encontrada neste estudo.', type: ApiErrorResponseDto })
-  @UsePipes(visitBodyValidationPipe)
+  @ApiUnprocessableEntityResponse({ description: 'Dados inválidos, estudo encerrado ou visita prevista já agendada.', type: ApiErrorResponseDto })
+  @UsePipes(unprocessableBodyValidationPipe)
   createActivity(
     @Param('studyId', new ParseUUIDPipe()) studyId: string,
     @Param('visitId', new ParseUUIDPipe()) visitId: string,
