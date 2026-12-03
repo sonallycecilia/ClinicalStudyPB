@@ -8,10 +8,14 @@ import { visits } from '../../../tests/fixtures/visits';
 
 let mockAuth: ReturnType<typeof useAuth>;
 const mockList = jest.fn<(scope: VisitScope) => Promise<Visit[]>>();
+const mockConfirm = jest.fn<(client: unknown, visitId: string) => Promise<unknown>>();
 jest.mock('../../auth/AuthContext', () => ({ useAuth: () => mockAuth }));
 jest.mock('../participantVisitsApi', () => ({
   ...jest.requireActual<typeof import('../participantVisitsApi')>('../participantVisitsApi'),
-  participantVisitsService: { listForAuthenticatedParticipant: (scope: VisitScope) => mockList(scope) },
+  participantVisitsService: {
+    listForAuthenticatedParticipant: (scope: VisitScope) => mockList(scope),
+    confirmAttendance: (client: unknown, visitId: string) => mockConfirm(client, visitId),
+  },
 }));
 jest.mock('../../consent/participantStudyConsentApi', () => ({
   ...jest.requireActual<typeof import('../../consent/participantStudyConsentApi')>('../../consent/participantStudyConsentApi'),
@@ -24,8 +28,12 @@ jest.mock('../../consent/participantStudyConsentApi', () => ({
 }));
 const user = { id: 'participant-1', name: 'Ana Costa', email: 'ana@example.test', role: 'Participante' as const, status: 'Ativo' as const, phone: '', createdAt: '' };
 function Probe() {
-  const { state, setScope } = useVisits();
+  const { state, setScope, confirmAttendance, confirmationStates } = useVisits();
+  const confirmationError = confirmationStates[visits[0].id];
   return <><Text>{state.kind}</Text>{state.kind === 'success' && state.visits.map(visit => <Text key={visit.id}>{visit.plannedVisitName}</Text>)}
+    {state.kind === 'success' && state.visits.map(visit => <Text key={`confirm-${visit.id}`}>{visit.attendanceConfirmed ? `Confirmada|${visit.status}|${visit.confirmedAt}` : `Nao confirmada|${visit.status}`}</Text>)}
+    {confirmationError?.kind === 'error' && <Text>{confirmationError.message}</Text>}
+    {state.kind === 'success' && <Pressable accessibilityRole="button" onPress={() => void confirmAttendance(visits[0].id).catch(() => {})}><Text>Confirmar visita</Text></Pressable>}
     <Pressable accessibilityRole="button" onPress={() => setScope('history')}><Text>Histórico</Text></Pressable></>;
 }
 function deferred() {
@@ -37,6 +45,7 @@ beforeEach(() => {
   jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-22T12:00:00Z'));
   mockAuth = { status: 'authenticated', user, client: { get: async () => [], post: async () => ({}) }, message: null, login: async () => {}, logout: async () => {}, retry: async () => {} };
   mockList.mockReset();
+  mockConfirm.mockReset();
 });
 afterEach(() => { jest.restoreAllMocks(); });
 
@@ -77,4 +86,90 @@ it('exibe erro quando o serviço está indisponível, sem substituir por dados l
   expect(await screen.findByText('error')).toBeTruthy();
   expect(mockList).toHaveBeenCalledTimes(1);
   expect(screen.queryByText(visits[0].plannedVisitName)).toBeNull();
+});
+
+it('confirma presença sem alterar o status e bloqueia duplo disparo', async () => {
+  let resolve!: (value: unknown) => void;
+  mockList.mockResolvedValue([visits[0]]);
+  mockConfirm.mockReturnValue(new Promise(done => { resolve = done; }));
+  await render(<VisitsProvider><Probe /></VisitsProvider>);
+  await screen.findByText('Nao confirmada|Agendada');
+  await act(async () => {
+    fireEvent.press(screen.getByRole('button', { name: 'Confirmar visita' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Confirmar visita' }));
+  });
+  expect(mockConfirm).toHaveBeenCalledTimes(1);
+  await act(async () => { resolve({
+    scheduledVisitId: 1,
+    scheduledDate: '2026-11-29',
+    status: 'Agendada',
+    attendanceConfirmed: true,
+    confirmedAt: '2026-11-22T12:30:00.000Z',
+  }); });
+  expect(await screen.findByText('Confirmada|Agendada|2026-11-22T12:30:00.000Z')).toBeTruthy();
+});
+
+it('mantém a visita não confirmada após falha e permite nova tentativa', async () => {
+  mockList.mockResolvedValue([visits[0]]);
+  mockConfirm.mockRejectedValueOnce(new Error('falha')).mockResolvedValueOnce({
+    scheduledVisitId: 1,
+    scheduledDate: '2026-11-29',
+    status: 'Agendada',
+    attendanceConfirmed: true,
+    confirmedAt: '2026-11-22T12:30:00.000Z',
+  });
+  await render(<VisitsProvider><Probe /></VisitsProvider>);
+  await fireEvent.press(await screen.findByRole('button', { name: 'Confirmar visita' }));
+  expect(await screen.findByText('Não foi possível confirmar sua presença. Tente novamente.')).toBeTruthy();
+  expect(screen.getByText('Nao confirmada|Agendada')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Confirmar visita' }));
+  expect(await screen.findByText('Confirmada|Agendada|2026-11-22T12:30:00.000Z')).toBeTruthy();
+  expect(mockConfirm).toHaveBeenCalledTimes(2);
+});
+
+it('recupera confirmação enviada por uma nova listagem', async () => {
+  mockList.mockResolvedValue([{ ...visits[0], attendanceConfirmed: true, confirmedAt: '2026-11-22T12:30:00.000Z' }]);
+  await render(<VisitsProvider><Probe /></VisitsProvider>);
+  expect(await screen.findByText('Confirmada|Agendada|2026-11-22T12:30:00.000Z')).toBeTruthy();
+});
+
+it('ignora resposta pendente após trocar o escopo', async () => {
+  let resolve!: (value: unknown) => void;
+  mockList.mockImplementationOnce(async () => [visits[0]])
+    .mockResolvedValueOnce([visits[3]]);
+  mockConfirm.mockReturnValue(new Promise(done => { resolve = done; }));
+  await render(<VisitsProvider><Probe /></VisitsProvider>);
+  await screen.findByText('Nao confirmada|Agendada');
+  await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Confirmar visita' })); });
+  await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Histórico' })); });
+  await screen.findByText(visits[3].plannedVisitName);
+  await act(async () => { resolve({
+    scheduledVisitId: 1,
+    scheduledDate: '2026-11-29',
+    status: 'Agendada',
+    attendanceConfirmed: true,
+    confirmedAt: '2026-11-22T12:30:00.000Z',
+  }); });
+  expect(screen.queryByText('Confirmada|Agendada|2026-11-22T12:30:00.000Z')).toBeNull();
+});
+
+it('ignora resposta pendente após logout', async () => {
+  let resolve!: (value: unknown) => void;
+  mockList.mockResolvedValue([visits[0]]);
+  mockConfirm.mockReturnValue(new Promise(done => { resolve = done; }));
+  const app = await render(<VisitsProvider><Probe /></VisitsProvider>);
+  await screen.findByText('Nao confirmada|Agendada');
+  await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Confirmar visita' })); });
+  await act(async () => {
+    mockAuth = { ...mockAuth, status: 'verifying', user: null };
+    app.rerender(<VisitsProvider><Probe /></VisitsProvider>);
+  });
+  await act(async () => { resolve({
+    scheduledVisitId: 1,
+    scheduledDate: '2026-11-29',
+    status: 'Agendada',
+    attendanceConfirmed: true,
+    confirmedAt: '2026-11-22T12:30:00.000Z',
+  }); });
+  expect(screen.queryByText('Confirmada|Agendada|2026-11-22T12:30:00.000Z')).toBeNull();
 });

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { DashboardScaffold } from '../components/DashboardScaffold';
@@ -12,17 +12,35 @@ import { visitsPath, visitPath } from '../visits/paths';
 
 export default function VisitActionScreen() {
   const { id, action } = useLocalSearchParams<{ id: string; action: string }>();
-  const { state } = useVisits();
+  const { state, confirmAttendance } = useVisits();
   const [date, setDate] = useState('');
   const [period, setPeriod] = useState('');
   const [periodOpen, setPeriodOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [notice, setNotice] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [submission, setSubmission] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
+  const submitting = useRef(false);
   const type = useTypography();
   const visit = state.kind === 'success' ? state.visits.find(item => item.id === id) : undefined;
   const isReschedule = action === 'reagendar';
-  const valid = visit?.status === 'Agendada' && (isReschedule || action === 'confirmar');
+  const valid = visit?.status === 'Agendada'
+    && (isReschedule || action === 'confirmar');
+  const isConfirm = action === 'confirmar';
+  const sending = submission === 'sending';
+  async function submitConfirmation() {
+    if (!visit || submitting.current || submission === 'success') return;
+    submitting.current = true;
+    setSubmission('sending');
+    try {
+      await confirmAttendance(visit.id);
+      setSubmission('success');
+    } catch {
+      setSubmission('error');
+    } finally {
+      submitting.current = false;
+    }
+  }
   const back = () => {
     if (router.canGoBack()) router.back();
     else router.replace(visit ? visitPath(visit.id) : visitsPath);
@@ -56,10 +74,31 @@ export default function VisitActionScreen() {
             onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} style={[styles.reason, type.regular, focused && { borderColor: colors.brand }]} />
         </View>
       </View>}
-      <Text accessibilityLiveRegion="polite" style={[styles.development, type.medium, notice && { color: colors.brandDark }]}>Funcionalidade em desenvolvimento{notice ? '. Nenhuma solicitação foi enviada.' : ''}</Text>
-      <Pressable accessibilityRole="button" onPress={() => setNotice(true)} style={({ pressed }) => [styles.submit, pressed && { opacity: 0.8 }]}>
-        <Text style={[styles.submitText, type.extraBold]}>{isReschedule ? 'Enviar solicitação' : 'Confirmar presença'}</Text>
-      </Pressable>
+      {isConfirm ? <>
+        {sending && <View accessibilityLiveRegion="polite" accessibilityRole="progressbar" style={styles.sending}>
+          <Text style={[styles.sendingText, type.extraBold]}>Confirmando...</Text>
+        </View>}
+        {(submission === 'success' || visit.attendanceConfirmed) && <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.confirmation}>
+          <Icon name="check" size={18} color={colors.success} />
+          <Text style={[styles.confirmationText, type.extraBold]}>Presença confirmada</Text>
+        </View>}
+        {submission === 'error' && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.error, type.bold]}>
+          Não foi possível confirmar sua presença. Tente novamente.
+        </Text>}
+        {submission !== 'success' && !visit.attendanceConfirmed && <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: sending, busy: sending }}
+          disabled={sending}
+          onPress={() => void submitConfirmation()}
+          style={({ pressed }) => [styles.submit, pressed && !sending && { opacity: 0.8 }, sending && styles.disabled]}>
+          <Text style={[styles.submitText, type.extraBold]}>{sending ? 'Confirmando...' : 'Confirmar presença'}</Text>
+        </Pressable>}
+      </> : <>
+        <Text accessibilityLiveRegion="polite" style={[styles.development, type.medium, notice && { color: colors.brandDark }]}>Funcionalidade em desenvolvimento{notice ? '. Nenhuma solicitação foi enviada.' : ''}</Text>
+        <Pressable accessibilityRole="button" onPress={() => setNotice(true)} style={({ pressed }) => [styles.submit, pressed && { opacity: 0.8 }]}>
+          <Text style={[styles.submitText, type.extraBold]}>Enviar solicitação</Text>
+        </Pressable>
+      </>}
       <Pressable accessibilityRole="button" onPress={back} style={styles.cancel}><Text style={[styles.text, type.bold]}>Voltar</Text></Pressable>
     </>}
   </DashboardScaffold>;
@@ -76,4 +115,10 @@ const styles = StyleSheet.create({
   development: { marginTop: 20, fontSize: 12, lineHeight: 20, color: colors.muted, textAlign: 'center' },
   submit: { minHeight: 56, marginTop: 20, borderRadius: 16, backgroundColor: colors.brand, paddingHorizontal: 20, paddingVertical: 16, alignItems: 'center', justifyContent: 'center', boxShadow: shadows.button }, submitText: { fontSize: 14, color: colors.white },
   cancel: { minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 12 },
+  sending: { marginTop: 20, minHeight: 56, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: colors.brandPale },
+  sendingText: { fontSize: 14, color: colors.brand },
+  confirmation: { marginTop: 20, minHeight: 56, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: colors.successSoft, paddingHorizontal: 20 },
+  confirmationText: { fontSize: 14, color: colors.success },
+  error: { marginTop: 16, borderRadius: 12, backgroundColor: colors.alertPale, color: colors.alertDark, padding: 12, fontSize: 12, lineHeight: 20, textAlign: 'center' },
+  disabled: { opacity: 0.6 },
 });

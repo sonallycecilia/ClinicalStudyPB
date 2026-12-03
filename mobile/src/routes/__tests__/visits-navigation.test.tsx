@@ -2,13 +2,13 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import * as SecureStore from 'expo-secure-store';
 import { router } from 'expo-router';
-import { participantVisitsService, type Visit, visitsForScope } from '../../visits/participantVisitsApi';
+import { participantVisitsService, type Visit, type VisitConfirmationResponse, visitsForScope } from '../../visits/participantVisitsApi';
 import { HttpError } from '../../api/http';
 import { visits } from '../../../tests/fixtures/visits';
 
 jest.mock('../../visits/participantVisitsApi', () => ({
   ...jest.requireActual<typeof import('../../visits/participantVisitsApi')>('../../visits/participantVisitsApi'),
-  participantVisitsService: { listForAuthenticatedParticipant: jest.fn() },
+  participantVisitsService: { listForAuthenticatedParticipant: jest.fn(), confirmAttendance: jest.fn() },
 }));
 jest.mock('../../consent/participantStudyConsentApi', () => ({
   ...jest.requireActual<typeof import('../../consent/participantStudyConsentApi')>('../../consent/participantStudyConsentApi'),
@@ -20,6 +20,7 @@ jest.mock('../../consent/participantStudyConsentApi', () => ({
   },
 }));
 const listMock = jest.mocked(participantVisitsService.listForAuthenticatedParticipant);
+const confirmMock = jest.mocked(participantVisitsService.confirmAttendance);
 
 jest.mock('expo-secure-store');
 jest.setTimeout(30000);
@@ -32,6 +33,7 @@ beforeEach(() => {
   process.env.EXPO_PUBLIC_API_URL = 'http://localhost:3000';
   fetchMock.mockReset();
   listMock.mockReset().mockRejectedValue(new HttpError(404));
+  confirmMock.mockReset();
   jest.mocked(SecureStore.getItemAsync).mockReset().mockResolvedValue(null);
 });
 afterEach(() => {
@@ -76,15 +78,24 @@ describe('Visitas — navegação autenticada', () => {
 
   it('navega por detalhes, confirmação, reagendamento, calendário e histórico sem enviar operações', async () => {
     listMock.mockImplementation(async scope => visitsForScope(visits, scope));
+    confirmMock.mockResolvedValue({
+      scheduledVisitId: 1,
+      scheduledDate: '2026-11-29',
+      status: 'Agendada',
+      attendanceConfirmed: true,
+      confirmedAt: '2026-11-22T12:30:00.000Z',
+    });
     const app = await openVisits();
     await fireEvent.press(await screen.findByRole('button', { name: 'Ver detalhes de Visita A' }));
     await waitFor(() => expect(app.getPathname()).toBe('/visitas/1'));
     expect(screen.getByText('Código TEST-1')).toBeTruthy();
     expect(screen.getByText('INSTRUÇÕES DE PREPARO')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar presença' }));
+    await waitFor(() => expect(app.getPathname()).toBe('/visitas/1/confirmar'));
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar presença' }));
-    expect(screen.getByText('Funcionalidade em desenvolvimento. Nenhuma solicitação foi enviada.')).toBeTruthy();
-    expect(screen.queryByText('Presença confirmada')).toBeNull();
+    expect(await screen.findByText('Presença confirmada')).toBeTruthy();
+    expect(confirmMock).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Confirmar presença' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar aos detalhes' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Solicitar reagendamento' }));
     await waitFor(() => expect(app.getPathname()).toBe('/visitas/1/reagendar'));
@@ -117,6 +128,50 @@ describe('Visitas — navegação autenticada', () => {
     expect(screen.getByRole('button', { name: 'Ver detalhes de Visita D' })).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(String(fetchMock.mock.calls[0][0])).toContain("/auth/me");
+  });
+
+  it('falha sem confirmar, permite retry e protege duplo toque', async () => {
+    listMock.mockImplementation(async scope => visitsForScope(visits, scope));
+    let resolve!: (value: VisitConfirmationResponse) => void;
+    confirmMock
+      .mockRejectedValueOnce(new Error('falha'))
+      .mockReturnValueOnce(new Promise(done => { resolve = done; }));
+    const app = await openVisits();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ver detalhes de Visita A' }));
+    await waitFor(() => expect(app.getPathname()).toBe('/visitas/1'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar presença' }));
+    await waitFor(() => expect(app.getPathname()).toBe('/visitas/1/confirmar'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar presença' }));
+    expect(await screen.findByText('Não foi possível confirmar sua presença. Tente novamente.')).toBeTruthy();
+    expect(screen.queryByText('Presença confirmada')).toBeNull();
+    await act(async () => {
+      const retry = screen.getByRole('button', { name: 'Confirmar presença' });
+      fireEvent.press(retry);
+      fireEvent.press(retry);
+    });
+    expect(confirmMock).toHaveBeenCalledTimes(2);
+    await act(async () => { resolve({
+      scheduledVisitId: 1,
+      scheduledDate: '2026-11-29',
+      status: 'Agendada',
+      attendanceConfirmed: true,
+      confirmedAt: '2026-11-22T12:30:00.000Z',
+    }); });
+    expect(await screen.findByText('Presença confirmada')).toBeTruthy();
+  });
+
+  it('recupera indicação confirmada em nova listagem e não mostra em visitas realizadas', async () => {
+    listMock.mockImplementation(async scope => visitsForScope(
+      scope === 'upcoming'
+        ? [{ ...visits[0], attendanceConfirmed: true, confirmedAt: '2026-11-22T12:30:00.000Z' }]
+        : [{ ...visits[2], attendanceConfirmed: true, confirmedAt: '2026-11-22T12:30:00.000Z' }],
+      scope,
+    ));
+    await openVisits();
+    expect(await screen.findByText('Presença confirmada')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Histórico' }));
+    expect(await screen.findByText('Visita C')).toBeTruthy();
+    expect(screen.queryByText('Presença confirmada')).toBeNull();
   });
 
   it('mostra os dois escopos vazios, permite repetir erros e recupera sem dados locais', async () => {

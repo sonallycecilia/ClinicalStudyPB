@@ -8,6 +8,18 @@ beforeEach(() => { jest.spyOn(Date, 'now').mockReturnValue(now); });
 afterEach(() => { jest.restoreAllMocks(); });
 
 describe('RF18 — contrato e isolamento', () => {
+  it('compatibiliza visita não confirmada e visita confirmada', async () => {
+    const unconfirmed = { ...visits[0], attendanceConfirmed: false, confirmedAt: null };
+    const confirmed = { ...unconfirmed, attendanceConfirmed: true, confirmedAt: '2026-11-22T12:30:00.000Z' };
+    const client = { get: jest.fn<() => Promise<unknown>>().mockResolvedValue([unconfirmed, confirmed]), post: async () => ({}) };
+    await expect(participantVisitsService.listForAuthenticatedParticipant('upcoming', client)).resolves.toEqual([unconfirmed, confirmed]);
+  });
+  it('não gera sucesso HTTP nesta task e mantém a operação preparada para mocks', async () => {
+    await expect(participantVisitsService.confirmAttendance({
+      get: async () => null,
+      post: async () => ({}),
+    }, '1')).rejects.toThrow('A confirmação real ainda não está disponível');
+  });
   it.each(['upcoming', 'history'] as const)('consulta apenas E10 com scope=%s, sem identificadores de terceiros', async scope => {
     const data = visitsForScope(visits, scope).map(({ code, location, preparation, ...visit }) => visit);
     const client = { get: jest.fn<() => Promise<unknown>>().mockResolvedValue(data), post: async () => ({}) };
@@ -18,7 +30,11 @@ describe('RF18 — contrato e isolamento', () => {
     await expect(participantVisitsService.listForAuthenticatedParticipant(scope, { get: async () => [], post: async () => ({}) })).resolves.toEqual([]);
   });
   it.each([null, {}, { data: visits }, [{ ...visits[0], status: 'Inválido' }],
-    [{ ...visits[0], scheduledAt: 'inválida' }], [{ ...visits[0], plannedVisitOrder: '1' }]])('recusa resposta fora de E10: %j', async data => {
+    [{ ...visits[0], scheduledAt: 'inválida' }], [{ ...visits[0], plannedVisitOrder: '1' }],
+    [{ ...visits[0], attendanceConfirmed: true, confirmedAt: null }],
+    [{ ...visits[0], attendanceConfirmed: false, confirmedAt: 'inválida' }],
+    [{ ...visits[0], attendanceConfirmed: 'true', confirmedAt: null }],
+    [{ ...visits[0], attendanceConfirmed: undefined, confirmedAt: null }]])('recusa resposta fora de E10: %j', async data => {
     await expect(participantVisitsService.listForAuthenticatedParticipant('upcoming', { get: async () => data, post: async () => ({}) })).rejects.toThrow('formato inválido');
   });
   it('ordena próximas em ordem crescente e exclui agendamentos passados ou no instante atual (E10)', () => {

@@ -1,15 +1,18 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import type { AuthenticatedHttpClient } from '../api/http';
-import { participantVisitsService, type Visit, type VisitScope, visitsForScope } from './participantVisitsApi';
+import { isVisitConfirmationResponse, participantVisitsService, type Visit, type VisitScope, visitsForScope } from './participantVisitsApi';
 import { participantStudyConsentService } from '../consent/participantStudyConsentApi';
 
 type VisitState = { kind: 'loading' } | { kind: 'error'; message: string } | {
   kind: 'success'; visits: Visit[]; blockedStudies: { pending: number; unverified: number };
 };
+export type VisitConfirmationState = { kind: 'idle' } | { kind: 'sending' } | { kind: 'error'; message: string };
 const VisitsContext = createContext<{
   state: VisitState; scope: VisitScope; setScope: (scope: VisitScope) => void;
   retry: () => void;
+  confirmationStates: Record<string, VisitConfirmationState>;
+  confirmAttendance: (visitId: string) => Promise<void>;
 } | null>(null);
 
 export function VisitsProvider({ children }: { children: ReactNode }) {
@@ -17,9 +20,14 @@ export function VisitsProvider({ children }: { children: ReactNode }) {
   const [scope, setScope] = useState<VisitScope>('upcoming');
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ user: typeof user; client: AuthenticatedHttpClient; scope: VisitScope; attempt: number; state: VisitState } | null>(null);
+  const [confirmationStates, setConfirmationStates] = useState<Record<string, VisitConfirmationState>>({});
+  const operationGeneration = useRef(0);
+  const sendingVisits = useRef(new Set<string>());
   const active = status === 'authenticated' && user?.role === 'Participante' && user.status === 'Ativo';
   const retry = useCallback(() => setAttempt(value => value + 1), []);
   useEffect(() => {
+    operationGeneration.current += 1;
+    sendingVisits.current.clear();
     if (!active || !client) return;
     const sessionClient = client;
     let current = true;
@@ -62,7 +70,66 @@ export function VisitsProvider({ children }: { children: ReactNode }) {
   }, [active, user, client, scope, attempt]);
   const state = useMemo<VisitState>(() => active && result?.user === user && result.client === client && result.scope === scope && result.attempt === attempt
     ? result.state : { kind: 'loading' }, [active, attempt, client, result, scope, user]);
-  const value = useMemo(() => ({ state, scope, setScope, retry }), [state, scope, retry]);
+  const changeScope = useCallback((nextScope: VisitScope) => {
+    operationGeneration.current += 1;
+    sendingVisits.current.clear();
+    setConfirmationStates({});
+    setScope(nextScope);
+  }, []);
+  const confirmAttendance = useCallback(async (visitId: string) => {
+    if (!client || sendingVisits.current.has(visitId)) return;
+    const visit = result?.state.kind === 'success'
+      ? result.state.visits.find(item => item.id === visitId)
+      : undefined;
+    if (!visit || visit.status !== 'Agendada' || Date.parse(visit.scheduledAt) <= Date.now()) {
+      setConfirmationStates(previous => ({
+        ...previous,
+        [visitId]: { kind: 'error', message: 'Não foi possível confirmar sua presença. Tente novamente.' },
+      }));
+      return;
+    }
+    const generation = operationGeneration.current;
+    sendingVisits.current.add(visitId);
+    setConfirmationStates(previous => ({ ...previous, [visitId]: { kind: 'sending' } }));
+    try {
+      const response = await participantVisitsService.confirmAttendance(client, visitId);
+      if (generation !== operationGeneration.current) return;
+      if (!isVisitConfirmationResponse(response) || String(response.scheduledVisitId) !== String(visitId)) {
+        throw new Error('O servidor retornou dados em formato inválido. Tente novamente.');
+      }
+      setResult(previous => {
+        if (!previous || previous.state.kind !== 'success') return previous;
+        return {
+          ...previous,
+          state: {
+            ...previous.state,
+            visits: previous.state.visits.map(item => item.id === visitId ? {
+              ...item,
+              status: 'Agendada',
+              attendanceConfirmed: true,
+              confirmedAt: response.confirmedAt,
+            } : item),
+          },
+        };
+      });
+      setConfirmationStates(previous => ({ ...previous, [visitId]: { kind: 'idle' } }));
+    } catch {
+      if (generation !== operationGeneration.current) return;
+      const message = 'Não foi possível confirmar sua presença. Tente novamente.';
+      setConfirmationStates(previous => ({ ...previous, [visitId]: { kind: 'error', message } }));
+      throw new Error(message);
+    } finally {
+      sendingVisits.current.delete(visitId);
+    }
+  }, [client, result]);
+  const value = useMemo(() => ({
+    state,
+    scope,
+    setScope: changeScope,
+    retry,
+    confirmationStates,
+    confirmAttendance,
+  }), [state, scope, retry, confirmationStates, confirmAttendance, changeScope]);
   return <VisitsContext.Provider value={value}>{children}</VisitsContext.Provider>;
 }
 
