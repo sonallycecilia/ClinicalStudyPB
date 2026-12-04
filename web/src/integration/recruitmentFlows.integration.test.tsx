@@ -38,6 +38,7 @@ beforeEach(() => {
   };
   request.mockReset().mockImplementation(async (path: string, options?: RequestInit) => {
     if (path === '/studies/disponiveis-recrutamento') return json([{ id: studyId, title: 'Sono' }]);
+    if (path === '/users/eligible-participants') return json([{ id: 'participant-1', name: 'Ana Silva', email: 'ana@example.test' }]);
     if (path === `/studies/${studyId}/candidates`) {
       return json([{ ...candidate, status: candidateStatus }]);
     }
