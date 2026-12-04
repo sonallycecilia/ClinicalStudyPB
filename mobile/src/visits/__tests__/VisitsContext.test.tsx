@@ -7,8 +7,13 @@ import { type Visit, type VisitScope } from '../participantVisitsApi';
 import { visits } from '../../../tests/fixtures/visits';
 
 let mockAuth: ReturnType<typeof useAuth>;
+let mockDemoEnabled = false;
 const mockList = jest.fn<(scope: VisitScope) => Promise<Visit[]>>();
+const mockDemoList = jest.fn<(scope: VisitScope) => Promise<Visit[]>>();
 const mockConfirm = jest.fn<(client: unknown, visitId: string) => Promise<unknown>>();
+const mockGetConsent = jest.fn<(client: unknown, studyId: string) => Promise<{
+  estudo_id: string; versao: string; texto: string; estado: 'aceito' | 'pendente'; aceito_em: string | null;
+}>>();
 jest.mock('../../auth/AuthContext', () => ({ useAuth: () => mockAuth }));
 jest.mock('../participantVisitsApi', () => ({
   ...jest.requireActual<typeof import('../participantVisitsApi')>('../participantVisitsApi'),
@@ -17,12 +22,19 @@ jest.mock('../participantVisitsApi', () => ({
     confirmAttendance: (client: unknown, visitId: string) => mockConfirm(client, visitId),
   },
 }));
+jest.mock('../participantVisitsDemoApi', () => ({
+  ...jest.requireActual<typeof import('../participantVisitsDemoApi')>('../participantVisitsDemoApi'),
+  isParticipantVisitsDemoEnabled: () => mockDemoEnabled,
+  isDemoVisit: (visit: Visit) => visit.id === 'demo-mob-confirmation-001' && visit.studyId === 'demo-mob-study-001',
+  participantVisitsDemoService: {
+    listForAuthenticatedParticipant: (scope: VisitScope) => mockDemoList(scope),
+    confirmAttendance: (client: unknown, visitId: string) => mockConfirm(client, visitId),
+  },
+}));
 jest.mock('../../consent/participantStudyConsentApi', () => ({
   ...jest.requireActual<typeof import('../../consent/participantStudyConsentApi')>('../../consent/participantStudyConsentApi'),
   participantStudyConsentService: {
-    getForStudy: jest.fn(async (_client: unknown, studyId: string) => ({
-      estudo_id: studyId, versao: '1.0', texto: 'Termo de teste.', estado: 'aceito', aceito_em: '2026-11-26T12:00:00.000Z',
-    })),
+    getForStudy: (client: unknown, studyId: string) => mockGetConsent(client, studyId),
     registerAcceptance: jest.fn(),
   },
 }));
@@ -32,6 +44,7 @@ function Probe() {
   const confirmationError = confirmationStates[visits[0].id];
   return <><Text>{state.kind}</Text>{state.kind === 'success' && state.visits.map(visit => <Text key={visit.id}>{visit.plannedVisitName}</Text>)}
     {state.kind === 'success' && state.visits.map(visit => <Text key={`confirm-${visit.id}`}>{visit.attendanceConfirmed ? `Confirmada|${visit.status}|${visit.confirmedAt}` : `Nao confirmada|${visit.status}`}</Text>)}
+    <Text testID="blocked-studies">{state.kind === 'success' ? `${state.blockedStudies.pending}|${state.blockedStudies.unverified}` : 'unavailable'}</Text>
     <Text testID="confirmation-state">{confirmationStates[visits[0].id]?.kind ?? 'idle'}</Text>
     {confirmationError?.kind === 'error' && <Text>{confirmationError.message}</Text>}
     {state.kind === 'success' && <Pressable accessibilityRole="button" onPress={() => void confirmAttendance(visits[0].id).catch(() => {})}><Text>Confirmar visita</Text></Pressable>}
@@ -47,7 +60,16 @@ beforeEach(() => {
   jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-22T12:00:00Z'));
   mockAuth = { status: 'authenticated', user, client: { get: async () => [], post: async () => ({}) }, message: null, login: async () => {}, logout: async () => {}, retry: async () => {} };
   mockList.mockReset();
+  mockDemoEnabled = false;
+  mockDemoList.mockReset();
   mockConfirm.mockReset();
+  mockGetConsent.mockReset().mockImplementation(async (_client, studyId) => ({
+    estudo_id: studyId,
+    versao: '1.0',
+    texto: 'Termo de teste.',
+    estado: 'aceito',
+    aceito_em: '2026-11-26T12:00:00.000Z',
+  }));
 });
 afterEach(() => { jest.restoreAllMocks(); });
 
@@ -245,4 +267,75 @@ it('usa confirmação válida devolvida pela nova sessão sem apagar seus dados'
     app.rerender(<VisitsProvider><Probe /></VisitsProvider>);
   });
   expect(await screen.findByText('Confirmada|Agendada|2026-11-22T12:30:00.000Z')).toBeTruthy();
+});
+
+it('exibe visita demo sem consultar o consentimento fictício', async () => {
+  mockDemoEnabled = true;
+  mockDemoList.mockResolvedValue([{
+    ...visits[0],
+    id: 'demo-mob-confirmation-001',
+    studyId: 'demo-mob-study-001',
+    studyTitle: 'Estudo Demonstrativo de Teste Mobile',
+    plannedVisitName: 'Visita prevista de demonstração',
+  }]);
+
+  await render(<VisitsProvider><Probe /></VisitsProvider>);
+
+  expect(await screen.findByText('Visita prevista de demonstração')).toBeTruthy();
+  expect(mockGetConsent).not.toHaveBeenCalled();
+  expect(mockList).not.toHaveBeenCalled();
+});
+
+it('continua consultando consentimento real e filtra estudo sem aceite', async () => {
+  const acceptedVisit = { ...visits[0], studyId: 'real-study-accepted', plannedVisitName: 'Visita aceita' };
+  const pendingVisit = { ...visits[1], studyId: 'real-study-pending', plannedVisitName: 'Visita pendente' };
+  mockList.mockResolvedValue([acceptedVisit, pendingVisit]);
+  mockGetConsent.mockImplementation(async (_client, studyId) => ({
+    estudo_id: studyId,
+    versao: '1.0',
+    texto: 'Termo de teste.',
+    estado: studyId === 'real-study-accepted' ? 'aceito' : 'pendente',
+    aceito_em: studyId === 'real-study-accepted' ? '2026-11-26T12:00:00.000Z' : null,
+  }));
+
+  await render(<VisitsProvider><Probe /></VisitsProvider>);
+
+  expect(await screen.findByText('Visita aceita')).toBeTruthy();
+  expect(screen.queryByText('Visita pendente')).toBeNull();
+  expect(mockGetConsent).toHaveBeenCalledTimes(2);
+  expect(mockGetConsent).toHaveBeenCalledWith(mockAuth.client, 'real-study-accepted');
+  expect(mockGetConsent).toHaveBeenCalledWith(mockAuth.client, 'real-study-pending');
+  expect(screen.getByTestId('blocked-studies').props.children).toBe('1|0');
+});
+
+it('mantém o bloqueio e conta falha de consentimento real como não verificada', async () => {
+  const realVisit = { ...visits[0], studyId: 'real-study-unverified', plannedVisitName: 'Visita sem consentimento verificado' };
+  mockList.mockResolvedValue([realVisit]);
+  mockGetConsent.mockRejectedValue(new Error('serviço de consentimento indisponível'));
+
+  await render(<VisitsProvider><Probe /></VisitsProvider>);
+
+  await screen.findByText('success');
+  expect(screen.queryByText('Visita sem consentimento verificado')).toBeNull();
+  expect(mockGetConsent).toHaveBeenCalledWith(mockAuth.client, 'real-study-unverified');
+  expect(screen.getByTestId('blocked-studies').props.children).toBe('0|1');
+});
+
+it('com demo desabilitada usa apenas a lista real', async () => {
+  mockDemoEnabled = false;
+  mockDemoList.mockResolvedValue([{
+    ...visits[0],
+    id: 'demo-mob-confirmation-001',
+    studyId: 'demo-mob-study-001',
+    plannedVisitName: 'Visita prevista de demonstração',
+  }]);
+  mockList.mockResolvedValue([{ ...visits[0], plannedVisitName: 'Visita real' }]);
+
+  await render(<VisitsProvider><Probe /></VisitsProvider>);
+
+  expect(await screen.findByText('Visita real')).toBeTruthy();
+  expect(screen.queryByText('Visita prevista de demonstração')).toBeNull();
+  expect(mockList).toHaveBeenCalledTimes(1);
+  expect(mockDemoList).not.toHaveBeenCalled();
+  expect(mockGetConsent).toHaveBeenCalledTimes(1);
 });

@@ -3,6 +3,12 @@ import { useAuth } from '../auth/AuthContext';
 import type { AuthenticatedHttpClient } from '../api/http';
 import { isVisitConfirmationResponse, participantVisitsService, type Visit, type VisitScope, visitsForScope } from './participantVisitsApi';
 import { participantStudyConsentService } from '../consent/participantStudyConsentApi';
+import {
+  isDemoVisit,
+  isParticipantVisitsDemoEnabled,
+  participantVisitsDemoService,
+  resetParticipantVisitsDemo,
+} from './participantVisitsDemoApi';
 
 type VisitState = { kind: 'loading' } | { kind: 'error'; message: string } | {
   kind: 'success'; visits: Visit[]; blockedStudies: { pending: number; unverified: number };
@@ -44,6 +50,7 @@ export function VisitsProvider({ children }: { children: ReactNode }) {
   const [confirmationStateBucket, setConfirmationStateBucket] = useState<ConfirmationStateBucket | null>(null);
   const operationGeneration = useRef(0);
   const sendingVisits = useRef(new Map<string, symbol>());
+  const demoSessionRef = useRef<string | null>(null);
   const active = status === 'authenticated' && user?.role === 'Participante' && user.status === 'Ativo';
   const confirmationStateOwner = useMemo<ConfirmationStateOwner>(
     () => ({ userId: user?.id, client, scope, active, scopeRevision }),
@@ -56,13 +63,24 @@ export function VisitsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     operationGeneration.current += 1;
     sendingVisits.current.clear();
-    if (!active || !client) return;
+    if (!active || !client) {
+      if (isParticipantVisitsDemoEnabled()) resetParticipantVisitsDemo();
+      demoSessionRef.current = null;
+      return;
+    }
+    const demoSessionKey = `${user?.id ?? ''}:${client ? 'authenticated' : 'none'}`;
+    if (isParticipantVisitsDemoEnabled() && demoSessionRef.current !== demoSessionKey) {
+      resetParticipantVisitsDemo();
+      demoSessionRef.current = demoSessionKey;
+    }
     const sessionClient = client;
     let current = true;
     const save = (state: VisitState) => { if (current) setResult({ user, client, scope, attempt, state }); };
     async function load() {
       try {
-        const visits = await participantVisitsService.listForAuthenticatedParticipant(scope, sessionClient);
+        const demoEnabled = isParticipantVisitsDemoEnabled();
+        const visitsService = demoEnabled ? participantVisitsDemoService : participantVisitsService;
+        const visits = await visitsService.listForAuthenticatedParticipant(scope, sessionClient);
         // Local fictício solicitado para as visitas de demonstração da Bianca.
         const displayVisits = visits.map(visit => __DEV__
           && user?.email === 'bianca.oliveira@clinicalstudypb.test'
@@ -70,7 +88,9 @@ export function VisitsProvider({ children }: { children: ReactNode }) {
           && !visit.location
           ? { ...visit, location: 'Centro de Pesquisa ClinicalStudyPB — João Pessoa/PB ' }
           : visit);
-        const studyIds = [...new Set(displayVisits.map(visit => visit.studyId))];
+        const demoVisits = demoEnabled ? displayVisits.filter(isDemoVisit) : [];
+        const realVisits = demoEnabled ? displayVisits.filter(visit => !isDemoVisit(visit)) : displayVisits;
+        const studyIds = [...new Set(realVisits.map(visit => visit.studyId))];
         const consentResults = await Promise.all(studyIds.map(async studyId => {
           try {
             const consent = await participantStudyConsentService.getForStudy(sessionClient, studyId);
@@ -86,7 +106,10 @@ export function VisitsProvider({ children }: { children: ReactNode }) {
         };
         save({
           kind: 'success',
-          visits: visitsForScope(displayVisits.filter(visit => acceptedStudies.has(visit.studyId)), scope),
+          visits: visitsForScope([
+            ...demoVisits,
+            ...realVisits.filter(visit => acceptedStudies.has(visit.studyId)),
+          ], scope),
           blockedStudies,
         });
       } catch (reason) {
@@ -130,7 +153,10 @@ export function VisitsProvider({ children }: { children: ReactNode }) {
       },
     }));
     try {
-      const response = await participantVisitsService.confirmAttendance(client, visitId);
+      const visitsService = isParticipantVisitsDemoEnabled()
+        ? participantVisitsDemoService
+        : participantVisitsService;
+      const response = await visitsService.confirmAttendance(client, visitId);
       if (generation !== operationGeneration.current) return;
       if (!isVisitConfirmationResponse(response) || String(response.scheduledVisitId) !== String(visitId)) {
         throw new Error('O servidor retornou dados em formato inválido. Tente novamente.');
