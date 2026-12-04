@@ -31,7 +31,7 @@ A tabela distingue recursos integrados à API, comportamentos locais e interface
 | Visitas | Próximas visitas, histórico e detalhes | Integrados à API, com filtros por situação e data. |
 | Perfil | Consulta dos dados da conta e logout | Implementados; sem edição de cadastro. |
 | Presença | Tela de confirmação | Prévia de interface; não envia confirmação nem altera a visita. |
-| Reagendamento | Calendário, período e motivo | Prévia de interface; não envia solicitação nem altera o agendamento. |
+| Reagendamento | Motivo obrigatório, data futura e pedido pendente | Simulação local opcional em desenvolvimento; não chama nem persiste no Backend. |
 | Retirada | Ação na lista e nos detalhes do estudo | Aviso local de funcionalidade em desenvolvimento. |
 | Notificações | Sino no cabeçalho | Aviso local; sem consulta ou recebimento de notificações. |
 | Recuperação de senha e suporte | Ações na tela de login | Aviso local; sem envio de e-mail, atendimento ou fluxo adicional. |
@@ -104,12 +104,19 @@ O contrato atual da API não fornece código da visita, local, endereço ou inst
 
 Em desenvolvimento, as visitas **S3M05 Bianca — visita futura** e **S3M05 Bianca — visita realizada**, da conta `bianca.oliveira@clinicalstudypb.test`, exibem o local fictício **Centro de Pesquisa ClinicalStudyPB — João Pessoa/PB** na lista e nos detalhes. A visita futura também exibe esse local nas prévias de ações. Esse exemplo é aplicado somente quando a visita não possui local informado e não é gravado no backend. As demais visitas mantêm os dados recebidos ou a indicação **Local a informar**.
 
-Para visitas agendadas, estão disponíveis as seguintes prévias:
+Para visitas agendadas, estão disponíveis as seguintes ações:
 
-- **Confirmar presença:** exibe os dados da visita e a ação de confirmação.
-- **Solicitar reagendamento:** permite selecionar uma preferência de data em calendário, escolher **Manhã** ou **Tarde** e preencher um motivo opcional. O calendário permite navegar entre meses, destaca a seleção e impede selecionar datas anteriores ao dia atual.
+- **Confirmar presença:** mantém a visita como `Agendada`; sua integração real permanece reservada à S4-MOB-05.
+- **Solicitar reagendamento:** exige motivo e data futura diferente da data vigente. O pedido pendente mostra protocolo, motivo e as datas vigente e sugerida; a visita original e sua confirmação não são alteradas.
 
-Essas ações exibem **Funcionalidade em desenvolvimento. Nenhuma solicitação foi enviada.** Não há gravação, confirmação de sucesso, mudança de situação ou alteração da data da visita.
+O modo de demonstração de visitas e confirmação também habilita o adaptador local de reagendamento. Na pasta `mobile/`, habilite-o antes de iniciar o Metro:
+
+```powershell
+$env:EXPO_PUBLIC_DEMO_CONFIRMATION = '1'
+npm.cmd start
+```
+
+Esse modo usa somente a visita demonstrativa, rotula o protocolo como simulado e mantém o pedido apenas em memória durante a sessão do app. Não grava no Backend nem em armazenamento local. Para desabilitar, remova a variável (`Remove-Item Env:EXPO_PUBLIC_DEMO_CONFIRMATION`) e reinicie o Metro. Sem o modo de demonstração, o Mobile não envia um pedido: a integração real está reservada à S4-MOB-05. O adaptador também verifica `__DEV__`, portanto não produz sucesso simulado em builds de produção.
 
 ### Perfil e navegação
 
@@ -355,8 +362,8 @@ A exportação gera os bundles; não instala o aplicativo no dispositivo nem pub
 1. Autentique a conta de demonstração e verifique o bloqueio de **Continuar** antes do aceite.
 2. Abra o termo, role o conteúdo e volte sem aceitar. Depois marque a concordância, confirme, reabra o termo para consulta e continue para os estudos.
 3. Confira lista, contador, dados e detalhes dos estudos vinculados, incluindo o estado vazio quando não houver participação.
-4. Navegue entre próximas visitas, histórico e detalhes. Nas prévias de confirmação e reagendamento, confirme que a interface informa que nenhuma solicitação foi enviada.
-5. Abra o calendário, tente selecionar uma data anterior ao dia atual e preencha período e motivo. Verifique os campos com o teclado aberto.
+4. Navegue entre próximas visitas, histórico e detalhes. Com o modo de demonstração habilitado, confirme presença e solicite reagendamento da visita demonstrativa.
+5. Verifique que motivo vazio, data de hoje, data passada e a data vigente são rejeitados; após enviar, confira o protocolo simulado, estado pendente e as duas datas. Volte aos detalhes e confirme que data, estado e confirmação originais foram preservados.
 6. Abra o perfil e saia da conta. Confirme que rotas protegidas ficam indisponíveis e exigem autenticação novamente.
 7. Em Android/iOS, autentique, encerre o processo e reabra: a sessão deve ser validada antes de liberar o acesso; o termo será exigido novamente porque o aceite não é persistido.
 8. Com token salvo, desligue a API e reabra o app. Verifique **Tentar novamente** e **Sair da conta**; restabeleça a API para testar a recuperação.
