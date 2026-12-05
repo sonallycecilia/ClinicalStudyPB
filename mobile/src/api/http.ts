@@ -14,6 +14,7 @@ function apiUrl() {
 
 export interface AuthenticatedHttpClient {
   get(path: string): Promise<unknown>;
+  post(path: string, body: object): Promise<unknown>;
 }
 
 export class HttpError extends Error {

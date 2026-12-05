@@ -1,31 +1,26 @@
 import { Stack } from 'expo-router';
 import { AuthProvider, useAuth, type AuthStatus } from '../auth/AuthContext';
 import { VisualThemeProvider } from '../ui/theme';
-import { ConsentProvider, useConsent } from '../consent/ConsentContext';
 
 export default function RootLayout() {
-  return <VisualThemeProvider><AuthProvider><ConsentProvider><Navigation /></ConsentProvider></AuthProvider></VisualThemeProvider>;
+  return <VisualThemeProvider><AuthProvider><Navigation /></AuthProvider></VisualThemeProvider>;
 }
 
 function Navigation() {
   const { status, user } = useAuth();
-  const { needsFirstAccess } = useConsent();
-  return <RouteStack status={status} participant={user?.role === 'Participante' && user.status === 'Ativo'} needsFirstAccess={needsFirstAccess} />;
+  return <RouteStack status={status} participant={user?.role === 'Participante' && user.status === 'Ativo'} />;
 }
 
-function RouteStack({ status, participant = false, needsFirstAccess }: { status: AuthStatus; participant?: boolean; needsFirstAccess: boolean }) {
+function RouteStack({ status, participant = false }: { status: AuthStatus; participant?: boolean }) {
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={status === 'unauthenticated'}>
         <Stack.Screen name="login" />
       </Stack.Protected>
-      <Stack.Protected guard={status === 'authenticated' && participant && needsFirstAccess}>
-        <Stack.Screen name="primeiro-acesso" />
-        <Stack.Screen name="termo-consentimento" />
-      </Stack.Protected>
-      <Stack.Protected guard={status === 'authenticated' && participant && !needsFirstAccess}>
+      <Stack.Protected guard={status === 'authenticated' && participant}>
         <Stack.Screen name="index" />
         <Stack.Screen name="estudos/[id]" />
+        <Stack.Screen name="estudos/[id]/retirada" />
         <Stack.Screen name="visitas" />
         <Stack.Screen name="perfil" />
       </Stack.Protected>
