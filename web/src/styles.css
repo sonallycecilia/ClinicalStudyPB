@@ -1058,3 +1058,27 @@ body:has(.modal-backdrop), body:has(.study-dialog-backdrop) { overflow: hidden; 
 .participant-withdrawal, .participant-history, .participant-schedule { margin-top: 16px; padding-top: 12px; border-top: 1px solid #e0eaed; }
 .participant-history-list { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 10px; font-size: 13px; }
 .participant-history-list ul { margin: 4px 0 0; padding-left: 18px; color: #4c6670; }
+
+/* Monitoramento: painel, relatório e pedidos (S4-W2) */
+.coord-stat-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.coord-stat-grid-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.monitoring-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+.monitoring-picker label { font-weight: 600; }
+.monitoring-picker select { min-width: 220px; max-width: 100%; }
+.monitoring-error { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--danger, #b42318); }
+.monitoring-dashboard { margin-bottom: 16px; }
+.monitoring-preview-list { margin: 8px 0; padding-left: 18px; }
+.report-document { background: #fff; border: 1px solid var(--border, #d9dee7); border-radius: 8px; padding: 20px; }
+.report-header h2 { margin: 0 0 4px; }
+.report-section { margin-top: 18px; break-inside: avoid; }
+.report-table th[scope='row'] { text-align: left; width: 50%; font-weight: 600; }
+@media (max-width: 760px) { .coord-stat-grid-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media print {
+  .topbar, .sidebar, .sidebar-edge-control, .no-print, .monitoring-picker { display: none !important; }
+  .app-shell, .workspace, .main-content { display: block !important; margin: 0 !important; padding: 0 !important; }
+  .report-document { border: 0; padding: 0; }
+  .report-table { break-inside: auto; }
+  .report-table tr { break-inside: avoid; page-break-inside: avoid; }
+  .report-table thead { display: table-header-group; }
+  @page { margin: 16mm; }
+}

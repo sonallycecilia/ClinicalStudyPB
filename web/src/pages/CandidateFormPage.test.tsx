@@ -12,6 +12,7 @@ vi.mock('../auth/AuthContext', () => ({
 
 const request = vi.fn();
 const options = [{ id: 'study-1', title: 'Estudo em recrutamento' }];
+const eligibleAccounts = [{ id: 'user-1', name: 'Ana Silva', email: 'ana@example.com' }];
 const jsonResponse = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => body }) as Response;
 function session(role: UserRole = 'Coordenador') {
   mockUseAuth.mockReturnValue({
@@ -21,7 +22,8 @@ function session(role: UserRole = 'Coordenador') {
 }
 beforeEach(() => {
   window.history.replaceState({}, '', '/coordenador/candidatos/novo');
-  request.mockReset().mockResolvedValue(jsonResponse(options));
+  request.mockReset().mockImplementation(async (path: string) =>
+    jsonResponse(path === '/users/eligible-participants' ? eligibleAccounts : options));
   session();
 });
 afterEach(cleanup);
@@ -35,22 +37,23 @@ describe('página e rotas de cadastro de candidato no App', () => {
     expect(screen.getByRole('link', { name: 'ClinicalStudyPB início' })).toBeTruthy();
     expect(screen.queryByText('O envio do cadastro estará disponível após a integração com o sistema.')).toBeNull();
     await screen.findByRole('option', { name: 'Estudo em recrutamento' });
+    await screen.findByRole('option', { name: 'Ana Silva — ana@example.com' });
     const study = screen.getByLabelText(/^Estudo/) as HTMLSelectElement;
     expect(study.disabled).toBe(false);
     expect(study.required).toBe(true);
     fireEvent.change(study, { target: { value: 'study-1' } });
     expect(study.value).toBe('study-1');
-    expect(screen.queryByLabelText('Pessoa cadastrada (opcional)')).toBeNull();
+    expect(screen.getByLabelText(/Conta participante/)).toBeTruthy();
     const button = screen.getByRole('button', { name: 'Cadastrar candidato' }) as HTMLButtonElement;
     expect(button.disabled).toBe(false);
     expect(button.getAttribute('aria-describedby')).toBeNull();
     fireEvent.click(button);
     fireEvent.submit(screen.getByRole('form'));
-    expect(screen.getByRole('alert').textContent).toBe('Informe o nome completo do candidato.');
+    expect(screen.getByText('Informe o nome completo do candidato.')).toBeTruthy();
     fireEvent.blur(screen.getByLabelText(/Nome completo/));
     expect(screen.getByText('Informe o nome completo do candidato.')).toBeTruthy();
-    expect(request).toHaveBeenCalledOnce();
     expect(request).toHaveBeenCalledWith('/studies/disponiveis-recrutamento', { signal: expect.any(AbortSignal) });
+    expect(request).toHaveBeenCalledWith('/users/eligible-participants', { signal: expect.any(AbortSignal) });
     expect(screen.queryByText('Candidato cadastrado com sucesso.')).toBeNull();
   });
 
@@ -67,9 +70,9 @@ describe('página e rotas de cadastro de candidato no App', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Lista de candidatos e participantes' })).toBeTruthy();
     expect(screen.queryByText('Pessoa não salva')).toBeNull();
-    expect(request).toHaveBeenCalledTimes(3);
-    expect((request.mock.calls[2][1] as RequestInit).signal?.aborted).toBe(true);
-    expect((request.mock.calls[0][1] as RequestInit).signal?.aborted).toBe(false);
+    expect(request).toHaveBeenCalledWith('/users/eligible-participants', { signal: expect.any(AbortSignal) });
+    expect(request.mock.calls.some(([path, init]) => path === '/studies/disponiveis-recrutamento' && (init as RequestInit).signal?.aborted)).toBe(true);
+    expect(request.mock.calls.some(([path, init]) => path === '/users/eligible-participants' && (init as RequestInit).signal?.aborted)).toBe(true);
   });
 
   it('cadastra pela página e consulta o estudo correspondente ao voltar à listagem', async () => {
@@ -77,17 +80,20 @@ describe('página e rotas de cadastro de candidato no App', () => {
     const candidate = { id: 'candidate-1', studyId: 'study-1', name: 'Ana Silva', email: 'ana@example.com', status: 'Novo', registeredAt: '2026-11-07T14:00:00Z' };
     request.mockImplementation(async (path: string, init?: RequestInit) => {
       if (path === '/studies/disponiveis-recrutamento') return jsonResponse(options);
+      if (path === '/users/eligible-participants') return jsonResponse(eligibleAccounts);
       return jsonResponse(init?.method === 'POST' ? candidate : [candidate], init?.method === 'POST' ? 201 : 200);
     });
     render(<App />);
     await screen.findByRole('option', { name: 'Estudo em recrutamento' });
+    await screen.findByRole('option', { name: 'Ana Silva — ana@example.com' });
+    fireEvent.change(screen.getByLabelText(/Conta participante/), { target: { value: 'user-1' } });
     fireEvent.change(screen.getByLabelText(/Nome completo/), { target: { value: 'Ana Silva' } });
     fireEvent.change(screen.getByLabelText(/^Estudo/), { target: { value: 'study-1' } });
     fireEvent.change(screen.getByLabelText('E-mail (opcional)'), { target: { value: 'ana@example.com' } });
     fireEvent.submit(screen.getByRole('form'));
     await screen.findByText('Candidato cadastrado com sucesso!');
     expect(request).toHaveBeenCalledWith('/studies/study-1/candidates', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Ana Silva', email: 'ana@example.com' }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id_usuario: 'user-1', name: 'Ana Silva', email: 'ana@example.com' }),
     });
     expect(screen.queryByRole('button', { name: 'Voltar à listagem' })).toBeNull();
     expect(window.location.pathname).toBe('/coordenador/candidatos');
@@ -125,7 +131,7 @@ describe('página e rotas de cadastro de candidato no App', () => {
     if (failure === 'rede') request.mockRejectedValue(new Error('Falha de conexão'));
     else request.mockResolvedValue(jsonResponse({ message: 'Falha interna' }, 500));
     render(<App />);
-    await screen.findByRole('alert');
+    await screen.findByText('Não foi possível carregar os estudos. Tente novamente mais tarde.');
     expect(screen.getByText('Não foi possível carregar os estudos. Tente novamente mais tarde.')).toBeTruthy();
     const study = screen.getByLabelText(/^Estudo/) as HTMLSelectElement;
     expect(study.disabled).toBe(true);

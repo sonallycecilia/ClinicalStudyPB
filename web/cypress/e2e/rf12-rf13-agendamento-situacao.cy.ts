@@ -86,7 +86,10 @@ describe('S3-QA-06 — RF12 agendamento → RF13 situação (Web + API + Postgre
       cy.get('input[autocomplete="current-password"]').type(accounts.coordinator.password, { log: false });
       cy.contains('button', 'Entrar').click();
       cy.location('pathname', { timeout: 10000 }).should('eq', '/coordenador/painel');
-      cy.visit('/coordenador/visitas');
+      cy.get('nav[aria-label="Menu do perfil Coordenador"]')
+        .contains('a', 'Visitas e avaliações')
+        .click();
+      cy.location('pathname').should('eq', '/coordenador/visitas');
       cy.contains('h1', 'Visitas e avaliações').should('be.visible');
 
       cy.intercept({ method: 'POST', pathname: `/studies/${study.id}/scheduled-visits` }).as('scheduleVisit');

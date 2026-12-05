@@ -12,9 +12,14 @@ export type CandidateStudiesState =
   | { status: 'error' }
   | { status: 'unavailable'; message: string };
 
+export type CandidateAccountsState =
+  | { status: 'loading' }
+  | { status: 'ready'; selection: CandidateAccountSelection }
+  | { status: 'error'; message: string };
+
 export interface CandidateFormProps {
   studies: CandidateStudiesState;
-  accounts?: CandidateAccountSelection;
+  accounts: CandidateAccountsState;
   /** Resolver somente após resposta HTTP de sucesso. */
   onSubmit?: (input: CandidateInput) => Promise<void>;
   onCancel: () => void;
@@ -28,7 +33,10 @@ export function CandidateForm({ studies, accounts, onSubmit, onCancel }: Candida
   const [saved, setSaved] = useState(false);
   const submitting = useRef(false);
   const studyOptions = studies.status === 'ready' ? studies.options : [];
+  const accountSelection = accounts.status === 'ready' ? accounts.selection : undefined;
+  const accountOptions = accountSelection?.people ?? [];
   const canSelectStudy = studyOptions.length > 0;
+  const canSelectAccount = accountOptions.length > 0;
   const studyHint = studies.status === 'loading'
     ? 'Carregando estudos…'
     : studies.status === 'error'
@@ -45,22 +53,36 @@ export function CandidateForm({ studies, accounts, onSubmit, onCancel }: Candida
       : studies.status === 'unavailable'
         ? 'Consulta indisponível'
         : canSelectStudy ? 'Selecione um estudo' : 'Nenhum estudo disponível';
+  const accountHint = accounts.status === 'loading'
+    ? 'Carregando contas de participantes…'
+    : accounts.status === 'error'
+      ? accounts.message
+      : canSelectAccount
+        ? 'Selecione uma conta ativa para vincular ao candidato.'
+        : 'Nenhuma conta de participante ativa disponível.';
+  const accountPlaceholder = accounts.status === 'loading'
+    ? 'Carregando contas…'
+    : accounts.status === 'error'
+      ? 'Falha ao carregar contas'
+      : canSelectAccount ? 'Selecione uma conta participante' : 'Nenhuma conta disponível';
 
   function validateField(field: keyof CandidateFormValues) {
-    const validation = validateCandidate(values, studyOptions, accounts);
+    const validation = validateCandidate(values, studyOptions, accountSelection);
     setErrors((previous) => ({ ...previous, [field]: validation[field] }));
   }
 
   function update(field: keyof CandidateFormValues, value: string) {
     const next = { ...values, [field]: value };
-    if (field === 'userId' && value) {
-      const person = accounts?.people.find((item) => item.id === value);
+    if (field === 'userId') {
+      const person = value ? accountSelection?.people.find((item) => item.id === value) : undefined;
+      // Nome e e-mail pertencem à conta selecionada e não são editáveis (D03).
       if (person) { next.name = person.name; next.email = person.email ?? ''; }
+      else { next.name = ''; next.email = ''; }
     }
     setValues(next);
     setFeedback('');
     // Atualiza erros já apresentados, incluindo o vínculo ao trocar de estudo.
-    const currentErrors = validateCandidate(next, studyOptions, accounts);
+    const currentErrors = validateCandidate(next, studyOptions, accountSelection);
     const affectedFields: (keyof CandidateFormValues)[] = field === 'userId'
       ? ['userId', 'name', 'email']
       : field === 'studyId' ? ['studyId', 'userId'] : [field];
@@ -76,8 +98,8 @@ export function CandidateForm({ studies, accounts, onSubmit, onCancel }: Candida
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     // Também bloqueia submit por Enter ou disparado diretamente, além do botão nativo.
-    if (!onSubmit || !canSelectStudy || submitting.current || saved) return;
-    const validation = validateCandidate(values, studyOptions, accounts);
+    if (!onSubmit || !canSelectStudy || !canSelectAccount || submitting.current || saved) return;
+    const validation = validateCandidate(values, studyOptions, accountSelection);
     setErrors(validation);
     setFeedback('');
     const firstInvalid = Object.keys(validation)[0];
@@ -106,17 +128,18 @@ export function CandidateForm({ studies, accounts, onSubmit, onCancel }: Candida
 
   return <form className="study-form candidate-form" noValidate onSubmit={(event) => void submit(event)} aria-label="Cadastro de candidato" aria-busy={saving}>
     <fieldset disabled={saving || saved} className="candidate-fields">
-      {accounts && <div className="study-field">
-        <label htmlFor="candidate-userId">Pessoa cadastrada (opcional)</label>
-        <select id="candidate-userId" name="userId" value={values.userId} onChange={(event) => update('userId', event.target.value)} onBlur={() => validateField('userId')} aria-invalid={Boolean(errors.userId)} aria-describedby={errors.userId ? 'candidate-userId-error' : undefined}>
-          <option value="">Sem conta vinculada</option>
-          {accounts.people.map((person) => <option key={person.id} value={person.id}>{person.name}{person.email ? ` — ${person.email}` : ''}</option>)}
+      <div className="study-field">
+        <label htmlFor="candidate-userId">Conta participante <b aria-hidden="true">*</b></label>
+        <select id="candidate-userId" name="userId" required value={canSelectAccount ? values.userId : ''} disabled={!canSelectAccount} aria-busy={accounts.status === 'loading'} onChange={(event) => update('userId', event.target.value)} onBlur={() => validateField('userId')} aria-invalid={Boolean(errors.userId)} aria-describedby={`candidate-account-hint${errors.userId ? ' candidate-userId-error' : ''}`}>
+          <option value="">{accountPlaceholder}</option>
+          {accountOptions.map((person) => <option key={person.id} value={person.id}>{person.name}{person.email ? ` — ${person.email}` : ''}</option>)}
         </select>
+        <small id="candidate-account-hint" className={`study-field-hint${accounts.status === 'error' ? ' candidate-study-error' : ''}`} role={accounts.status === 'error' ? 'alert' : 'status'}>{accountHint}</small>
         {fieldError('userId')}
-      </div>}
+      </div>
       <div className="study-field">
         <label htmlFor="candidate-name">Nome completo <b aria-hidden="true">*</b></label>
-        <input id="candidate-name" name="name" autoComplete="name" required maxLength={150} value={values.name} onChange={(event) => update('name', event.target.value)} onBlur={() => validateField('name')} placeholder="Nome do candidato" aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'candidate-name-error' : undefined} />
+        <input id="candidate-name" name="name" autoComplete="name" required readOnly maxLength={150} value={values.name} onChange={(event) => update('name', event.target.value)} onBlur={() => validateField('name')} placeholder="Preenchido ao selecionar a conta" aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'candidate-name-error' : undefined} />
         {fieldError('name')}
       </div>
       <div className="study-field">
@@ -130,7 +153,7 @@ export function CandidateForm({ studies, accounts, onSubmit, onCancel }: Candida
       </div>
       <div className="study-field">
         <label htmlFor="candidate-email">E-mail (opcional)</label>
-        <input id="candidate-email" name="email" type="email" autoComplete="email" maxLength={254} value={values.email} onChange={(event) => update('email', event.target.value)} onBlur={() => validateField('email')} placeholder="nome@exemplo.com" aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'candidate-email-error' : undefined} />
+        <input id="candidate-email" name="email" type="email" autoComplete="email" readOnly maxLength={254} value={values.email} onChange={(event) => update('email', event.target.value)} onBlur={() => validateField('email')} placeholder="Preenchido ao selecionar a conta" aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'candidate-email-error' : undefined} />
         {fieldError('email')}
       </div>
     </fieldset>
@@ -138,7 +161,7 @@ export function CandidateForm({ studies, accounts, onSubmit, onCancel }: Candida
     {!onSubmit && <span id="candidate-integration-hint" className="sr-only">Cadastro indisponível.</span>}
     <div className="study-form-actions">
       <button type="button" className="button button-outline" disabled={saving} onClick={onCancel}>{saved ? 'Voltar à listagem' : 'Cancelar'}</button>
-      <button type="submit" className="button button-primary" disabled={!onSubmit || !canSelectStudy || saving || saved} aria-describedby={!onSubmit ? 'candidate-integration-hint' : !canSelectStudy ? 'candidate-study-hint' : undefined}>{saving ? 'Cadastrando…' : 'Cadastrar candidato'}</button>
+      <button type="submit" className="button button-primary" disabled={!onSubmit || !canSelectStudy || !canSelectAccount || saving || saved} aria-describedby={!onSubmit ? 'candidate-integration-hint' : !canSelectStudy ? 'candidate-study-hint' : !canSelectAccount ? 'candidate-account-hint' : undefined}>{saving ? 'Cadastrando…' : 'Cadastrar candidato'}</button>
     </div>
   </form>;
 }
