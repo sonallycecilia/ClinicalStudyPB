@@ -131,10 +131,6 @@ function Modal({ title, description, onClose, children, wide = false }: { title:
   </div>;
 }
 
-function Field({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) {
-  return <label className={`study-field coord-field${wide ? ' coord-field-wide' : ''}`}><span>{label}</span>{children}</label>;
-}
-
 function CandidateRegistrationModal({ onClose, onCreated }: { onClose: () => void; onCreated: (studyId: string) => void }) {
   const studies = useRecruitmentStudies();
   const accounts = useCandidateAccounts();
