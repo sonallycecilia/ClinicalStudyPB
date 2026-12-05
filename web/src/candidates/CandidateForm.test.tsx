@@ -1,12 +1,22 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { CandidateForm, type CandidateStudiesState } from './CandidateForm';
+import { CandidateForm as CandidateFormComponent, type CandidateAccountsState, type CandidateFormProps, type CandidateStudiesState } from './CandidateForm';
+import type { CandidateAccountSelection } from './candidateValidation';
 import { CandidateSubmissionError } from './candidateValidation';
 
 const studies: CandidateStudiesState = { status: 'ready', options: [{ id: 'study-1', title: 'Sono' }, { id: 'study-2', title: 'Atividade física' }] };
 const accounts = { people: [{ id: 'user-1', name: 'Ana Silva', email: 'ana@example.com' }], links: [{ id_estudo: 'study-1', id_usuario: 'user-1' }] };
+const accountState: CandidateAccountsState = { status: 'ready', selection: { people: accounts.people } };
+type TestCandidateFormProps = Omit<CandidateFormProps, 'accounts'> & { accounts?: CandidateAccountsState | CandidateAccountSelection };
+function CandidateForm({ accounts: providedAccounts, ...props }: TestCandidateFormProps) {
+  const state = !providedAccounts
+    ? accountState
+    : 'status' in providedAccounts ? providedAccounts : { status: 'ready' as const, selection: providedAccounts };
+  return <CandidateFormComponent {...props} accounts={state} />;
+}
 const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Cadastrar candidato' }));
 function fillValid() {
+  fireEvent.change(screen.getByLabelText(/Conta participante/), { target: { value: 'user-1' } });
   fireEvent.change(screen.getByLabelText(/Nome completo/), { target: { value: '  Ana Silva  ' } });
   fireEvent.change(screen.getByLabelText(/^Estudo/), { target: { value: 'study-1' } });
 }
@@ -19,6 +29,7 @@ describe('CandidateForm', () => {
     submit();
     expect(screen.getByText('Informe o nome completo do candidato.')).toBeTruthy();
     expect(screen.getByText('Selecione um estudo válido.')).toBeTruthy();
+    expect(screen.getByText('Selecione uma conta participante.')).toBeTruthy();
     const name = screen.getByLabelText(/Nome completo/);
     expect(name.getAttribute('aria-invalid')).toBe('true');
     expect(name.getAttribute('aria-describedby')).toBe('candidate-name-error');
@@ -40,7 +51,7 @@ describe('CandidateForm', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     submit();
     await screen.findByText('Candidato cadastrado com sucesso.');
-    expect(onSubmit).toHaveBeenCalledWith({ id_estudo: 'study-1', id_usuario: null, nome: 'Ana Silva', email: 'ana@example.com', status_recrutamento: 'Novo' });
+    expect(onSubmit).toHaveBeenCalledWith({ id_estudo: 'study-1', id_usuario: 'user-1', nome: 'Ana Silva', email: 'ana@example.com', status_recrutamento: 'Novo' });
   });
 
   it('impede envio sem estudo, mesmo com os outros campos válidos', () => {
@@ -52,9 +63,19 @@ describe('CandidateForm', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it('impede envio sem uma conta participante selecionada', () => {
+    const onSubmit = vi.fn();
+    render(<CandidateForm studies={studies} onSubmit={onSubmit} onCancel={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText(/Nome completo/), { target: { value: 'Ana Silva' } });
+    fireEvent.change(screen.getByLabelText(/^Estudo/), { target: { value: 'study-1' } });
+    submit();
+    expect(screen.getByText('Selecione uma conta participante.')).toBeTruthy();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it('desabilita cadastro sem persistência, explica o motivo e bloqueia submit direto', () => {
     render(<CandidateForm studies={studies} onCancel={vi.fn()} />);
-    expect(screen.queryByLabelText('Pessoa cadastrada (opcional)')).toBeNull();
+    expect(screen.queryByLabelText(/Conta participante/)).toBeTruthy();
     fillValid();
     const button = screen.getByRole('button', { name: 'Cadastrar candidato' }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
@@ -137,6 +158,23 @@ describe('CandidateForm', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { state: { status: 'loading' }, message: 'Carregando contas de participantes…' },
+    { state: { status: 'ready', selection: { people: [] } }, message: 'Nenhuma conta de participante ativa disponível.' },
+    { state: { status: 'error', message: 'A consulta das contas falhou.' }, message: 'A consulta das contas falhou.' },
+  ] satisfies { state: CandidateAccountsState; message: string }[])('impede cadastro sem opções elegíveis ($state.status)', ({ state, message }) => {
+    const onSubmit = vi.fn();
+    render(<CandidateForm studies={studies} accounts={state} onSubmit={onSubmit} onCancel={vi.fn()} />);
+    const account = screen.getByLabelText(/Conta participante/) as HTMLSelectElement;
+    expect(account.disabled).toBe(true);
+    expect(document.getElementById('candidate-account-hint')?.textContent).toBe(message);
+    const button = screen.getByRole('button', { name: 'Cadastrar candidato' }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(button.getAttribute('aria-describedby')).toBe('candidate-account-hint');
+    fireEvent.submit(screen.getByRole('form'));
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it('atualiza estudos após carregar ou recuperar de falha, preservando nome e e-mail', () => {
     const onSubmit = vi.fn();
     const onCancel = vi.fn();
@@ -186,7 +224,7 @@ describe('CandidateForm', () => {
   it('preenche dados da pessoa e bloqueia duplicidade no estudo escolhido', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(<CandidateForm studies={studies} accounts={accounts} onSubmit={onSubmit} onCancel={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText('Pessoa cadastrada (opcional)'), { target: { value: 'user-1' } });
+    fireEvent.change(screen.getByLabelText(/Conta participante/), { target: { value: 'user-1' } });
     fireEvent.change(screen.getByLabelText(/^Estudo/), { target: { value: 'study-1' } });
     expect((screen.getByLabelText(/Nome completo/) as HTMLInputElement).value).toBe('Ana Silva');
     submit();

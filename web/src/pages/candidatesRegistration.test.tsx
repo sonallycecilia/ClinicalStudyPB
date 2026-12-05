@@ -8,8 +8,14 @@ const { request } = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ request }) }));
 
 const studies = [{ id: 'study-1', title: 'Sono' }, { id: 'study-2', title: 'Atividade física' }];
+const participantAccounts = [{ id: 'participant-1', name: 'Ana Silva', email: 'ana@example.test' }];
 const row = { id: 'candidate-1', studyId: 'study-1', name: 'Ana Silva', email: null, status: 'Em avaliação', registeredAt: '2026-11-07 00:30:00.123+00' };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+function mockCandidateApi(transport: (path: string, options?: RequestInit) => Response | Promise<Response>) {
+  request.mockImplementation(async (path: string, options?: RequestInit) => path === '/users/eligible-participants'
+    ? json(participantAccounts)
+    : transport(path, options));
+}
 function renderPage(studyId = 'study-1') { return render(<MemoryRouter initialEntries={[`/?studyId=${studyId}`]}><CoordinatorCandidatesPage /></MemoryRouter>); }
 async function selectStudy(id: string) {
   await screen.findByRole('option', { name: 'Sono' });
@@ -19,6 +25,8 @@ async function openForm(studyId = 'study-1') {
   fireEvent.click(screen.getByRole('button', { name: 'Novo candidato' }));
   const dialog = screen.getByRole('dialog', { name: 'Cadastrar candidato' });
   await within(dialog).findByRole('option', { name: 'Sono' });
+  await within(dialog).findByRole('option', { name: /Ana Silva/ });
+  fireEvent.change(within(dialog).getByLabelText(/Conta participante/), { target: { value: 'participant-1' } });
   fireEvent.change(within(dialog).getByLabelText(/Nome completo/), { target: { value: '  Ana Silva  ' } });
   fireEvent.change(within(dialog).getByLabelText(/^Estudo/), { target: { value: studyId } });
   return dialog;
@@ -30,7 +38,7 @@ describe('RF08 — telas com o adaptador HTTP real e transporte autenticado simu
   it.each(['study-1', 'study-2'])('confirma somente após HTTP de sucesso, bloqueia duplicatas e recupera o cadastro após remontar no estudo %s', async (studyId) => {
     let finish!: (response: Response) => void;
     let persisted = false;
-    request.mockImplementation(async (path: string, options?: RequestInit) => {
+    mockCandidateApi(async (path: string, options?: RequestInit) => {
       if (path === '/studies/disponiveis-recrutamento') return json(studies);
       if (options?.method === 'POST') return new Promise<Response>((resolve) => { finish = resolve; });
       return json(persisted && path === `/studies/${studyId}/candidates` ? [{ ...row, studyId }] : []);
@@ -51,7 +59,8 @@ describe('RF08 — telas com o adaptador HTTP real e transporte autenticado simu
     expect(within(dialog).queryByText('Candidato cadastrado com sucesso.')).toBeNull();
     expect(request.mock.calls.filter(([, options]) => options?.method === 'POST')).toHaveLength(1);
     expect(request).toHaveBeenCalledWith(`/studies/${studyId}/candidates`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Ana Silva' }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id_usuario: 'participant-1', name: 'Ana Silva', email: 'ana@example.test' }),
     });
     persisted = true;
     await act(async () => finish(json({ ...row, studyId }, 201)));
@@ -64,7 +73,7 @@ describe('RF08 — telas com o adaptador HTTP real e transporte autenticado simu
     expect((screen.getByRole('combobox', { name: 'Filtrar por estudo' }) as HTMLSelectElement).value).toBe(studyId);
     expect(request.mock.calls.filter(([path, options]) => path === `/studies/${studyId}/candidates` && !options?.method)).toHaveLength(2);
     expect(request.mock.calls.filter(([, options]) => options?.method === 'POST')).toHaveLength(1);
-    expect(request.mock.calls.some(([path]) => /include|participant|consents|eligibility/.test(path))).toBe(false);
+    expect(request.mock.calls.some(([path]) => /\/include|\/participants|\/consents|\/eligibility-assessments/.test(path))).toBe(false);
     expect(screen.queryByRole('button', { name: 'Voltar à listagem' })).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByText('Ana Silva')).toBeTruthy();
@@ -78,7 +87,7 @@ describe('RF08 — telas com o adaptador HTTP real e transporte autenticado simu
   });
 
   it('impede campos inválidos antes de chamar o POST', async () => {
-    request.mockImplementation(async () => json(studies));
+    mockCandidateApi(async () => json(studies));
     renderPage();
     const dialog = await openForm();
     fireEvent.change(within(dialog).getByLabelText(/Nome completo/), { target: { value: '   ' } });
@@ -95,7 +104,7 @@ describe('RF08 — telas com o adaptador HTTP real e transporte autenticado simu
     [500, 'Não foi possível concluir a solicitação. Tente novamente.'],
     [0, 'Não foi possível comunicar com o servidor. Tente novamente.'],
   ])('apresenta erro %s sem confirmar cadastro nem recarregar candidatos', async (status, message) => {
-    request.mockImplementation(async (path: string, options?: RequestInit) => {
+    mockCandidateApi(async (path: string, options?: RequestInit) => {
       if (path === '/studies/disponiveis-recrutamento') return json(studies);
       if (options?.method === 'POST') {
         if (status === 0) throw new TypeError('Failed to fetch: SQLSTATE detalhe interno');
@@ -120,7 +129,7 @@ describe('RF08 — telas com o adaptador HTTP real e transporte autenticado simu
   it('lista e filtra todos os status do backend, sem deduzir consentimento, e formata datas e timestamps', async () => {
     const rows = CANDIDATE_STATUSES.map((status, index) => ({ ...row, id: String(index), name: `Pessoa ${index}`, status,
       registeredAt: index === 0 ? '2026-10-16' : index === 1 ? '2026-11-07T00:30:00.000Z' : row.registeredAt }));
-    request.mockImplementation(async (path: string) => json(path === '/studies/disponiveis-recrutamento' ? studies : [...rows, { ...row, studyId: 'other' }]));
+    mockCandidateApi(async (path: string) => json(path === '/studies/disponiveis-recrutamento' ? studies : [...rows, { ...row, studyId: 'other' }]));
     renderPage();
     await selectStudy('study-1');
     const table = screen.getByRole('table', { name: 'Candidatos do estudo' });
@@ -140,7 +149,7 @@ describe('RF08 — telas com o adaptador HTTP real e transporte autenticado simu
 
   it.each([401, 403, 500])('mostra falha HTTP %s na listagem e permite nova tentativa', async (status) => {
     let failed = true;
-    request.mockImplementation(async (path: string) => path === '/studies/disponiveis-recrutamento'
+    mockCandidateApi(async (path: string) => path === '/studies/disponiveis-recrutamento'
       ? json(studies) : failed ? json({ message: 'Erro' }, status) : json([row]));
     renderPage();
     await selectStudy('study-1');
@@ -156,7 +165,7 @@ describe('RF08 — telas com o adaptador HTTP real e transporte autenticado simu
   it.each(['sucesso', 'erro'])('ignora resposta HTTP atrasada (%s) depois da troca de estudo', async (outcome) => {
     let finish!: (response: Response) => void;
     let firstSignal: AbortSignal | undefined;
-    request.mockImplementation(async (path: string, options?: RequestInit) => {
+    mockCandidateApi(async (path: string, options?: RequestInit) => {
       if (path === '/studies/disponiveis-recrutamento') return json(studies);
       if (path === '/studies/study-1/candidates') {
         firstSignal = options?.signal ?? undefined;

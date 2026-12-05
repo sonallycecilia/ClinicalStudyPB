@@ -6,6 +6,7 @@ import { CoordinatorCandidatesPage } from './coordenatorPage';
 const { request } = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ request }) }));
 const studies = [{ id: 's1', title: 'Sono' }, { id: 's2', title: 'Atividade' }];
+const participantAccounts = [{ id: 'participant-1', name: 'Ana Silva', email: 'ana@example.test' }];
 const ana = { id: 'c1', studyId: 's1', name: 'Ana Silva', email: null, registeredAt: '2026-11-08', status: 'Novo' };
 const bruno = { ...ana, id: 'c2', studyId: 's2', name: 'Bruno Lima', status: 'Elegível' };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -19,6 +20,7 @@ beforeEach(() => {
   available = studies;
   request.mockReset().mockImplementation(async (path: string, options?: RequestInit) => {
     if (path === '/studies/disponiveis-recrutamento') return json(available);
+    if (path === '/users/eligible-participants') return json(participantAccounts);
     const studyId = path.split('/')[2];
     if (options?.method === 'POST') {
       const body = JSON.parse(options.body as string);
@@ -40,6 +42,8 @@ async function register(studyId = 's1') {
   fireEvent.click(screen.getByRole('button', { name: 'Novo candidato' }));
   const dialog = screen.getByRole('dialog');
   await within(dialog).findByRole('option', { name: 'Sono' });
+  await within(dialog).findByRole('option', { name: /Ana Silva/ });
+  fireEvent.change(within(dialog).getByLabelText(/Conta participante/), { target: { value: 'participant-1' } });
   fireEvent.change(within(dialog).getByLabelText(/Nome completo/), { target: { value: 'Nova pessoa' } });
   fireEvent.change(within(dialog).getByLabelText(/^Estudo/), { target: { value: studyId } });
   fireEvent.submit(within(dialog).getByRole('form'));
