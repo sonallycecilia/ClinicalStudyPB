@@ -61,7 +61,7 @@ describe('IndicatorsPanel — seis indicadores (S4-W2-01)', () => {
   });
 
   it('troca de estudo consulta o novo estudo e exibe os dados dele', async () => {
-    request.mockImplementation(async (path: string) => path.includes('/s2/')
+    request.mockImplementation(async (path?: string) => (path ?? '').includes('/s2/')
       ? json(200, indicators('s2', { candidates: 1, included: 0, vacancies: 3, visitsRealized: 0, visitsPending: 0, dropoutRate: 0 }))
       : json(200, indicators('s1')));
     const { rerender } = render(<IndicatorsPanel studyId="s1" />);
