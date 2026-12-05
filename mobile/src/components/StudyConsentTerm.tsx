@@ -5,6 +5,7 @@ import { ConsentButton } from './ConsentButton';
 import { Icon } from './Icon';
 import type { ParticipantStudy } from '../studies/participantStudiesApi';
 import type { ParticipantStudyConsentState } from '../consent/useParticipantStudyConsent';
+import { isParticipantStudyDemoEnabled } from '../demo/participantStudyDemoApi';
 import { colors, layout, useTypography } from '../ui/theme';
 
 export function StudyConsentTerm({ study, state, onBack, onAccept, onRetry, onContinue }: {
@@ -16,6 +17,7 @@ export function StudyConsentTerm({ study, state, onBack, onAccept, onRetry, onCo
   onContinue: () => void;
 }) {
   const type = useTypography();
+  const demoMode = isParticipantStudyDemoEnabled();
   const busy = state.kind === 'loading' || state.kind === 'sending';
   const consent = 'consent' in state ? state.consent : undefined;
   const acceptance = consent?.estado === 'aceito' ? consent.aceito_em : undefined;
@@ -30,7 +32,9 @@ export function StudyConsentTerm({ study, state, onBack, onAccept, onRetry, onCo
     <View accessibilityLabel="Verificando aceite do estudo" accessibilityRole="progressbar" style={styles.loading}>
       <ActivityIndicator color={colors.brand} size="large" />
       <Text style={[styles.loadingTitle, type.extraBold]}>Verificando seu acesso</Text>
-      <Text style={[styles.loadingText, type.regular]}>Consultando o aceite de {study.title} no servidor.</Text>
+      <Text style={[styles.loadingText, type.regular]}>{demoMode
+        ? 'Carregando o termo do cenário demonstrativo local.'
+        : `Consultando o aceite de ${study.title} no servidor.`}</Text>
     </View>
   </SafeAreaView>;
 
@@ -45,6 +49,9 @@ export function StudyConsentTerm({ study, state, onBack, onAccept, onRetry, onCo
           {consent && <Text style={[styles.headerStudy, type.bold]} numberOfLines={1}>{study.title} · Versão {consent.versao}</Text>}
         </View>
       </View>
+      {demoMode && <Text style={[styles.demoNotice, type.bold]}>
+        DEMONSTRAÇÃO LOCAL — esta confirmação não é enviada nem salva no servidor.
+      </Text>}
       {state.kind === 'error' && <View accessibilityRole="alert" style={styles.error}>
         <Icon name="alert" color={colors.alertDark} size={18} />
         <Text style={[styles.errorText, type.bold]}>Não foi possível verificar seu aceite.</Text>
@@ -53,7 +60,9 @@ export function StudyConsentTerm({ study, state, onBack, onAccept, onRetry, onCo
         <View style={styles.statusRow}>
           <Text style={[styles.eyebrow, type.extraBold]}>ACESSO AO ESTUDO</Text>
           <View style={[styles.statusBadge, state.kind === 'confirmed' ? styles.confirmedBadge : styles.pendingBadge]}>
-            <Text style={[styles.statusText, type.extraBold]}>{state.kind === 'confirmed' ? 'Aceite confirmado' : 'Aceite pendente'}</Text>
+            <Text style={[styles.statusText, type.extraBold]}>{state.kind === 'confirmed'
+              ? demoMode ? 'Aceite simulado (local)' : 'Aceite confirmado'
+              : 'Aceite pendente'}</Text>
           </View>
         </View>
         <View style={styles.termHeader}>
@@ -79,7 +88,9 @@ export function StudyConsentTerm({ study, state, onBack, onAccept, onRetry, onCo
       </View>}
       <View style={styles.footer}>
         {state.kind === 'pending' && <>
-          <Text style={[styles.footerHint, type.regular]}>O conteúdo do estudo será liberado após a confirmação do servidor.</Text>
+          <Text style={[styles.footerHint, type.regular]}>{demoMode
+            ? 'A confirmação será simulada apenas nesta sessão local.'
+            : 'O conteúdo do estudo será liberado após a confirmação do servidor.'}</Text>
           <ConsentButton disabled={busy} onPress={onAccept}>Li e aceito</ConsentButton>
           <Pressable accessibilityRole="button" disabled={busy} onPress={onBack} style={styles.secondary}>
             <Text style={[styles.secondaryText, type.bold]}>Agora não</Text>
@@ -102,7 +113,7 @@ export function StudyConsentTerm({ study, state, onBack, onAccept, onRetry, onCo
           <View accessibilityLiveRegion="polite" style={styles.confirmation}>
             <Icon name="check" size={18} color={colors.successDark} />
             <View style={styles.confirmationContent}>
-              <Text style={[styles.confirmationTitle, type.bold]}>Aceite confirmado</Text>
+              <Text style={[styles.confirmationTitle, type.bold]}>{demoMode ? 'Aceite simulado nesta sessão' : 'Aceite confirmado'}</Text>
               {!!acceptance && <Text style={[styles.confirmationDetail, type.medium]}>Versão {consent?.versao} · {new Date(acceptance).toLocaleString('pt-BR')}</Text>}
             </View>
           </View>
@@ -132,6 +143,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: 1, borderColor: colors.line },
   back: { width: 44, height: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   headerContent: { flex: 1, minWidth: 0 }, headerStudy: { marginTop: 6, color: colors.muted, fontSize: 11 },
+  demoNotice: { paddingHorizontal: 20, paddingVertical: 10, backgroundColor: colors.preparation, color: colors.brandDark, fontSize: 11, lineHeight: 16, textAlign: 'center' },
   scroll: { flex: 1, backgroundColor: colors.surface }, article: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 36 },
   statusRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 18 },
   eyebrow: { color: colors.brandDark, fontSize: 11, letterSpacing: 1.4 },

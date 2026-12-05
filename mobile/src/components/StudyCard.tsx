@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ParticipantStudy, StudyStatus } from '../studies/participantStudiesApi';
 import { colors, shadows, useTypography } from '../ui/theme';
@@ -32,17 +31,6 @@ export function StudyDates({ study }: { study: ParticipantStudy['study'] }) {
   </View>;
 }
 
-export function StudyWithdrawalPreview() {
-  const [notice, setNotice] = useState(false);
-  const type = useTypography();
-  return <View style={styles.withdrawal}>
-    <Pressable accessibilityRole="button" onPress={() => setNotice(true)} style={styles.withdrawalButton}>
-      <Text style={[styles.withdrawalText, type.bold]}>Solicitar retirada do estudo</Text>
-    </Pressable>
-    {notice && <Text accessibilityLiveRegion="polite" style={[styles.notice, type.medium]}>Funcionalidade em desenvolvimento. Nenhuma solicitação foi enviada.</Text>}
-  </View>;
-}
-
 export type StudyConsentBadgeState = 'loading' | 'pending' | 'accepted' | 'error';
 
 export function StudyCard({ participation, onSelect, consentState }: {
@@ -68,7 +56,6 @@ export function StudyCard({ participation, onSelect, consentState }: {
         <Text style={[styles.detailsText, type.extraBold]}>{consentState === 'accepted' ? 'Acessar estudo' : 'Ler termo do estudo'}</Text><Icon name="chevron" color={colors.brand} size={16} />
       </Pressable>
       {consentState !== 'accepted' && <Text style={[styles.lockedHint, type.regular]}>Incluído no estudo · conteúdo bloqueado</Text>}
-      {participationStatus === 'Ativo' && <StudyWithdrawalPreview />}
     </View>
   </View>;
 }
@@ -89,8 +76,5 @@ const styles = StyleSheet.create({
   calendar: { width: 36, height: 36, borderRadius: 12, backgroundColor: colors.brandPale, alignItems: 'center', justifyContent: 'center' },
   date: { flex: 1, minWidth: 90, gap: 4 }, dateLabel: { fontSize: 10, color: colors.placeholder }, dateValue: { fontSize: 12, color: colors.ink },
   details: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, borderRadius: 12, backgroundColor: colors.surface, paddingHorizontal: 16, marginTop: 20 },
-  detailsText: { fontSize: 14, color: colors.brand }, withdrawal: { alignItems: 'center' },
-  withdrawalButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8, marginTop: 4 },
-  withdrawalText: { fontSize: 12, color: colors.muted, textDecorationLine: 'underline', textAlign: 'center' },
-  notice: { fontSize: 12, lineHeight: 18, color: colors.muted, textAlign: 'center', marginTop: 8 },
+  detailsText: { fontSize: 14, color: colors.brand },
 });

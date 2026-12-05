@@ -1,5 +1,9 @@
 import type { AuthenticatedHttpClient } from '../api/http';
 import { hasStrings, invalidListResponse, isDate, isRecord } from '../api/validation';
+import {
+  isParticipantStudyDemoEnabled,
+  participantStudyDemoConsentService,
+} from '../demo/participantStudyDemoApi';
 
 export type ParticipantStudyConsentStatus = 'pendente' | 'aceito';
 
@@ -38,12 +42,18 @@ function isParticipantStudyConsentRegistration(value: unknown): value is Partici
 
 export const participantStudyConsentService: ParticipantStudyConsentService = {
   async getForStudy(client, studyId) {
+    if (isParticipantStudyDemoEnabled()) {
+      return participantStudyDemoConsentService.getForStudy(client, studyId);
+    }
     const data = await client.get(`/me/consents?estudo_id=${encodeURIComponent(studyId)}`);
     if (!isParticipantStudyConsent(data) || data.estudo_id !== studyId) throw invalidListResponse();
     return data;
   },
 
   async registerAcceptance(client, studyId, version) {
+    if (isParticipantStudyDemoEnabled()) {
+      return participantStudyDemoConsentService.registerAcceptance(client, studyId, version);
+    }
     const data = await client.post('/me/consents', { estudo_id: studyId, versao: version });
     if (!isParticipantStudyConsentRegistration(data)
       || data.estudo_id !== studyId || data.versao !== version) throw invalidListResponse();

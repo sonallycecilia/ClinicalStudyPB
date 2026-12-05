@@ -120,6 +120,21 @@ describe('S3C-MOB-01 — aceite específico por estudo', () => {
     expect(await screen.findByText('DETALHES DO ESTUDO')).toBeTruthy();
   });
 
+  it('identifica a confirmação local como simulação, não como resposta do servidor', async () => {
+    const previousDemoMode = process.env.EXPO_PUBLIC_DEMO_STUDY;
+    try {
+      await openStudyTerm();
+      process.env.EXPO_PUBLIC_DEMO_STUDY = '1';
+      await fireEvent.press(screen.getByRole('button', { name: 'Li e aceito' }));
+      expect(await screen.findByText('DEMONSTRAÇÃO LOCAL — esta confirmação não é enviada nem salva no servidor.')).toBeTruthy();
+      expect(await screen.findByText('Aceite simulado nesta sessão')).toBeTruthy();
+      expect((await screen.findAllByText('Aceite simulado (local)')).length).toBeGreaterThan(0);
+    } finally {
+      if (previousDemoMode === undefined) delete process.env.EXPO_PUBLIC_DEMO_STUDY;
+      else process.env.EXPO_PUBLIC_DEMO_STUDY = previousDemoMode;
+    }
+  });
+
   it('abre diretamente o estudo cuja versão vigente já está aceita no servidor', async () => {
     getConsent.mockResolvedValue(consent(studies[0].study.id, 'aceito'));
     await openStudies();

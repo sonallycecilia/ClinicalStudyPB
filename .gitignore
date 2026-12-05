@@ -13,3 +13,8 @@ web/cypress/videos/
 web/cypress/screenshots/
 .claude/
 run.py
+.github/contexto.md
+.github/copilot-instructions.md
+.github/Plano-Release1.md
+.github/Plano-Release2-Sprint3.md
+.github/Plano-Release2-Sprint4.md
