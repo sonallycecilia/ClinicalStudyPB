@@ -11,7 +11,7 @@ const reschedule = pendingRequest('s1', 'r1', { participantName: 'Bianca Oliveir
 const withdrawal = pendingRequest('s1', 'r2', { participantName: 'Lucas Martins', participationId: 'p2', type: 'Retirada', visitName: null, requestedDate: null, reason: 'Mudança de cidade' });
 const decided = (id: string, status: 'Aprovada' | 'Recusada') => json(201, { id, status, decidedAt: '2026-12-05T12:00:00.000Z' });
 const panel = (props: Partial<Parameters<typeof RequestsPanel>[0]> = {}) => render(<MemoryRouter><RequestsPanel studyId="s1" writable {...props} /></MemoryRouter>);
-const isDecision = (path: string) => path.endsWith('/decision');
+const isDecision = (path?: unknown) => typeof path === 'string' && path.endsWith('/decision');
 beforeEach(() => request.mockReset());
 afterEach(cleanup);
 
@@ -64,7 +64,7 @@ describe('RequestsPanel — pedidos pendentes (S4-W2-03)', () => {
     fireEvent.click(approve);
     fireEvent.click(approve);
     fireEvent.click(screen.getByRole('button', { name: 'Recusar pedido de Lucas Martins' }));
-    expect(request.mock.calls.filter(([path]) => isDecision(path as string))).toHaveLength(1);
+    expect(request.mock.calls.filter(([path]) => isDecision(path))).toHaveLength(1);
     expect((screen.getByRole('button', { name: 'Recusar pedido de Lucas Martins' }) as HTMLButtonElement).disabled).toBe(true);
     await act(async () => finish(decided('r1', 'Aprovada')));
     expect((screen.getByRole('button', { name: 'Recusar pedido de Lucas Martins' }) as HTMLButtonElement).disabled).toBe(false);
