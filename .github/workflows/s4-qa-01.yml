@@ -1,0 +1,282 @@
+# S4-QA-01 (Release 2, Sprint 4): banco descartável, APK Android, emulador e smoke test.
+# Não repete as suítes do backend-ci, web-ci e mobile-ci; cobre só o que eles não fazem.
+name: S4-QA-01 Pipeline e emulador
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: s4-qa-01-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  ANDROID_PACKAGE: com.anonymous.clinicalstudypb
+  ARTIFACT_RETENTION_DAYS: 14
+
+jobs:
+  database:
+    name: PostgreSQL descartável, migrations e seed
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_USER: s4qa01
+          POSTGRES_PASSWORD: s4qa01-${{ github.run_id }}-${{ github.run_attempt }}
+          POSTGRES_DB: clinicalstudypb_s4qa01
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U s4qa01 -d clinicalstudypb_s4qa01"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      PGUSER_CI: s4qa01
+      PGDATABASE_CI: clinicalstudypb_s4qa01
+      DATABASE_URL: postgresql://s4qa01:s4qa01-${{ github.run_id }}-${{ github.run_attempt }}@localhost:5432/clinicalstudypb_s4qa01
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set evidence directory
+        run: echo "EVIDENCE_DIR=$RUNNER_TEMP/s4-qa-01/banco" >> "$GITHUB_ENV"
+
+      - name: Set up Node.js (versão do backend)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.15.0"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Apply migrations and seed, then verify
+        working-directory: backend
+        run: bash ../.github/scripts/s4-qa-01-database-check.sh "${{ job.services.postgres.id }}" "$EVIDENCE_DIR"
+
+      - name: Record run metadata
+        if: always()
+        run: |
+          mkdir -p "$EVIDENCE_DIR"
+          {
+            echo "workflow=${{ github.workflow }}"
+            echo "run_id=${{ github.run_id }}"
+            echo "run_attempt=${{ github.run_attempt }}"
+            echo "event=${{ github.event_name }}"
+            echo "ref=${{ github.ref }}"
+            echo "head_ref=${{ github.head_ref }}"
+            echo "sha=${{ github.sha }}"
+            echo "node=$(node -v)"
+          } > "$EVIDENCE_DIR/execucao.txt"
+
+      - name: Upload database evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s4-qa-01-banco-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/s4-qa-01/banco
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+          if-no-files-found: warn
+
+  android-build:
+    name: Build Android (APK x86_64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    env:
+      CI: "1"
+      # Endereço do host visto de dentro do emulador. O smoke test não chama a API.
+      EXPO_PUBLIC_API_URL: http://10.0.2.2:3000
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set evidence directory
+        run: echo "EVIDENCE_DIR=$RUNNER_TEMP/s4-qa-01/build" >> "$GITHUB_ENV"
+
+      - name: Set up Node.js (mesma versão do mobile-ci)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci
+
+      - name: Generate native Android project (CNG, não versionado)
+        working-directory: mobile
+        run: |
+          mkdir -p "$EVIDENCE_DIR"
+          npx expo prebuild --platform android --no-install 2>&1 | tee "$EVIDENCE_DIR/expo-prebuild.log"
+          grep -n "applicationId" android/app/build.gradle | tee "$EVIDENCE_DIR/application-id.txt"
+          grep -q "applicationId '$ANDROID_PACKAGE'" android/app/build.gradle
+
+      - name: Build APK (release com chave debug do template, JS embutido)
+        working-directory: mobile/android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --stacktrace 2>&1 | tee "$EVIDENCE_DIR/gradle-assembleRelease.log"
+
+      - name: Inspect APK
+        working-directory: mobile/android/app/build/outputs/apk/release
+        run: |
+          apk="clinicalstudypb-${GITHUB_SHA::7}-x86_64.apk"
+          cp app-release.apk "$EVIDENCE_DIR/$apk"
+          cd "$EVIDENCE_DIR"
+          sha256sum "$apk" | tee apk-sha256.txt
+          ls -l "$apk" | tee apk-tamanho.txt
+          unzip -l "$apk" > apk-conteudo.txt
+          grep -q "assets/index.android.bundle" apk-conteudo.txt
+          grep -q "lib/x86_64/" apk-conteudo.txt
+          echo "APK com bundle JavaScript embutido e bibliotecas x86_64." | tee apk-verificacao.txt
+          {
+            echo "run_id=${{ github.run_id }}"
+            echo "run_attempt=${{ github.run_attempt }}"
+            echo "event=${{ github.event_name }}"
+            echo "ref=${{ github.ref }}"
+            echo "head_ref=${{ github.head_ref }}"
+            echo "sha=${{ github.sha }}"
+            echo "node=$(node -v)"
+            echo "java=$(java -version 2>&1 | head -n 1)"
+            echo "package=$ANDROID_PACKAGE"
+          } > execucao.txt
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: s4-qa-01-apk-x86_64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/s4-qa-01/build/*.apk
+            ${{ runner.temp }}/s4-qa-01/build/apk-sha256.txt
+            ${{ runner.temp }}/s4-qa-01/build/execucao.txt
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+          if-no-files-found: error
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s4-qa-01-build-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/s4-qa-01/build/*.log
+            ${{ runner.temp }}/s4-qa-01/build/*.txt
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+          if-no-files-found: warn
+
+  android-smoke:
+    name: Emulador Android e smoke test
+    needs: android-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set evidence directory
+        run: echo "EVIDENCE_DIR=$RUNNER_TEMP/s4-qa-01/smoke" >> "$GITHUB_ENV"
+
+      - name: Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: s4-qa-01-apk-x86_64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/s4-qa-01/apk
+
+      - name: Verify APK checksum
+        working-directory: ${{ runner.temp }}/s4-qa-01/apk
+        run: sha256sum -c apk-sha256.txt
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Start emulator and run smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash .github/scripts/s4-qa-01-android-smoke.sh "$(ls ${{ runner.temp }}/s4-qa-01/apk/*.apk)" "$ANDROID_PACKAGE" "$EVIDENCE_DIR"
+
+      - name: Publish smoke result to job summary
+        if: always()
+        run: |
+          if [ -f "$EVIDENCE_DIR/smoke-resultado.txt" ]; then
+            { echo "### S4-QA-01 · smoke test Android"; echo; echo '```'; cat "$EVIDENCE_DIR/smoke-resultado.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          mkdir -p "$EVIDENCE_DIR"
+          {
+            echo "run_id=${{ github.run_id }}"
+            echo "run_attempt=${{ github.run_attempt }}"
+            echo "event=${{ github.event_name }}"
+            echo "ref=${{ github.ref }}"
+            echo "sha=${{ github.sha }}"
+            echo "emulador=api-34 google_apis x86_64 pixel_6"
+          } > "$EVIDENCE_DIR/execucao.txt"
+
+      - name: Upload emulator logs and smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s4-qa-01-smoke-android-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/s4-qa-01/smoke
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+          if-no-files-found: warn
+
+  result:
+    name: S4-QA-01 resultado
+    needs: [database, android-build, android-smoke]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check required jobs
+        run: |
+          {
+            echo "### S4-QA-01 · resultado"
+            echo
+            echo "| Job | Resultado |"
+            echo "|---|---|"
+            echo "| PostgreSQL, migrations e seed | ${{ needs.database.result }} |"
+            echo "| Build Android | ${{ needs.android-build.result }} |"
+            echo "| Emulador e smoke test | ${{ needs.android-smoke.result }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for result in "${{ needs.database.result }}" "${{ needs.android-build.result }}" "${{ needs.android-smoke.result }}"; do
+            if [ "$result" != "success" ]; then
+              echo "::error::Um job obrigatório da S4-QA-01 terminou como $result."
+              exit 1
+            fi
+          done

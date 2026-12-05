@@ -1,0 +1,13 @@
+
+=============================== Coverage summary ===============================
+Statements   : 94.69% ( 625/660 )
+Branches     : 86.52% ( 520/601 )
+Functions    : 92.67% ( 177/191 )
+Lines        : 97.19% ( 520/535 )
+================================================================================
+
+Test Suites: 14 passed, 14 total
+Tests:       127 passed, 127 total
+Snapshots:   0 total
+Time:        54.641 s
+Ran all test suites.
