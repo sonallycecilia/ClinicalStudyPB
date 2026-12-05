@@ -1,11 +1,21 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import type { QueryResultRow } from 'pg';
+import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service.js';
 import { StudiesService } from './studies.service.js';
+import { StudyStatus } from './study.types.js';
 import type {
   CreatePlannedVisitInput,
   CreateVisitActivityInput,
   PlannedVisit,
+  UpdatePlannedVisitInput,
   VisitActivity,
 } from './visits.types.js';
 
@@ -24,6 +34,11 @@ interface VisitActivityRow extends QueryResultRow {
   name: string;
   description: string | null;
   type: string;
+}
+
+interface LockedStudyRow extends QueryResultRow {
+  researcherId: string;
+  status: StudyStatus;
 }
 
 const PLANNED_VISIT_COLUMNS = `
@@ -97,6 +112,91 @@ export class VisitsService {
     }
   }
 
+  async update(
+    studyId: string,
+    visitId: string,
+    input: UpdatePlannedVisitInput,
+    researcherId: string,
+  ): Promise<PlannedVisit> {
+    await this.assertVisitStudyCanBeModified(studyId, researcherId);
+    if (!input || Object.values(input).every((value) => value === undefined)) {
+      throw this.unprocessable(
+        'EMPTY_UPDATE',
+        'Informe ao menos um campo para atualizar a visita prevista.',
+      );
+    }
+
+    try {
+      return await this.database.transaction(async (client) => {
+        await this.lockStudyForModification(client, studyId, researcherId);
+        const plannedVisit = await client.query<{ id: string }>(
+          `SELECT id_visita_prevista::text AS id
+           FROM visitas_previstas
+           WHERE id_estudo = $1 AND id_visita_prevista = $2
+           FOR UPDATE`,
+          [studyId, visitId],
+        );
+        if (!plannedVisit.rows[0]) {
+          throw new NotFoundException('Visita prevista não encontrada neste estudo.');
+        }
+
+        const scheduled = await client.query<{ hasScheduledVisits: boolean }>(
+          `SELECT EXISTS (
+             SELECT 1
+             FROM visitas
+             WHERE id_visita_prevista = $1
+           ) AS "hasScheduledVisits"`,
+          [visitId],
+        );
+        if (input.order !== undefined && scheduled.rows[0]?.hasScheduledVisits) {
+          throw this.unprocessable(
+            'VISIT_ORDER_LOCKED',
+            'A ordem não pode ser alterada porque a visita prevista já possui agendamentos.',
+          );
+        }
+
+        const { rows } = await client.query<PlannedVisitRow>(
+          `UPDATE visitas_previstas
+           SET nome = CASE WHEN $3::boolean THEN $4 ELSE nome END,
+               ordem = CASE WHEN $5::boolean THEN $6 ELSE ordem END,
+               intervalo_dias = CASE WHEN $7::boolean THEN $8 ELSE intervalo_dias END,
+               descricao = CASE WHEN $9::boolean THEN $10 ELSE descricao END
+           WHERE id_estudo = $1 AND id_visita_prevista = $2
+           RETURNING ${PLANNED_VISIT_COLUMNS}`,
+          [
+            studyId,
+            visitId,
+            input.name !== undefined,
+            input.name ?? null,
+            input.order !== undefined,
+            input.order ?? null,
+            input.intervalDays !== undefined,
+            input.intervalDays ?? null,
+            input.description !== undefined,
+            input.description ?? null,
+          ],
+        );
+        if (!rows[0]) throw new Error('O banco não retornou a visita prevista atualizada.');
+        return rows[0];
+      });
+    } catch (error) {
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === '23505' &&
+        'constraint' in error &&
+        error.constraint === 'visitas_previstas_ordem_unica'
+      ) {
+        throw this.unprocessable(
+          'VISIT_ORDER_ALREADY_USED',
+          'Já existe uma visita prevista com essa ordem neste estudo.',
+        );
+      }
+      throw error;
+    }
+  }
+
   async listActivities(
     studyId: string,
     visitId: string,
@@ -122,8 +222,9 @@ export class VisitsService {
     input: CreateVisitActivityInput,
     researcherId: string,
   ): Promise<VisitActivity> {
-    await this.studiesService.assertStudyCanBeModified(studyId, researcherId);
+    await this.assertVisitStudyCanBeModified(studyId, researcherId);
     return this.database.transaction(async (client) => {
+      await this.lockStudyForModification(client, studyId, researcherId);
       const plannedVisit = await client.query<{ id: string }>(
         `SELECT id_visita_prevista::text AS id
          FROM visitas_previstas
@@ -133,6 +234,21 @@ export class VisitsService {
       );
       if (!plannedVisit.rows[0]) {
         throw new NotFoundException('Visita prevista não encontrada neste estudo.');
+      }
+
+      const scheduled = await client.query<{ hasScheduledVisits: boolean }>(
+        `SELECT EXISTS (
+           SELECT 1
+           FROM visitas
+           WHERE id_visita_prevista = $1
+         ) AS "hasScheduledVisits"`,
+        [visitId],
+      );
+      if (scheduled.rows[0]?.hasScheduledVisits) {
+        throw this.unprocessable(
+          'VISIT_ALREADY_SCHEDULED',
+          'Não é possível adicionar atividades a uma visita prevista que já possui agendamentos.',
+        );
       }
 
       const nextOrder = await client.query<{ order: number }>(
@@ -159,6 +275,57 @@ export class VisitsService {
 
   private async assertStudyAccess(studyId: string, researcherId: string): Promise<void> {
     await this.studiesService.findById(studyId, researcherId);
+  }
+
+  private async lockStudyForModification(
+    client: PoolClient,
+    studyId: string,
+    researcherId: string,
+  ): Promise<void> {
+    const { rows } = await client.query<LockedStudyRow>(
+      `SELECT id_pesquisador::text AS "researcherId", status
+       FROM estudos
+       WHERE id_estudo = $1
+       FOR SHARE`,
+      [studyId],
+    );
+    const study = rows[0];
+    if (!study) throw new NotFoundException('Estudo não encontrado.');
+    if (study.researcherId !== researcherId) {
+      throw new ForbiddenException('Você não tem permissão para alterar este estudo.');
+    }
+    if (study.status === StudyStatus.Encerrado) {
+      throw this.unprocessable(
+        'STUDY_CLOSED',
+        'Não é possível alterar um estudo encerrado.',
+      );
+    }
+  }
+
+  private async assertVisitStudyCanBeModified(
+    studyId: string,
+    researcherId: string,
+  ): Promise<void> {
+    try {
+      await this.studiesService.assertStudyCanBeModified(studyId, researcherId);
+    } catch (error) {
+      if (error instanceof BadRequestException) {
+        throw this.unprocessable(
+          'STUDY_CLOSED',
+          'Não é possível alterar um estudo encerrado.',
+        );
+      }
+      throw error;
+    }
+  }
+
+  private unprocessable(code: string, message: string): UnprocessableEntityException {
+    return new UnprocessableEntityException({
+      statusCode: 422,
+      message,
+      error: 'Unprocessable Entity',
+      code,
+    });
   }
 
   private async findForStudy(studyId: string, visitId: string): Promise<PlannedVisit | undefined> {

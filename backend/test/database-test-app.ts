@@ -25,7 +25,9 @@ export async function databaseTestApp(configure?: (app: INestApplication) => voi
     const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
     const app = module.createNestApplication();
     configure?.(app);
-    await app.init();
+    // Uma porta por instância evita que requisições concorrentes do Supertest
+    // disputem a abertura/fechamento automático do mesmo servidor.
+    await app.listen(0, '127.0.0.1');
     return app;
   }
   return {

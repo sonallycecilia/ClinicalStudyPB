@@ -51,7 +51,7 @@ describe('RF06 — visitas e atividades previstas', () => {
         api<Visit>('POST', `/studies/${study.id}/visits`, accessToken, { name: 'Visita', order: 1 }).then((visit) => {
           api('POST', `/studies/${study.id}/visits/${visit.body.id}/activities`, accessToken, {
             name: 'Atividade sem tipo',
-          }).its('status').should('equal', 400);
+          }).its('status').should('equal', 422);
         });
       });
     });

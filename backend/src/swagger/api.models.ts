@@ -16,6 +16,7 @@ import {
   Validate,
   ValidationArguments,
   ValidatorConstraint,
+  ValidateIf,
   isISO8601,
 } from 'class-validator';
 import { USER_ROLES } from '../users/user.types.js';
@@ -26,6 +27,7 @@ import type { StudyKind, StudySymbol } from '../studies/study.types.js';
 import type { CriterionType } from '../studies/criteria.types.js';
 import type {
   CreatePlannedVisitInput,
+  UpdatePlannedVisitInput,
   CreateVisitActivityInput,
 } from '../studies/visits.types.js';
 import type {
@@ -70,6 +72,75 @@ import type {
 } from '../studies/participant-self-service.types.js';
 import { ArrayMinSize, IsArray, IsUUID, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
+
+export class ParticipantConsentConflictResponseDto {
+  @ApiProperty({ example: 409 })
+  statusCode!: number;
+
+  @ApiProperty({ example: 'Conflict' })
+  error!: string;
+
+  @ApiProperty({ example: 'Versão desatualizada. Consulte o termo vigente para nova leitura.' })
+  message!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  estudo_id!: string;
+
+  @ApiProperty({ example: '1.0' })
+  versao!: string;
+
+  @ApiProperty({ description: 'Texto vigente para nova leitura.' })
+  texto!: string;
+}
+
+export class ParticipantConsentQueryDto {
+  @ApiProperty({ format: 'uuid', description: 'Estudo com inclusão vinculada à conta autenticada.' })
+  @IsUUID()
+  estudo_id!: string;
+}
+
+export class AcceptParticipantConsentRequestDto extends ParticipantConsentQueryDto {
+  @ApiProperty({ example: '1.0', description: 'Versão vigente apresentada na consulta do termo.' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(50)
+  @Matches(/\S/)
+  versao!: string;
+}
+
+export class ParticipantConsentResponseDto {
+  @ApiProperty({ format: 'uuid' })
+  estudo_id!: string;
+
+  @ApiProperty({ example: '1.0' })
+  versao!: string;
+
+  @ApiProperty({ enum: ['aceito'] })
+  estado!: 'aceito';
+
+  @ApiProperty({ format: 'date-time', description: 'Instante original do aceite em UTC, atribuído pelo servidor.' })
+  aceito_em!: string;
+}
+
+export class ParticipantConsentTermResponseDto {
+  @ApiProperty({ format: 'uuid' })
+  estudo_id!: string;
+
+  @ApiProperty({ example: 'Qualidade do sono' })
+  estudo_nome!: string;
+
+  @ApiProperty({ example: '1.0' })
+  versao!: string;
+
+  @ApiProperty({ description: 'Texto integral vigente da S3C-PO-02, com o nome do estudo.' })
+  texto!: string;
+
+  @ApiProperty({ enum: ['pendente', 'aceito'] })
+  estado!: 'pendente' | 'aceito';
+
+  @ApiPropertyOptional({ format: 'date-time', description: 'Presente somente quando esta versão foi aceita.' })
+  aceito_em?: string;
+}
 
 export class ApiErrorResponseDto {
   @ApiProperty({ example: 400, description: 'Código HTTP da resposta.' })
@@ -454,6 +525,52 @@ export class CreatePlannedVisitRequestDto implements CreatePlannedVisitInput {
     maxLength: 2000,
     nullable: true,
     example: 'Realizada após a inclusão.',
+  })
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim() || null : value,
+  )
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  description?: string | null;
+}
+
+export class UpdatePlannedVisitRequestDto implements UpdatePlannedVisitInput {
+  @ApiPropertyOptional({ minLength: 1, maxLength: 150, example: 'Consulta de retorno' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(150)
+  name?: string;
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 1,
+    example: 2,
+    description: 'Editável somente enquanto a visita não possui agendamentos.',
+  })
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsInt()
+  @Min(1)
+  order?: number;
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 0,
+    nullable: true,
+    example: 30,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  intervalDays?: number | null;
+
+  @ApiPropertyOptional({
+    maxLength: 2000,
+    nullable: true,
+    type: String,
+    example: 'Realizada após a primeira avaliação.',
   })
   @Transform(({ value }) =>
     typeof value === 'string' ? value.trim() || null : value,
