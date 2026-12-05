@@ -7,6 +7,7 @@ import { UsersPage } from './pages/UsersPage';
 import { StudiesPage } from './pages/StudiesPage';
 import { CandidateFormPage } from './pages/CandidateFormPage';
 import { ParticipantsPage } from './pages/ParticipantsPage';
+import { ReportView } from './monitoring/ReportView';
 import { ForbiddenPage, NotFoundPage } from './pages/StatusPages';
 import { getHomeForRole } from './security/access';
 import {CoordinatorDashboardPage, CoordinatorCandidatesPage, CoordinatorVisitsPage, CoordinatorReschedulesPage, CoordinatorReportsPage } from './pages/coordenatorPage';
@@ -27,6 +28,7 @@ function AppRoutes() {
         <Route element={<RequireRole />}>
           <Route path="/usuarios" element={<UsersPage />} />
           <Route path="/estudos" element={<StudiesPage />} />
+          <Route path="/pesquisador/relatorios" element={<ReportView />} />
           <Route path="/coordenador/painel" element={<CoordinatorDashboardPage />} />
           <Route path="/coordenador/candidatos" element={<CoordinatorCandidatesPage />} />
           <Route path="/coordenador/candidatos/novo" element={<CandidateFormPage />} />
