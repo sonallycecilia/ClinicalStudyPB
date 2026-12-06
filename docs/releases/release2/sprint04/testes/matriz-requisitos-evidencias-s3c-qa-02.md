@@ -2,6 +2,8 @@
 
 Esta matriz liga cada requisito da Release 2 ao PBI, à implementação, aos cenários de teste, à execução e à evidência que comprova o resultado. Ela foi aberta em 30/11/2026, a partir do commit `958a006` (igual ao `origin/main` nessa data). Usei somente o que está no repositório, no histórico Git e numa rodada de testes do backend feita para esta matriz. O que não encontrei aparece como lacuna. Não inventei nada para fechar as colunas.
 
+Em 06/12/2026 atualizei as linhas afetadas pela reexecução da S3C-QA-01 e pelo commit dos documentos de 30/11. Cada célula alterada traz a nota "Atualizado em 06/12", e o resumo está na [seção 13](#13-atualização-de-06122026). O resto da matriz continua com o retrato de 30/11.
+
 ## 1. Identificação
 
 | Campo | Valor |
@@ -16,6 +18,7 @@ Esta matriz liga cada requisito da Release 2 ao PBI, à implementação, aos cen
 | Responsável | Zeton (QA/DevOps na Sprint 4) |
 | Data de abertura | 30/11/2026 |
 | Commit de referência | `958a006` (branch local `feature/documentação_Sprint3`, sem diferença para `origin/main`) |
+| Atualização | 06/12/2026, a partir do relatório S3C-QA-01 reexecutado sobre `43996ef` (branch `feature/QA-zeton`). Ver seção 13. |
 
 Fonte da task: [plano da Sprint 4](../plano-sprint4-release2.md), anexo operacional, tabela de Zeton.
 
@@ -41,7 +44,7 @@ Permitir que qualquer pessoa da equipe saia de um RF e chegue à prova concreta 
 | Plano da Sprint 4 | [plano-sprint4-release2.md](../plano-sprint4-release2.md) | PBIs, tasks, responsáveis, critérios de aceite (seção 6) e P11. |
 | Especificação de contratos e aceite da PO, v1.1 | [especificacao-de-contratos-e-aceite-po-sc3.md](../especificacao-de-contratos-e-aceite-po-sc3.md) | Ata D01 a D10, contratos corretivos e roteiro de aceite. Estado do documento: "Em revisão". |
 | Ambiguidades da AB 4128 | [4128-ambiguidades-contrato.md](../4128-ambiguidades-contrato.md) | Itens A01 a A04 sobre o vínculo obrigatório. |
-| Relatório S3C-QA-01 | [relatorio-validacao-acesso-coordenador-s3c-qa-01.md](./relatorio-validacao-acesso-coordenador-s3c-qa-01.md) | Cenários T01 a T05 e divergências DV-01 a DV-04. Ainda não versionado (ver EV-12). |
+| Relatório S3C-QA-01 | [relatorio-validacao-acesso-coordenador-s3c-qa-01.md](./relatorio-validacao-acesso-coordenador-s3c-qa-01.md) | Cenários T01 a T05 e divergências DV-01 a DV-04. Ainda não versionado (ver EV-12). Atualizado em 06/12: versionado em `0c58e5c`, com a reexecução registrada em `a385130`. |
 | README da Release 2 | [README.md](../../README.md) | Nome dos RFs, situação por RF (seção 3) e problemas conhecidos (seção 8). |
 | Planejamento da Sprint 3 | [planejamento.md](../../Sprint03/planejamento.md) | Papéis e entregas da Sprint 3. |
 | Contratos da API RF12–RF18 | [contratos-api-rf12-rf18.md](../../Sprint03/contratos-api-rf12-rf18.md) | Descrição de RF12 a RF18 (seção 4), tasks por RF, endpoints E01 a E10, X02/X03 e responsáveis (seção 10.2). |
@@ -87,7 +90,7 @@ Requisitos no escopo da Release 2 (RF12 a RF22, conforme o [README da Release 2]
 | ID | RF | PBI / tasks | Implementação (camada, local, versão) | Cenários | Defeito | Resultado atual | Evidência | Comprovação |
 |---|---|---|---|---|---|---|---|---|
 | MR-A01 | RF12: Agendar visitas para os participantes incluídos. | Sprint 3: S3-BE-02, S3-W1-02/03/04, S3-W2-02 (sem ID de PBI no repositório). | API: `participant-visits.controller.ts`, E01 `GET .../participants`, E02 `POST .../scheduled-visits` e E03 `GET .../scheduled-visits` (PR #32, `f3a9132`). Web: `ScheduleVisitForm` (PR #33, `6f7e51c`) e `ParticipantSchedulePanel` (PR #34, `fa7390b`). | B-01 a B-04 | Nenhum identificado | APROVADO na Sprint 3. Regressão da Sprint 4 PENDENTE. | EV-07, EV-08, EV-09, EV-11 | PARCIAL: falta ID de PBI |
-| MR-A02 | RF12 (leitura do protocolo para agendar) | S3C-PBI02 (P06). Tasks S3C-BE-03 e S3C-QA-01. Ligação com RF12: [contratos](../../Sprint03/contratos-api-rf12-rf18.md), seção 10.3 ("Impacta RF12"), e [especificação da PO](../especificacao-de-contratos-e-aceite-po-sc3.md), roteiro "RF06/RF12 · Permissões". | API: `visits.controller.ts`, `GET /studies/:studyId/visits` e `.../activities`, com `assertTeamStudyReadAccess` em `studies.service.ts`. Leitura do Coordenador já presente na Sprint 3 (D-01). Nenhum commit da Sprint 4 associado à S3C-BE-03 foi encontrado; o único commit da Sprint 4 nesses testes é `050beff` (testes de autorização). | B-20 a B-26 | DV-01, DV-02 | APROVADO em 30/11, com 2 divergências documentais e 2 cenários bloqueados (S3C-QA-01). | EV-12 (não versionado), EV-13 | PARCIAL: evidência ainda não versionada; aceite de P06 depende de DV-01 |
+| MR-A02 | RF12 (leitura do protocolo para agendar) | S3C-PBI02 (P06). Tasks S3C-BE-03 e S3C-QA-01. Ligação com RF12: [contratos](../../Sprint03/contratos-api-rf12-rf18.md), seção 10.3 ("Impacta RF12"), e [especificação da PO](../especificacao-de-contratos-e-aceite-po-sc3.md), roteiro "RF06/RF12 · Permissões". | API: `visits.controller.ts`, `GET /studies/:studyId/visits` e `.../activities`, com `assertTeamStudyReadAccess` em `studies.service.ts`. Leitura do Coordenador já presente na Sprint 3 (D-01). Nenhum commit da Sprint 4 associado à S3C-BE-03 foi encontrado; o único commit da Sprint 4 nesses testes é `050beff` (testes de autorização). | B-20 a B-26 | DV-01, DV-02 | APROVADO em 30/11, com 2 divergências documentais e 2 cenários bloqueados (S3C-QA-01). Atualizado em 06/12: os 2 bloqueados passaram na reexecução; DV-02 resolvida. | EV-12 (não versionado), EV-13. Atualizado em 06/12: ambas versionadas. | PARCIAL: evidência ainda não versionada; aceite de P06 depende de DV-01. Atualizado em 06/12: continua PARCIAL só pelo DV-01. |
 | MR-A03 | RF12 (regressão da Sprint 3) | S4-W1-04 (Sonally) e S4-QA-05 (Zeton), pai S4-INT/S4-REL. Plano, seção 6, linha "Regressão S3 · RF12–RF18". | Sem mudança de código na Sprint 4 até `958a006`. | B-40 | Não há | PENDENTE | Evidência pendente | PENDENTE |
 | MR-A04 | RF13: Registrar a realização, ausência ou cancelamento de visitas. | Sprint 3: S3-BE-03, S3-W2-03. | API: E04 `PATCH /studies/:studyId/scheduled-visits/:id/status` (PR #32, `f3a9132`). Web: `VisitStatusForm` (PR #33, `6f7e51c`). | B-05 a B-07 | Nenhum identificado | APROVADO na Sprint 3. Regressão PENDENTE. | EV-07, EV-08, EV-09, EV-11 | PARCIAL: falta ID de PBI |
 | MR-A05 | RF14: Registrar resultados fictícios das avaliações previstas. | Sprint 3: S3-BE-04, S3-W2-04. | API: E05 e E06 `.../scheduled-visits/:id/results` (PR #32). Web: `VisitResultsPanel` e `StudyScheduledVisitsSection` (PR #33). | B-08 a B-10 | Nenhum identificado | APROVADO na API e nos componentes. Sem spec Cypress. Regressão PENDENTE. | EV-08, EV-09, EV-11 | PARCIAL: falta ID de PBI e E2E web |
@@ -108,8 +111,8 @@ O plano diz que a Sprint 4 "preserva RF01–RF11" e que os PBIs S3C mexem em alg
 | ID | RF | PBI / tasks | Implementação | Cenários | Defeito | Resultado atual | Evidência | Comprovação |
 |---|---|---|---|---|---|---|---|---|
 | MR-A15 | RF01 (conta Participante criada pelo Administrador) | S3C-PBI01, task S3C-W1-01 (Sonally). Ligação: especificação da PO, seção b ("O Administrador cria e ativa a conta de Participante em RF01"). | API: `POST /users` já aceita o perfil Participante (testado em `access.e2e-spec.ts`). Web: em `UsersPage.tsx`, a opção Participante só aparece na edição de uma conta que já é Participante; não há commit da S3C-W1-01. | B-46 | Não há | PENDENTE | Evidência pendente | PARCIAL |
-| MR-A16 | RF06 (visitas previstas: leitura pelo Coordenador) | S3C-PBI02. Ligação: roteiro "RF06/RF12 · Permissões" da especificação. | Igual a MR-A02. | B-20 a B-26 | DV-01, DV-02 | APROVADO com divergências (S3C-QA-01) | EV-12 (não versionado) | PARCIAL: evidência não versionada |
-| MR-A17 | RF06 (edição de visita prevista, D09) | S3C-PBI03 (P04 e P05). Tasks S3C-BE-04, S3C-W1-02, S3C-W1-03. O plano não cita o RF; a ligação com RF06 foi deduzida pelo tema (visitas previstas e atividades). | NÃO IDENTIFICADA: não existe `PATCH /studies/:studyId/visits/:visitId` (confirmado em S3C-QA-01, T04-PATCH). | B-25, B-47 | DV-02 | BLOQUEADO até a S3C-BE-04 | Evidência pendente | NÃO COMPROVADO (RF ↔ PBI) |
+| MR-A16 | RF06 (visitas previstas: leitura pelo Coordenador) | S3C-PBI02. Ligação: roteiro "RF06/RF12 · Permissões" da especificação. | Igual a MR-A02. | B-20 a B-26 | DV-01, DV-02 | APROVADO com divergências (S3C-QA-01). Atualizado em 06/12: DV-02 resolvida; DV-01 continua. | EV-12 (não versionado). Atualizado em 06/12: versionada. | PARCIAL: evidência não versionada. Atualizado em 06/12: continua PARCIAL pelo DV-01. |
+| MR-A17 | RF06 (edição de visita prevista, D09) | S3C-PBI03 (P04 e P05). Tasks S3C-BE-04, S3C-W1-02, S3C-W1-03. O plano não cita o RF; a ligação com RF06 foi deduzida pelo tema (visitas previstas e atividades). | NÃO IDENTIFICADA: não existe `PATCH /studies/:studyId/visits/:visitId` (confirmado em S3C-QA-01, T04-PATCH). Atualizado em 06/12: API implementada em `c329308` (S3C-BE-04), `visits.controller.ts` e `visits.service.ts`, integrada na `feature/QA-zeton` em `43996ef`. Web (S3C-W1-02/03) não conferida. | B-25, B-47 | DV-02 | BLOQUEADO até a S3C-BE-04. Atualizado em 06/12: permissões da API APROVADAS (B-25); roteiro D09 completo (B-47) PENDENTE. | Evidência pendente. Atualizado em 06/12: EV-12, seção 13. | NÃO COMPROVADO (RF ↔ PBI) |
 | MR-A18 | RF08 a RF11 (recrutamento com vínculo obrigatório) | S3C-PBI01 (S3C-BE-02, S3C-W2-01) e S3C-PBI07 (S3C-QA-03). Ligação: plano, seção 6 ("RF08–RF11 passam com vínculo obrigatório"). | API: PR #40 (`594a497`), commits `4ac3d92` e `f34bce2`. Web: o formulário já tinha `id_usuario` desde `e9ec648` (08/11); não há commit da S3C-W2-01. | B-31, B-32, B-48 | P-01, DF-01, A01 a A04 | EM ANDAMENTO. Suítes E2E de consentimento, elegibilidade e inclusão APROVADAS em 30/11. `candidate-link` REPROVADA. | EV-13 | PARCIAL |
 
 #### PBIs da Sprint 4 sem RF associado nos documentos
@@ -151,7 +154,7 @@ O tipo de teste segue a sigla do checklist: E2E-BE é Jest/Supertest com Postgre
 | B-22 | T02-F: Coordenador em estudo em planejamento | RF06 / S3C-PBI02 | HTTP | 30/11, `958a006` | Zeton | APROVADO (403) | EV-12 |
 | B-23 | T03-A, T03-B e T03-X: atividades no próprio estudo, em outro estudo e com IDs cruzados | RF06 / S3C-PBI02 | HTTP | 30/11, `958a006` | Zeton | T03-A APROVADO; T03-B DIVERGÊNCIA DOCUMENTAL; T03-X APROVADO (404) | EV-12 |
 | B-24 | T04-POST-V, T04-POST-A e T04-INT: Coordenador tenta cadastrar visita e atividade; integridade depois | RF06 / S3C-PBI02 | HTTP | 30/11, `958a006` | Zeton | APROVADO (403; dados preservados) | EV-12 |
-| B-25 | T04-PATCH: Coordenador tenta editar visita prevista | RF06 / S3C-PBI02, S3C-PBI03 | HTTP | 30/11, `958a006` | Zeton | BLOQUEADO (rota inexistente, 404 de roteamento) | EV-12 |
+| B-25 | T04-PATCH: Coordenador tenta editar visita prevista | RF06 / S3C-PBI02, S3C-PBI03 | HTTP | 30/11, `958a006`. Atualizado em 06/12: reexecutado sobre `43996ef`, banco descartável. | Zeton | BLOQUEADO (rota inexistente, 404 de roteamento). Atualizado em 06/12: APROVADO. Coordenador, Administrador, Participante e Pesquisador de outro estudo recebem 403; sem login, 401; visita de outro estudo, 404; dados preservados; dono edita com 200. | EV-12 |
 | B-26 | T05: Pesquisador dono, Pesquisador de outro estudo, Administrador, Participante e sem login | RF06 / S3C-PBI02 | HTTP | 30/11, `958a006` | Zeton | APROVADO (26 verificações) | EV-12 |
 | B-30 | Vínculo do candidato usando o ID retornado por `GET /users/eligible-participants` | RF17, RF18, RF08 / S3C-PBI01 | E2E-BE: `backend/test/candidate-link.e2e-spec.ts` (commit `f34bce2`) | 30/11, `958a006`, PostgreSQL local em schema descartável | Zeton (rodada desta matriz) | REPROVADO: 1 de 23 testes falhou (`expected 200, got 403` na linha 64) | EV-13 |
 | B-31 | Demais regras do vínculo obrigatório, legado D10 e bloqueios RF09 a RF11 | RF08 a RF11 / S3C-PBI01 | E2E-BE: `candidate-link`, `consent`, `eligibility`, `inclusion` e `studies` | 30/11, `958a006` | Zeton (rodada desta matriz) | APROVADO (os outros 22 testes de `candidate-link` e as demais suítes passaram) | EV-13 |
@@ -163,7 +166,7 @@ O tipo de teste segue a sigla do checklist: E2E-BE é Jest/Supertest com Postgre
 | B-44 | Seis indicadores iguais a uma contagem conhecida, inclusive estudo vazio, só em estudos autorizados | RF21 / S4-PBI21 | Plano, seção 6 (S4-W2-04, S4-W2-05) | Não executado | Marcella | PENDENTE | Evidência pendente |
 | B-45 | Resumo, detalhe e impressão ou exportação com o estudo e os totais corretos | RF22 / S4-PBI22 | Plano, seção 6 (S4-W2-02, S4-W2-04) | Não executado | Marcella | PENDENTE | Evidência pendente |
 | B-46 | Admin cria conta Participante; Coordenador seleciona a conta obrigatória (D03) | RF01, RF08 / S3C-PBI01 | Roteiro "D03 · Cadastro e inclusão" | Não executado | A definir (S3C-QA-03) | PENDENTE | Evidência pendente |
-| B-47 | Editar nome, intervalo e descrição de visita já agendada; tentar reordenar ou mudar atividades (D09) | RF06 / S3C-PBI03 | Roteiro "D09 · Edição" | Bloqueado: rota não implementada | A definir (S4-W1-05) | BLOQUEADO | Evidência pendente |
+| B-47 | Editar nome, intervalo e descrição de visita já agendada; tentar reordenar ou mudar atividades (D09) | RF06 / S3C-PBI03 | Roteiro "D09 · Edição" | Bloqueado: rota não implementada. Atualizado em 06/12: a rota existe, mas o roteiro ainda não foi executado. | A definir (S4-W1-05) | BLOQUEADO. Atualizado em 06/12: PENDENTE. | Evidência pendente |
 | B-48 | Rejeição sem conta, sem consentimento e sem vaga | RF08 a RF11 / S3C-PBI07 | S3C-QA-03 e roteiro "RF08–RF11 · Bloqueios" | Não executado como task. Parte das regras passou na API em B-31. | Zeton | PENDENTE | Evidência pendente |
 | B-49 | Um evento de auditoria por mudança de situação; edição descritiva sem evento; rollback (D04, D05) | S3C-PBI05 | Roteiro "D04–D05 · Auditoria" | Não executado; sem implementação | A definir | PENDENTE | Evidência pendente |
 | B-50 | Retirada deixa a participação Retirada e o recrutamento Incluído (D06) | RF16, RF20 | Roteiro "D06 · Retirada" | Não executado como cenário de aceite | A definir | PENDENTE | Evidência pendente |
@@ -214,8 +217,8 @@ O Git mostra que os commits do usuário `moon-byme` em backend e mobile pertence
 | EV-09 | Checklist RF12–RF18 | [checklist-rf12-rf18.md](../../Sprint03/testes/checklist-rf12-rf18.md) | `fb8f689` | 23/11 | Cenários CT-RF12-01 a CT-RF18-12 e CT-P01 | 62 itens com execução aprovada e 9 em aberto, cada um com motivo. |
 | EV-10 | Validação mobile contra a API real | [s3-mob-03-validacao.json](../../Sprint03/evidencias/s3-mob-03-validacao.json) | `d3e5c30` | 22/11 | B-18 | Consulta autenticada a `/me/studies` e `/me/visits?scope=upcoming`, com `result: passed`. O commit do app testado não está registrado. |
 | EV-11 | Capturas de tela da Release 2 | [release2/evidencias](../../evidencias/) (37 imagens) | `fb8f689`, integrado em `baf5f4d` (PR #38) | Versionadas em 24/11 | B-04, B-07, B-10, B-13, B-16 e fluxos de RF08 a RF11 | Comportamento visível na interface. Os arquivos não registram o commit do código nem o resultado esperado. As capturas de RF08 são anteriores ao vínculo obrigatório. |
-| EV-12 | Relatório S3C-QA-01 | [relatorio-validacao-acesso-coordenador-s3c-qa-01.md](./relatorio-validacao-acesso-coordenador-s3c-qa-01.md) | NÃO VERSIONADO: arquivo sem commit em 30/11. Execução sobre `958a006`. | 30/11 | B-20 a B-26 | 35 aprovados, 2 divergências documentais, 2 bloqueados, 0 reprovados. |
-| EV-13 | Rodada de regressão do backend desta matriz | Este documento, seção 8.1 | Execução sobre `958a006`. A versão do registro será o commit que adicionar este arquivo. | 30/11 | B-30, B-31, DF-01 | Ver a seção 8.1. |
+| EV-12 | Relatório S3C-QA-01 | [relatorio-validacao-acesso-coordenador-s3c-qa-01.md](./relatorio-validacao-acesso-coordenador-s3c-qa-01.md) | NÃO VERSIONADO: arquivo sem commit em 30/11. Execução sobre `958a006`. Atualizado em 06/12: versionado em `0c58e5c`; reexecução sobre `43996ef` registrada em `a385130`. | 30/11 e 06/12 | B-20 a B-26 | 35 aprovados, 2 divergências documentais, 2 bloqueados, 0 reprovados. Atualizado em 06/12: 44 aprovados, 2 divergências documentais, 0 bloqueados, 0 reprovados. |
+| EV-13 | Rodada de regressão do backend desta matriz | Este documento, seção 8.1 | Execução sobre `958a006`. A versão do registro será o commit que adicionar este arquivo. Atualizado em 06/12: versionado em `0c58e5c`. | 30/11 | B-30, B-31, DF-01 | Ver a seção 8.1. |
 | EV-14 | Código das implementações | Merges na `main` | PR #27 `43da786`, #29 `e2d83d2`, #30 `12c7f0f`, #32 `f3a9132`, #33 `6f7e51c`, #34 `fa7390b`, #36 `6036dda`, #37 `7e48a5b`, #39 `30506c7` (revertido em `958a006`), #40 `594a497` | 16/11 a 30/11 | Coluna de implementação do Bloco A | O código existe naquela versão. Não é prova de teste. |
 | EV-15 | Execuções do GitHub Actions | `.github/workflows/backend-ci.yml`, `web-ci.yml`, `mobile-ci.yml` | Não verificado: os resultados das execuções não estavam acessíveis nesta análise | Não há | Todos | PENDENTE |
 
@@ -265,7 +268,7 @@ P11 é uma decisão de escopo e fica separada das linhas de RF, PBI, defeito e c
 | DF-03 | Dado inventado no app: no modo de desenvolvimento, o `VisitsContext.tsx` dá um local fictício às visitas da conta do seed, identificada pelo e-mail (README, seção 8). | RF18 | S3C-PBI06 (relação provável, não confirmada) | Não há | Não identificado | ABERTO | README, seção 8 |
 | DF-04 | O export Expo falha no CI mobile porque a configuração não declara plataformas (EV-07, seção 9). | Transversal | S4-QA (S4-QA-01) | Não há | Zeton | ABERTO | EV-07 |
 | DV-01 | Coordenador lê visitas de estudo de outro Pesquisador (200); o contrato da Sprint 4 pede 403. Mesma causa de A01. | RF12, RF06 | S3C-PBI02 | B-21, B-23 | Letícia (decisão da PO) | AGUARDA DECISÃO | EV-12 |
-| DV-02 | Não existe `PATCH /studies/:studyId/visits/:visitId`. | RF06 | S3C-PBI03 | B-25, B-47 | Lethycia (S3C-BE-04) | PENDENTE | EV-12 |
+| DV-02 | Não existe `PATCH /studies/:studyId/visits/:visitId`. | RF06 | S3C-PBI03 | B-25, B-47 | Lethycia (S3C-BE-04) | PENDENTE. Atualizado em 06/12: RESOLVIDO. A rota entrou em `c329308` e o B-25 passou. | EV-12 |
 | DV-03 e DV-04 | A matriz da Sprint 3 se contradiz sobre a leitura do Coordenador, e as decisões D01–D10 e D-01–D-13 se confundem. | RF12 | S3C-PBI07 | Não há | Equipe | PENDENTE | EV-12 |
 | A01 a A04 | Interpretações da implementação do vínculo à espera de decisão da PO: Coordenador do estudo, cadastro pelo Pesquisador, alcance de D10 e código 409. | RF08 a RF11 | S3C-PBI01 | B-31 | Letícia | AGUARDA DECISÃO | EV-03 |
 
@@ -276,7 +279,7 @@ P11 é uma decisão de escopo e fica separada das linhas de RF, PBI, defeito e c
 3. A ata D01 a D10 está "Em revisão" (v1.1). Nenhuma decisão aparece como aprovada.
 4. Os resultados do GitHub Actions não foram consultados (EV-15). Nenhuma execução de CI entra como evidência.
 5. As capturas de tela (EV-11) e a validação mobile (EV-10) não dizem qual commit do código foi testado.
-6. O relatório S3C-QA-01 (EV-12) ainda não foi commitado.
+6. O relatório S3C-QA-01 (EV-12) ainda não foi commitado. Atualizado em 06/12: resolvida, commit `0c58e5c`.
 7. Não há execução do Cypress depois do ajuste de `f34bce2` (B-32), nem dos testes web e mobile no commit `958a006`.
 8. Não existe E2E mobile automatizado (CT-RF17-09, CT-RF18-12) nem spec Cypress para RF14, RF15 e RF16.
 9. Nenhum commit da Sprint 4 foi encontrado para S3C-BE-03 a S3C-BE-06, S3C-W1-01 a 03, S3C-W2-01, S3C-MOB-01 e 02, S4-BE-*, S4-W1-*, S4-W2-* e S4-MOB-* até `958a006`. Com isso, RF19 a RF22 continuam sem implementação.
@@ -314,13 +317,13 @@ Em RF17 e RF18, o PBI S3C-PBI01 é corretivo e está em andamento. A cadeia orig
 | PBIs com relação comprovada a RF do escopo | 6 | S3C-PBI01, S3C-PBI02 e S4-PBI19 a 22 |
 | Cenários no Bloco B | 41 | B-01 a B-26, B-30 a B-32 e B-40 a B-51 (os números B-27 a B-29 e B-33 a B-39 não foram usados) |
 | Cenários executados | 25 | B-01 a B-08, B-10, B-11, B-13, B-14, B-16 a B-26, B-30 e B-31 |
-| Cenários aprovados | 17 | Executados, menos 5 capturas de tela sem resultado esperado registrado (B-04, B-07, B-10, B-13, B-16), B-21 (divergência), B-25 (bloqueado) e B-30 (reprovado). Em B-19 e B-23, que têm partes em aberto ou divergentes, conta o resultado da parte executada e aprovada. |
+| Cenários aprovados | 17 (atualizado em 06/12: 18, com o B-25) | Executados, menos 5 capturas de tela sem resultado esperado registrado (B-04, B-07, B-10, B-13, B-16), B-21 (divergência), B-25 (bloqueado) e B-30 (reprovado). Em B-19 e B-23, que têm partes em aberto ou divergentes, conta o resultado da parte executada e aprovada. |
 | Cenários reprovados | 1 | B-30 |
 | Com divergência documental | 1 | B-21 (o T03-B está dentro de B-23) |
-| Pendentes ou bloqueados | 17 | 16 não executados (B-09, B-12, B-15, B-32 e B-40 a B-51, dos quais B-47 está bloqueado) e B-25, tentado e bloqueado |
+| Pendentes ou bloqueados | 17 (atualizado em 06/12: 16, todos pendentes) | 16 não executados (B-09, B-12, B-15, B-32 e B-40 a B-51, dos quais B-47 está bloqueado) e B-25, tentado e bloqueado. Em 06/12 o B-25 foi aprovado e o B-47 passou de bloqueado a pendente. |
 | Defeitos e pendências no Bloco C | 9 linhas | DF-01, P-01, DF-02, DF-03, DF-04, DV-01, DV-02, DV-03/04 e A01 a A04 |
-| Evidências versionadas | 12 de 15 | EV-01 a EV-11 e EV-14 têm commit. EV-13 passa a ter quando este arquivo for commitado. EV-12 e EV-15 não têm. |
-| Linhas do Bloco A sem evidência | 7 de 18 | MR-A03, MR-A11 a MR-A15, MR-A17 |
+| Evidências versionadas | 12 de 15 (atualizado em 06/12: 14 de 15) | EV-01 a EV-11 e EV-14 têm commit. EV-13 passa a ter quando este arquivo for commitado. EV-12 e EV-15 não têm. Em 06/12, EV-12 e EV-13 já estão em `0c58e5c`; só EV-15 continua sem. |
+| Linhas do Bloco A sem evidência | 7 de 18 (atualizado em 06/12: 6 de 18) | MR-A03, MR-A11 a MR-A15, MR-A17. Em 06/12 o MR-A17 passou a ter a EV-12. |
 
 ### Percentual de rastreabilidade completa
 
@@ -351,8 +354,38 @@ Antes da S4-QA-05:
 
 1. Resolver DF-01 (restaurar ou substituir a consulta de contas elegíveis) e rodar `candidate-link.e2e-spec.ts` de novo.
 2. Ligar os IDs de PBI da Sprint 3, se existirem no Azure, às linhas MR-A01 a MR-A10.
-3. Fazer o commit do relatório S3C-QA-01 e desta matriz, para que EV-12 e EV-13 fiquem versionadas.
+3. Fazer o commit do relatório S3C-QA-01 e desta matriz, para que EV-12 e EV-13 fiquem versionadas. Atualizado em 06/12: feito em `0c58e5c`.
 4. Conferir as execuções do GitHub Actions no commit avaliado e registrar o identificador de cada uma.
 5. Atualizar as linhas de RF19 a RF22 conforme as tasks forem integradas.
 
 Esta atividade faz parte da Sprint 4 da Release 2. A única alteração feita no repositório foi a criação deste documento.
+
+## 13. Atualização de 06/12/2026
+
+### O que motivou
+
+A branch `feature/4130-editar-visita-atividades` foi integrada à `feature/QA-zeton` e trouxe a rota `PATCH /studies/:studyId/visits/:visitId` (commit `c329308`, S3C-BE-04). Com isso, refiz na S3C-QA-01 os cenários que estavam bloqueados ([relatório S3C-QA-01, seção 13](./relatorio-validacao-acesso-coordenador-s3c-qa-01.md#13-reexecução-de-06122026)). Além disso, o relatório S3C-QA-01 e esta matriz já tinham sido commitados em `0c58e5c`, o que a matriz ainda não registrava.
+
+Nenhum teste novo foi rodado para esta atualização. Tudo vem do relatório S3C-QA-01 e do histórico Git.
+
+### Linhas alteradas
+
+| Linha | Em 30/11 | Em 06/12 | Fonte |
+|---|---|---|---|
+| MR-A02 e MR-A16 | 2 cenários bloqueados; EV-12 não versionada | Bloqueados aprovados; EV-12 versionada; continuam PARCIAL pelo DV-01 | EV-12 |
+| MR-A17 | Implementação não identificada; BLOQUEADO | API implementada (`c329308`); permissões da API aprovadas; roteiro D09 completo ainda pendente | EV-12, `git log` |
+| B-25 | BLOQUEADO (404 de roteamento) | APROVADO sobre `43996ef` | EV-12, seção 13 |
+| B-47 | BLOQUEADO | PENDENTE: a rota existe, mas o roteiro "D09 · Edição" não foi executado | `c329308` |
+| DV-02 | PENDENTE | RESOLVIDO | EV-12 |
+| EV-12 e EV-13 | Não versionadas | Versionadas em `0c58e5c` (EV-12 também em `a385130`) | `git log` |
+| Lacuna 6 e item 3 da conclusão | Commit pendente | Feito | `git log` |
+| Totais da seção 11 | 17 aprovados, 17 pendentes ou bloqueados, 12 de 15 evidências versionadas, 7 linhas do Bloco A sem evidência | 18 aprovados, 16 pendentes, 14 de 15 evidências versionadas, 6 linhas sem evidência | Contagem refeita |
+
+O percentual de rastreabilidade completa continua em 0%, e o indicador auxiliar continua em 63,6%. O RF06 é herdado e fica fora do denominador, e as mudanças não alteram nenhum dos RFs de RF12 a RF22.
+
+### O que não foi alterado
+
+- DF-01 e B-30: na S3C-QA-03, a `candidate-link.e2e-spec.ts` passou em `4e05dda`. Mas o [relatório S3C-QA-03](./relatorio-regressao-rf08-rf11-s3c-qa-03.md) deixou registrado que a matriz só seria atualizada na S4-QA-05, depois de uma nova rodada no candidato integrado. Mantive essa decisão.
+- DV-01, DV-03 e DV-04: nada mudou. O DV-01 continua aguardando a PO.
+- RF19 a RF22, B-40 a B-51 (fora o B-47) e EV-15: não foram conferidos nesta atualização e ficam para a S4-QA-05.
+- Lacuna 10 (data de inclusão em UTC): o defeito apareceu na CI da S4-QA-02 (item 20.1 do relatório) e já foi comunicado ao responsável pelo Backend, mas ainda não tem ID no Bloco C. Fica para a S4-QA-05 incluí-lo.
