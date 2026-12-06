@@ -127,7 +127,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-          cache: gradle
+          # Sem cache: gradle. A pasta android/ só existe depois do expo prebuild,
+          # e o setup-java falha se não encontrar arquivos do Gradle nesse momento.
 
       - name: Install mobile dependencies
         working-directory: mobile
