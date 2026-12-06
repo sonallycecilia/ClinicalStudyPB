@@ -9,9 +9,26 @@ const mockListForAuthenticatedParticipant = jest.fn<() => Promise<ParticipantStu
 let mockAuth: ReturnType<typeof useAuth>;
 
 jest.mock('../../auth/AuthContext', () => ({ useAuth: () => mockAuth }));
+jest.mock('expo-router', () => {
+  const actual = jest.requireActual<typeof import('expo-router')>('expo-router');
+  const React = jest.requireActual<typeof import('react')>('react');
+  return {
+    ...actual,
+    useFocusEffect: (effect: () => void | (() => void)) => React.useEffect(effect, [effect]),
+  };
+});
 jest.mock('../../studies/participantStudiesApi', () => ({
   ...jest.requireActual<typeof import('../../studies/participantStudiesApi')>('../../studies/participantStudiesApi'),
   participantStudiesService: { listForAuthenticatedParticipant: () => mockListForAuthenticatedParticipant() },
+}));
+jest.mock('../../consent/participantStudyConsentApi', () => ({
+  ...jest.requireActual<typeof import('../../consent/participantStudyConsentApi')>('../../consent/participantStudyConsentApi'),
+  participantStudyConsentService: {
+    getForStudy: jest.fn(async (_client: unknown, studyId: string) => ({
+      estudo_id: studyId, versao: '1.0', texto: 'Termo de teste.', estado: 'pendente',
+    })),
+    registerAcceptance: jest.fn(),
+  },
 }));
 
 const participant = {
@@ -24,7 +41,7 @@ const participant = {
   createdAt: '2026-11-01T00:00:00.000Z',
 };
 function authenticatedUser(user = participant): ReturnType<typeof useAuth> {
-  return { status: 'authenticated', user, client: { get: async () => [] }, message: null, login: async () => {}, logout: async () => {}, retry: async () => {} };
+  return { status: 'authenticated', user, client: { get: async () => [], post: async () => ({}) }, message: null, login: async () => {}, logout: async () => {}, retry: async () => {} };
 }
 
 function deferred<T>() {
@@ -84,7 +101,7 @@ describe('HomeScreen — estudos do participante', () => {
     mockListForAuthenticatedParticipant.mockReturnValueOnce(pending.promise).mockResolvedValueOnce([]);
     const app = await render(<HomeScreen />);
     await act(async () => {
-      mockAuth = { ...mockAuth, client: { get: async () => [] } };
+      mockAuth = { ...mockAuth, client: { get: async () => [], post: async () => ({}) } };
       app.rerender(<HomeScreen />);
     });
     expect(await screen.findByText('Você ainda não participa de nenhum estudo.')).toBeTruthy();
@@ -131,7 +148,7 @@ describe('HomeScreen — estudos do participante', () => {
     mockListForAuthenticatedParticipant.mockReturnValueOnce(pending.promise).mockResolvedValueOnce([otherStudy]);
     const app = await render(<HomeScreen />);
 
-    const nextParticipant = { ...participant, id: 'participant-2', name: 'Ana Costa' };
+    const nextParticipant = { ...participant, id: 'participant-2', name: 'Ana Costa', email: 'next.participant@example.test' };
     await act(async () => {
       mockAuth = authenticatedUser(nextParticipant);
       app.rerender(<HomeScreen />);

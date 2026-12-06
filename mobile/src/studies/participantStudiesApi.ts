@@ -1,5 +1,9 @@
 import type { AuthenticatedHttpClient } from '../api/http';
 import { hasStrings, invalidListResponse, isDate, isRecord } from '../api/validation';
+import {
+  isParticipantStudyDemoEnabled,
+  participantStudyDemoStudiesService,
+} from '../demo/participantStudyDemoApi';
 
 export type StudyStatus = 'planejamento' | 'recrutamento' | 'execução' | 'encerrado';
 
@@ -37,6 +41,9 @@ function isParticipantStudy(value: unknown): value is ParticipantStudy {
 
 export const participantStudiesService: ParticipantStudiesService = {
   async listForAuthenticatedParticipant(client) {
+    if (isParticipantStudyDemoEnabled()) {
+      return participantStudyDemoStudiesService.listForAuthenticatedParticipant(client);
+    }
     const data = await client.get('/me/studies');
     if (!Array.isArray(data) || !data.every(isParticipantStudy)) throw invalidListResponse();
     return data;

@@ -109,14 +109,21 @@ docker compose up -d --build
 
 O seed (`npm run db:seed:demo`) insere dados fictícios para desenvolvimento:
 
-- 4 contas, uma por perfil: `ana.souza` (Administrador), `marina.costa` (Pesquisador),
-  `rafael.lima` (Coordenador) e `bianca.oliveira` (Participante), todas com o domínio
-  `@clinicalstudypb.test`. As senhas de demonstração ficam no script do seed; no banco só existe o hash.
+- 4 contas oficiais, uma por perfil:
+
+| Nome | Perfil | E-mail/login | Senha fictícia | Finalidade | Limitação conhecida |
+|---|---|---|---|---|---|
+| Ana Souza | Administrador | `ana.souza@clinicalstudypb.test` | `Admin123!` | Administrar contas e perfis. | Não é responsável por estudos no seed. |
+| Marina Costa | Pesquisador | `marina.costa@clinicalstudypb.test` | `Demo123!` | Demonstrar a gestão dos estudos seedados. | É a pesquisadora associada aos três estudos de demonstração. |
+| Rafael Lima | Coordenador | `rafael.lima@clinicalstudypb.test` | `Demo123!` | Demonstrar o perfil de coordenação na Web. | O seed não cria vínculo de coordenação com um estudo. |
+| Bianca Oliveira | Participante | `bianca.oliveira@clinicalstudypb.test` | `Demo123!` | Demonstrar o acesso do participante no Mobile. | A conta não recebe candidato, participação ou visitas pelo seed. Sem participação, as consultas Mobile de estudos e visitas podem retornar listas vazias. |
+
+Essas são as contas oficiais do roteiro. Usuários de domínio `example.test` e contas definidas em massas de teste são exclusivos dos testes automatizados e não são inseridos por este seed. As senhas acima são fictícias; no banco são armazenados apenas hashes.
 - 3 estudos fictícios (`EST-001` a `EST-003`), vinculados à pesquisadora.
 
 O seed só executa com `ALLOW_DEMO_SEED=true` e `NODE_ENV` diferente de `production`. Ele é idempotente
 (`ON CONFLICT DO NOTHING`): rodar várias vezes não duplica nem sobrescreve registros existentes.
-Ele ainda não popula as tabelas de recrutamento e execução.
+Ele ainda não popula as tabelas de recrutamento e execução nem cria vínculos de participantes com estudos.
 
 ### Backend executado fora do Docker
 

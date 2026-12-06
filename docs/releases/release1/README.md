@@ -492,6 +492,8 @@ Os requisitos RF01–RF11 compõem o escopo funcional planejado para esta releas
 **Figura**: Acesso ao perfil na web permitido ao Coordenador.
 ![acesso permitido ao coordenador.](./evidencias/login_coordenador.png)
 
+**Nota:** esta captura histórica contém linhas de participantes demonstrativas e não define a identidade das contas oficiais. Rafael Lima é a conta de Coordenador; não use os nomes mostrados nas linhas para inferir logins ou perfis de conta.
+
 **Figura**: Acesso ao perfil na web permitido ao Pesquisador.
 ![acesso permitido ao pesquisador.](./evidencias/login_pesquisador.png)
 

@@ -5,6 +5,7 @@ const base: Visit = {
   id: '1', participationId: 'test-participation', studyId: 'test-study',
   studyTitle: 'Estudo de teste', plannedVisitName: 'Visita A', plannedVisitOrder: 1,
   scheduledAt: '2026-11-29T12:30:00.000Z', status: 'Agendada', realizedAt: null,
+  attendanceConfirmed: false, confirmedAt: null,
   code: 'TEST-1', location: 'Local de teste', preparation: 'Orientação de teste.',
 };
 export const visits: Visit[] = [

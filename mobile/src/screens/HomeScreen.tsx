@@ -4,8 +4,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../auth/AuthContext';
 import { DashboardScaffold } from '../components/DashboardScaffold';
 import { StudyCard } from '../components/StudyCard';
+import type { StudyConsentBadgeState } from '../components/StudyCard';
 import { StudyStates } from '../components/StudyStates';
+import { useParticipantStudyConsent } from '../consent/useParticipantStudyConsent';
 import { useParticipantStudies } from '../studies/useParticipantStudies';
+import type { ParticipantStudy } from '../studies/participantStudiesApi';
 import { colors, shadows, useTypography } from '../ui/theme';
 
 export default function HomeScreen({ profile = false }: { profile?: boolean }) {
@@ -41,7 +44,7 @@ export default function HomeScreen({ profile = false }: { profile?: boolean }) {
             </View>
             {state.kind === 'success' && state.studies.length > 0 ? (
               <View style={styles.studyList}>
-                {state.studies.map(participation => <StudyCard key={participation.participationId} participation={participation}
+                {state.studies.map(participation => <ParticipantStudyCard key={participation.participationId} participation={participation}
                   onSelect={() => router.push({ pathname: '/estudos/[id]', params: { id: participation.study.id } })} />)}
               </View>
             ) : <StudyStates state={state} onRetry={retry} />}
@@ -65,6 +68,17 @@ export default function HomeScreen({ profile = false }: { profile?: boolean }) {
       )}
     </DashboardScaffold>
   );
+}
+
+function ParticipantStudyCard({ participation, onSelect }: {
+  participation: ParticipantStudy; onSelect: () => void;
+}) {
+  const { client } = useAuth();
+  const { state } = useParticipantStudyConsent(client, participation.study.id);
+  const consentState: StudyConsentBadgeState = state.kind === 'accepted' || state.kind === 'confirmed'
+    ? 'accepted' : state.kind === 'pending' || state.kind === 'sending' ? 'pending'
+    : state.kind === 'error' ? 'error' : 'loading';
+  return <StudyCard participation={participation} onSelect={onSelect} consentState={consentState} />;
 }
 
 const styles = StyleSheet.create({
