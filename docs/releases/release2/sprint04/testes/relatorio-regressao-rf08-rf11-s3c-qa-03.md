@@ -310,6 +310,8 @@ Ficam pendentes, fora do que esta task consegue comprovar com testes automatizad
 - registro do motivo da reversão de 30/11 (`958a006`), que deve ser feito pela equipe de backend ou pela PO;
 - decisões A01 a A04 da matriz (Coordenador do estudo, cadastro pelo Pesquisador, alcance de D10 e código 409), ainda com a PO. Os testes desta rodada seguem o comportamento atual da implementação.
 
+Atualizado em 06/12/2026: a PO decidiu o DV-01 da S3C-QA-01. O Coordenador só pode ler o próprio estudo, e a API ainda não faz essa restrição (defeito DF-05, [relatório S3C-QA-01, seção 14](./relatorio-validacao-acesso-coordenador-s3c-qa-01.md#14-decisão-da-po-sobre-o-dv-01-06122026)). A decisão fala de visitas previstas (P06, RF06 e RF12). O A01, que trata do cadastro de candidatos, tem a mesma causa, mas a PO ainda não confirmou se a regra vale para ele. Os resultados desta task não mudam. A suíte `s3c-qa-03-rf08-rf11-regression.e2e-spec.ts` usa um único Coordenador, que atua no estudo do Pesquisador sem vínculo, porque o vínculo ainda não existe. Quando o DF-05 for corrigido, a preparação dos dados da suíte vai precisar vincular esse Coordenador ao estudo.
+
 ## 16. Conclusão
 
 Na versão `4e05dda`, o fluxo RF08–RF11 com vínculo obrigatório funciona do começo ao fim com a conta criada pelo Administrador. O UUID da conta é o mesmo na criação, na consulta do Coordenador, no cadastro do candidato, na participação e em `/me/studies`. As três rejeições (sem conta, sem consentimento e sem vaga) retornam o código e o erro previstos e não deixam nenhuma alteração no banco.

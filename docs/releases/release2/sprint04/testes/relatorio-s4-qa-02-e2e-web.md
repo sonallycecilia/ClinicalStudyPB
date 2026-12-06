@@ -288,7 +288,8 @@ Pendências que não impedem o aceite local, mas precisam de acompanhamento:
 
 - na primeira execução no `web-ci` (05/12, por volta das 23h de Brasília), a spec falhou junto com a rf12-rf13 por causa do defeito de fuso (20.1). Falta uma execução aprovada na CI;
 - o defeito de fuso (20.1) continua aberto no código da aplicação e quebra as duas specs de agendamento entre 21h e meia-noite de Brasília, tanto na CI quanto localmente;
-- a instabilidade em `fluxo-acesso-usuarios` (20.2) e o travamento único (20.3) ficam em observação.
+- a instabilidade em `fluxo-acesso-usuarios` (20.2) e o travamento único (20.3) ficam em observação;
+- atualizado em 06/12/2026: a PO decidiu que o Coordenador só pode ler o próprio estudo. A API ainda não faz essa restrição (defeito DF-05, [relatório S3C-QA-01, seção 14](./relatorio-validacao-acesso-coordenador-s3c-qa-01.md#14-decisão-da-po-sobre-o-dv-01-06122026)). A spec desta task não muda agora: ela usa um único Coordenador, que trabalha no estudo da Pesquisadora sem vínculo, porque o vínculo ainda não existe. Quando o DF-05 for corrigido, a preparação da spec vai precisar vincular o Coordenador ao estudo antes do cadastro do candidato e do agendamento.
 
 ## 23. Preservação de `rf12-rf13-agendamento-situacao.cy.ts`
 

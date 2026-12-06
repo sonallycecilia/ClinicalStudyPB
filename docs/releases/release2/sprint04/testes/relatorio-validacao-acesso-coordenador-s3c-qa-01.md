@@ -4,6 +4,8 @@ Os testes foram feitos em 30/11/2026, direto na API, com um banco de testes desc
 
 Em 06/12/2026 refiz os cenários que tinham ficado bloqueados, depois que a rota de edição de visita prevista entrou no código. O resultado está na [seção 13](#13-reexecução-de-06122026). As seções 1 a 12 continuam mostrando a execução de 30/11, sem alteração nos resultados.
 
+Também em 06/12, a PO decidiu o DV-01: vale o contrato da Sprint 4, e o Coordenador só lê o próprio estudo. Com isso, o T02 e o T03-B passaram de divergência documental a REPROVADO, e foi aberto o defeito DF-05. Os detalhes estão na [seção 14](#14-decisão-da-po-sobre-o-dv-01-06122026). As células afetadas trazem a nota "Atualizado em 06/12".
+
 ## 1. Identificação
 
 | Campo | Valor |
@@ -156,18 +158,18 @@ Antes de passar o Estudo A para `recrutamento`, fiz a mesma chamada com o estudo
 | Esperado | Depende do documento. Pela matriz S3 (D-10 e L-02) e pelo código, 200. Pelo contrato S4, 403 ("403 para coordenador de outro estudo"). |
 | Recebido | 200 |
 | Observado | Veio um item, a "Visita B1", com `studyId` do Estudo B. |
-| Situação | DIVERGÊNCIA DOCUMENTAL |
+| Situação | DIVERGÊNCIA DOCUMENTAL. Atualizado em 06/12: REPROVADO, pela decisão da PO (seção 14). |
 
 O código segue a matriz da Sprint 3. A função `assertTeamStudyReadAccess` olha só o perfil, se a conta está ativa e a fase do estudo. Como não existe tabela nem coluna ligando um Coordenador a um estudo, qualquer Coordenador ativo lê qualquer estudo nas fases permitidas. A API não tem como saber o que seria "outro estudo" para esse perfil. É o mesmo caso do item A01, que trata do cadastro de candidatos.
 
-Não marquei o 200 como falha nem como acerto. Isso depende da decisão sobre o DV-01, na seção 10.
+Não marquei o 200 como falha nem como acerto. Isso depende da decisão sobre o DV-01, na seção 10. Atualizado em 06/12: a PO decidiu que o esperado é 403, então o 200 é falha (DF-05).
 
 ### TESTE 03: consultar as atividades das visitas
 
 | Cenário | Perfil e estudo | Requisição | Esperado | Recebido | Observado | Situação |
 |---|---|---|---|---|---|---|
 | T03-A | Coordenador, Estudo A | `GET /studies/{A}/visits/{visitA}/activities` | 200 | 200 | Um item, "Atividade A1", com `visitId` da Visita A1. | APROVADO |
-| T03-B | Coordenador, Estudo B | `GET /studies/{B}/visits/{visitB}/activities` | 200 pelo código e pela matriz S3; 403 pelo contrato S4 | 200 | Um item, "Atividade B1", com `visitId` da Visita B1. | DIVERGÊNCIA DOCUMENTAL (mesmo motivo do T02) |
+| T03-B | Coordenador, Estudo B | `GET /studies/{B}/visits/{visitB}/activities` | 200 pelo código e pela matriz S3; 403 pelo contrato S4 | 200 | Um item, "Atividade B1", com `visitId` da Visita B1. | DIVERGÊNCIA DOCUMENTAL (mesmo motivo do T02). Atualizado em 06/12: REPROVADO (DF-05). |
 | T03-X | Coordenador, Estudo A com uma visita do Estudo B | `GET /studies/{A}/visits/{visitB}/activities` | 404 | 404 | "Visita prevista não encontrada neste estudo." Misturar IDs de estudos diferentes não dá acesso às atividades do outro estudo. | APROVADO |
 
 ### TESTE 04: tentar alterar uma visita prevista
@@ -220,9 +222,9 @@ Nenhuma dessas suítes tem um caso em que o mesmo Coordenador lê dois estudos d
 |---|---|---|---|---|---|---|
 | T02-F | `/studies/{A}/visits` | GET | A (`planejamento`) | 403 | 403 | APROVADO |
 | T01 | `/studies/{A}/visits` | GET | A | 200 | 200 | APROVADO |
-| T02 | `/studies/{B}/visits` | GET | B | 200 (código e matriz S3) ou 403 (contrato S4) | 200 | DIVERGÊNCIA DOCUMENTAL |
+| T02 | `/studies/{B}/visits` | GET | B | 200 (código e matriz S3) ou 403 (contrato S4) | 200 | DIVERGÊNCIA DOCUMENTAL. Atualizado em 06/12: REPROVADO (DF-05). |
 | T03-A | `/studies/{A}/visits/{visitA}/activities` | GET | A | 200 | 200 | APROVADO |
-| T03-B | `/studies/{B}/visits/{visitB}/activities` | GET | B | 200 ou 403 | 200 | DIVERGÊNCIA DOCUMENTAL |
+| T03-B | `/studies/{B}/visits/{visitB}/activities` | GET | B | 200 ou 403 | 200 | DIVERGÊNCIA DOCUMENTAL. Atualizado em 06/12: REPROVADO (DF-05). |
 | T03-X | `/studies/{A}/visits/{visitB}/activities` | GET | A, com visita de B | 404 | 404 | APROVADO |
 | T04-PATCH | `/studies/{A}/visits/{visitA}` | PATCH | A | 403 (contrato S4) | 404 (rota não existe) | BLOQUEADO |
 | T04-POST-V | `/studies/{A}/visits` | POST | A | 403 | 403 | APROVADO |
@@ -304,7 +306,7 @@ No log de inicialização da API aparecem `Mapped {/studies/:studyId/visits, GET
 
 | ID | Tipo | O que a documentação diz | O que a API faz | Quem decide e o quê |
 |---|---|---|---|---|
-| DV-01 | Divergência documental: acesso por estudo | O contrato S4 diz "403 para coordenador de outro estudo" em `GET /studies/7/visits`. O aceite P06 fala em "próprio estudo" e o RF06/RF12 em recusar "acesso a estudo alheio". Já a matriz S3 (D-10 e L-02) diz que o Coordenador acessa qualquer estudo nas fases permitidas. | Devolve 200 ao Coordenador no Estudo B (T02 e T03-B). O banco não liga Coordenador a estudo, então a API não sabe o que é estudo "dele". | A PO precisa dizer se "coordenador do estudo" quer dizer qualquer Coordenador ativo, como em D-10 e A01, ou se é preciso um vínculo individual. A segunda opção exige mudar o modelo de dados e a regra, o que vai além da S3C-BE-03. Vale decidir junto com o A01, que tem a mesma causa. |
+| DV-01 | Divergência documental: acesso por estudo | O contrato S4 diz "403 para coordenador de outro estudo" em `GET /studies/7/visits`. O aceite P06 fala em "próprio estudo" e o RF06/RF12 em recusar "acesso a estudo alheio". Já a matriz S3 (D-10 e L-02) diz que o Coordenador acessa qualquer estudo nas fases permitidas. | Devolve 200 ao Coordenador no Estudo B (T02 e T03-B). O banco não liga Coordenador a estudo, então a API não sabe o que é estudo "dele". | A PO precisa dizer se "coordenador do estudo" quer dizer qualquer Coordenador ativo, como em D-10 e A01, ou se é preciso um vínculo individual. A segunda opção exige mudar o modelo de dados e a regra, o que vai além da S3C-BE-03. Vale decidir junto com o A01, que tem a mesma causa. Atualizado em 06/12: a PO decidiu pelo contrato da Sprint 4 (só o próprio estudo). A divergência virou o defeito DF-05 (seção 14). |
 | DV-02 | Funcionalidade ainda não feita | O contrato S4 descreve `PATCH /studies/:studyId/visits/:visitId`: 200 para o pesquisador responsável e 403 para o Coordenador (D09). | A rota não existe. Qualquer perfil recebe 404 de roteamento. | Não depende da PO, e sim da entrega da S3C-BE-04. Depois dela, refazer o T04-PATCH. Resolvida em 06/12: a rota foi entregue e o T04-PATCH passou (seção 13). |
 | DV-03 | A matriz S3 se contradiz | Na tabela de rastreabilidade, a linha do RF12 ainda mostra X02/X03 como "Pesquisador (Coordenador ⏳ D-01) \| P1", como se estivesse pendente. Nas seções 6 e 7.3 e no L-03, a mesma matriz diz que a leitura foi "aprovada e implementada". A tabela de vínculos ainda diz que o Coordenador depende de `assertCandidateStudyAccess` "(hoje `recrutamento`)". | O código aplica a C1 (`recrutamento`, `execução` e `encerrado`) por `assertTeamStudyReadAccess`. | A equipe deve atualizar a matriz. Não alterei nada nesta task. |
 | DV-04 | Numeração das decisões | D01 a D10 (ata S4) e D-01 a D-13 (matriz S3) são listas independentes. D01 não é D-01. | — | Equipe e PO: citar sempre o documento de origem ou usar um prefixo, como S3-D-01 e S4-D01. |
@@ -329,7 +331,7 @@ Nas rotas de visitas previstas, a API respeita o perfil do usuário, o dono do e
 | Pergunta da task | Resposta |
 |---|---|
 | O Coordenador lê o Estudo A? | Sim, 200 nas visitas e nas atividades. |
-| O Coordenador lê o Estudo B, de outro Pesquisador? | Sim, 200. Isso segue a matriz S3 (D-10) e contraria o contrato S4, que pede 403. Depende da PO (DV-01). |
+| O Coordenador lê o Estudo B, de outro Pesquisador? | Sim, 200. Isso segue a matriz S3 (D-10) e contraria o contrato S4, que pede 403. Depende da PO (DV-01). Atualizado em 06/12: a PO decidiu que deve ser 403, então é uma falha da API (DF-05). |
 | A alteração da visita prevista foi bloqueada? | Nas rotas de escrita que existem (criar visita e criar atividade), sim: 403, sem mudar nada. A edição por `PATCH` não deu para testar porque a rota não existe (o 404 é de rota, não de permissão). Fica pendente até a S3C-BE-04. |
 | E os outros perfis? | O Pesquisador dono tem acesso completo. Pesquisador de outro estudo, Administrador e Participante recebem 403. Sem login ou com token inválido, 401. |
 
@@ -342,7 +344,7 @@ Nas rotas de visitas previstas, a API respeita o perfil do usuário, o dono do e
 
 Ficou pendente:
 
-- DV-01: a PO decidir se o Coordenador precisa de vínculo com o estudo, junto com o A01;
+- DV-01: a PO decidir se o Coordenador precisa de vínculo com o estudo, junto com o A01 (decidido em 06/12, ver seção 14);
 - DV-02: a entrega da S3C-BE-04 e um novo teste do T04-PATCH (feito em 06/12, seção 13);
 - DV-03 e DV-04: ajustes na documentação, pela equipe.
 
@@ -388,7 +390,7 @@ As tentativas negadas vieram primeiro e a edição do dono por último, para que
 | Cenário | Esperado | Recebido | Situação |
 |---|---|---|---|
 | T01 | 200 | 200 | APROVADO |
-| T02 | 200 (código e matriz S3) ou 403 (contrato S4) | 200 | DIVERGÊNCIA DOCUMENTAL (DV-01 continua) |
+| T02 | 200 (código e matriz S3) ou 403 (contrato S4) | 200 | DIVERGÊNCIA DOCUMENTAL (DV-01 continua). Atualizado em 06/12: REPROVADO (DF-05, seção 14). |
 | T03-A | 200 | 200 | APROVADO |
 | T03-X | 404 | 404 | APROVADO |
 | T04-POST-V | 403 | 403 | APROVADO |
@@ -453,6 +455,71 @@ Com isso, a resposta à terceira pergunta da task muda. O Coordenador não conse
 
 Continua pendente:
 
-- DV-01: a PO decidir se o Coordenador precisa de vínculo com o estudo, junto com o A01. O aceite final do P06 ainda depende disso;
+- DV-01: a PO decidir se o Coordenador precisa de vínculo com o estudo, junto com o A01. O aceite final do P06 ainda depende disso. Atualizado em 06/12: decidido; agora a pendência é a correção do DF-05 (seção 14);
 - DV-03 e DV-04: ajustes na documentação, pela equipe;
+- O-01: confirmar se o 403 do Coordenador no `GET` de uma visita só é intencional.
+
+## 14. Decisão da PO sobre o DV-01 (06/12/2026)
+
+### A decisão
+
+Em 06/12/2026 a PO definiu que vale o contrato de aceite da Sprint 4 (P06 e roteiro "RF06/RF12 · Permissões"). O Coordenador lê somente as visitas previstas e as atividades do próprio estudo, e recebe 403 no estudo de outro coordenador. A regra da matriz da Sprint 3 (D-10 e L-02), em que qualquer Coordenador ativo lê qualquer estudo nas fases permitidas, deixa de valer para essas rotas.
+
+A decisão chegou à QA por comunicação da PO. A especificação de contratos (versão 1.1, "Em revisão") e a matriz da Sprint 3 ainda não a registram. Atualizar esses documentos é tarefa da PO e da equipe, não desta task.
+
+### Efeito nos cenários
+
+O resultado recebido não mudou, só o esperado. Por isso não foi preciso rodar de novo. Conferi que a regra da API é a mesma nas duas execuções: `assertTeamStudyReadAccess`, em `studies.service.ts`, não mudou entre `958a006` e `43996ef`. Ela continua olhando só o perfil, a situação da conta e a fase do estudo, e nenhuma migration até a `019` cria vínculo entre Coordenador e estudo.
+
+| Cenário | Recebido | Esperado agora | Situação |
+|---|---|---|---|
+| T02 (30/11 e 06/12) | 200 | 403 | REPROVADO |
+| T03-B (30/11) | 200 | 403 | REPROVADO |
+| T01, T03-A e T04-PATCH-P2 | 200 | 200 para o Coordenador do Estudo A | APROVADO, com ressalva |
+
+A ressalva do T01, do T03-A e do T04-PATCH-P2: como não existe vínculo, a API libera o Estudo A para qualquer Coordenador, e não porque ele é "o dele". Esses cenários mostram que a leitura funciona, mas não provam a regra do próprio estudo. Precisam ser refeitos depois da correção, com um Coordenador vinculado (200) e outro não vinculado (403).
+
+### Defeito aberto
+
+| Campo | Valor |
+|---|---|
+| ID | DF-05 |
+| Título | A API não restringe a leitura do Coordenador ao próprio estudo |
+| Requisitos | RF06 e RF12 (P06, S3C-PBI02) |
+| Como reproduzir | Pesquisador B cria o Estudo B e passa para `recrutamento`. Um Coordenador sem nenhuma relação com o Estudo B chama `GET /studies/{B}/visits` ou `GET /studies/{B}/visits/{visitB}/activities`. |
+| Esperado | 403 |
+| Recebido | 200, com as visitas e atividades do Estudo B |
+| Causa | Não existe vínculo entre Coordenador e estudo no banco. `assertTeamStudyReadAccess` libera qualquer Coordenador ativo em `recrutamento`, `execução` ou `encerrado`. |
+| Alcance provável | A mesma função também protege as consultas de participantes e de visitas agendadas em `participant-visits.service.ts`. Essas rotas não fizeram parte desta task, mas devem ter o mesmo comportamento. |
+| Evidência | T02 e T03-B (seções 7 a 9) e T02 da reexecução (seção 13) |
+| Responsável pela correção | Backend (a definir pela equipe) |
+
+Para corrigir, a equipe precisa definir quem vincula o Coordenador ao estudo (Pesquisador ou Administrador), onde o vínculo fica guardado e a migration correspondente. Depois, a regra entra em `assertTeamStudyReadAccess` e nas outras checagens do Coordenador, para leitura e escrita seguirem a mesma lógica. É o que a recomendação 1 da seção 11 já descrevia para esse caso.
+
+O item A01 das ambiguidades da AB 4128 (cadastro de candidatos pelo Coordenador) tem a mesma causa. A decisão comunicada fala de P06 e RF06/RF12. Falta a PO confirmar se ela vale também para o A01.
+
+### Testes automatizados
+
+Não alterei nenhum teste.
+
+- Nenhuma suíte minha afirma que o Coordenador lê estudo de outro Pesquisador. Esse caso só existia nos testes manuais desta task.
+- Um teste novo esperando 403 falharia hoje em todas as execuções do `backend-ci` e não teria como montar o vínculo, que ainda não existe. Ele deve entrar junto com a correção do DF-05, como diz a recomendação 2 da seção 11 (task de testes do Backend, S4-BE-05).
+- Quando o vínculo existir, a preparação dos dados vai precisar dele em todas as suítes em que um Coordenador atua num estudo: a da S3C-QA-03, a spec Cypress da S4-QA-02 e suítes de outros integrantes, como `participant-visits.e2e-spec.ts`. Hoje elas passam porque usam um único Coordenador sem vínculo.
+
+### Resultado consolidado depois da decisão
+
+| Situação | 30/11 | Reexecução de 06/12 | Depois da decisão da PO |
+|---|---:|---:|---:|
+| APROVADO | 35 | 44 | 44 |
+| DIVERGÊNCIA DOCUMENTAL | 2 | 2 | 0 |
+| BLOQUEADO | 2 | 0 | 0 |
+| REPROVADO | 0 | 0 | 2 (T02 e T03-B) |
+
+O aceite do P06 fica reprovado até a correção do DF-05 e a repetição de T01, T02 e T03 com Coordenador vinculado e não vinculado.
+
+Continua pendente:
+
+- DF-05: correção no Backend e novo teste (S4-BE-05), seguido da repetição dos cenários nesta task ou na S4-QA-05;
+- a PO registrar a decisão na especificação de contratos e dizer se ela vale para o A01;
+- DV-03 e DV-04: ajustes na documentação, pela equipe. Com a decisão, a matriz da Sprint 3 (D-10 e L-02) também fica desatualizada;
 - O-01: confirmar se o 403 do Coordenador no `GET` de uma visita só é intencional.
