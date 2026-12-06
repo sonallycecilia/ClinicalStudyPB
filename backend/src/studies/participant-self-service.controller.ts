@@ -6,8 +6,10 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
   Req,
+  Res,
   UseGuards,
   UsePipes,
   ValidationPipe,
@@ -27,6 +29,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { AccessTokenGuard } from '../auth/access-token.guard.js';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.js';
 import { Roles } from '../auth/roles.decorator.js';
@@ -41,6 +44,9 @@ import {
 import { ParticipantSelfService } from './participant-self-service.service.js';
 import {
   RescheduleVisitDto,
+  RescheduleVisitDateDto,
+  VisitConfirmationResponseDto,
+  RescheduleVisitResponseDto,
   VisitRequestResponseDto,
 } from './participant-visit-request.dto.js';
 
@@ -75,6 +81,7 @@ export class ParticipantSelfServiceController {
     summary: 'Solicitar retirada voluntária de uma participação própria (RF20)',
   })
   @ApiCreatedResponse({ type: WithdrawalRequestResponseDto })
+  @ApiOkResponse({ type: WithdrawalRequestResponseDto })
   @ApiBadRequestResponse({ description: 'Identificador ou motivo inválido.' })
   @ApiUnauthorizedResponse({ description: 'Sessão inválida.' })
   @ApiForbiddenResponse({ description: 'Perfil sem permissão.' })
@@ -85,16 +92,69 @@ export class ParticipantSelfServiceController {
     description:
       'Participação indisponível ou pedido pendente com outro motivo.',
   })
-  requestWithdrawal(
+  async requestWithdrawal(
     @Param('participationId', new ParseUUIDPipe()) participationId: string,
     @Body() body: WithdrawalRequestDto,
     @Req() request: AuthenticatedRequest,
+    @Res({ passthrough: true }) response: Response,
   ) {
-    return this.participantSelfService.requestWithdrawal(
+    const result = await this.participantSelfService.requestWithdrawal(
       participationId,
       request.user!.sub,
-      body.reason,
+      body?.reason ?? null,
     );
+    response.status(result.created ? 201 : 200);
+    return result.request;
+  }
+
+  @Put('visits/:scheduledVisitId/confirmation')
+  @ApiOperation({ summary: 'Confirmar presença para a data vigente (RF19)' })
+  @ApiOkResponse({ type: VisitConfirmationResponseDto })
+  async confirmScheduledVisit(
+    @Param('scheduledVisitId', new ParseUUIDPipe()) scheduledVisitId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    const result = await this.participantSelfService.submitVisitRequest(
+      scheduledVisitId,
+      request.user!.sub,
+    );
+    return {
+      scheduledVisitId,
+      scheduledDate: result.scheduledDate,
+      status: result.visitStatus,
+      attendanceConfirmed: true,
+      confirmedAt: result.request.requestedAt,
+    };
+  }
+
+  @Post('visits/:scheduledVisitId/reschedule-requests')
+  @UsePipes(queryValidationPipe)
+  @ApiOperation({ summary: 'Solicitar uma nova data de visita (RF19)' })
+  @ApiCreatedResponse({ type: RescheduleVisitResponseDto })
+  @ApiOkResponse({ type: RescheduleVisitResponseDto })
+  @ApiConflictResponse({
+    description: 'Visita indisponível ou pedido pendente com outros dados.',
+  })
+  async requestVisitDate(
+    @Param('scheduledVisitId', new ParseUUIDPipe()) scheduledVisitId: string,
+    @Body() body: RescheduleVisitDateDto,
+    @Req() request: AuthenticatedRequest,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const result = await this.participantSelfService.submitVisitRequest(
+      scheduledVisitId,
+      request.user!.sub,
+      body,
+    );
+    response.status(result.created ? 201 : 200);
+    return {
+      requestId: result.request.id,
+      scheduledVisitId,
+      requestStatus: result.request.status,
+      scheduledDate: result.scheduledDate,
+      suggestedDate: body.suggestedDate,
+      reason: result.request.reason,
+    };
   }
 
   @Post('visits/:visitId/confirm')
@@ -110,14 +170,16 @@ export class ParticipantSelfServiceController {
     description: 'Visita não encontrada para esta conta.',
   })
   @ApiConflictResponse({ description: 'Visita indisponível para confirmação.' })
-  confirmVisit(
+  async confirmVisit(
     @Param('visitId', new ParseUUIDPipe()) visitId: string,
     @Req() request: AuthenticatedRequest,
   ): Promise<VisitRequestResponseDto> {
-    return this.participantSelfService.submitVisitRequest(
-      visitId,
-      request.user!.sub,
-    );
+    return (
+      await this.participantSelfService.submitVisitRequest(
+        visitId,
+        request.user!.sub,
+      )
+    ).request;
   }
 
   @Post('visits/:visitId/reschedule')
@@ -137,16 +199,18 @@ export class ParticipantSelfServiceController {
     description: 'Visita indisponível ou pedido pendente com outros dados.',
   })
   @UsePipes(queryValidationPipe)
-  requestReschedule(
+  async requestReschedule(
     @Param('visitId', new ParseUUIDPipe()) visitId: string,
     @Body() body: RescheduleVisitDto,
     @Req() request: AuthenticatedRequest,
   ): Promise<VisitRequestResponseDto> {
-    return this.participantSelfService.submitVisitRequest(
-      visitId,
-      request.user!.sub,
-      body,
-    );
+    return (
+      await this.participantSelfService.submitVisitRequest(
+        visitId,
+        request.user!.sub,
+        body,
+      )
+    ).request;
   }
 
   @Get('studies')
