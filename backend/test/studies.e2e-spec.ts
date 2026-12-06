@@ -225,6 +225,76 @@ describe('Estudos clínicos com PostgreSQL (E2E)', () => {
       .expect(({ body }) => expect(body.status).toBe('encerrado'));
   });
 
+  it('audita somente uma mudanca de situacao efetivada pela API', async () => {
+    const authorization = bearer(researcherToken);
+    const study = await request(api()).post('/studies')
+      .set('Authorization', authorization).send(sample).expect(201);
+    const studyId = study.body.id as string;
+
+    await request(api()).patch(`/studies/${studyId}`)
+      .set('Authorization', authorization).send({ title: 'Edicao descritiva' }).expect(200);
+    await request(api()).patch(`/studies/${studyId}/status`)
+      .set('Authorization', authorization).send({ status: StudyStatus.Recrutamento }).expect(200);
+    await request(api()).patch(`/studies/${studyId}/status`)
+      .set('Authorization', authorization).send({ status: StudyStatus.Recrutamento }).expect(400);
+
+    const { rows } = await fixture.app.get(DatabaseService).query(
+      'SELECT id_usuario, acao, entidade, entidade_id, data_hora, detalhes::jsonb FROM auditoria WHERE entidade_id = $1',
+      [studyId],
+    );
+    expect(rows).toEqual([{
+      id_usuario: researcher.id,
+      acao: 'ALTERAR_SITUACAO',
+      entidade: 'estudos',
+      entidade_id: studyId,
+      data_hora: expect.any(Date),
+      detalhes: { estado_anterior: StudyStatus.Planejamento, estado_novo: StudyStatus.Recrutamento },
+    }]);
+    await request(api()).patch(`/studies/${studyId}/status`)
+      .set('Authorization', authorization).send({ status: StudyStatus.Execucao }).expect(200);
+  });
+
+  it('reverte a transicao quando a gravacao da auditoria falha', async () => {
+    const study = await request(api()).post('/studies')
+      .set('Authorization', bearer(researcherToken)).send(sample).expect(201);
+    const studyId = study.body.id as string;
+    const db = fixture.app.get(DatabaseService);
+    await db.query("ALTER TABLE auditoria ADD CONSTRAINT simular_falha CHECK (entidade <> 'estudos') NOT VALID");
+    try {
+      await request(api()).patch(`/studies/${studyId}/status`)
+        .set('Authorization', bearer(researcherToken)).send({ status: StudyStatus.Recrutamento }).expect(500);
+      const status = await db.query('SELECT status FROM estudos WHERE id_estudo = $1', [studyId]);
+      const events = await db.query('SELECT id_auditoria FROM auditoria WHERE entidade_id = $1', [studyId]);
+      expect(status.rows).toEqual([{ status: StudyStatus.Planejamento }]);
+      expect(events.rows).toEqual([]);
+    } finally {
+      await db.query('ALTER TABLE auditoria DROP CONSTRAINT simular_falha');
+    }
+  });
+
+  it('reverte a situacao de recrutamento e a auditoria apos falha na mesma transacao', async () => {
+    const study = await request(api()).post('/studies')
+      .set('Authorization', bearer(researcherToken)).send(sample).expect(201);
+    const db = fixture.app.get(DatabaseService);
+    const candidate = await db.query<{ id_candidato: string }>(
+      "INSERT INTO candidatos (id_estudo, nome, status_recrutamento) VALUES ($1, 'Teste', 'Novo') RETURNING id_candidato",
+      [study.body.id],
+    );
+    const candidateId = candidate.rows[0]!.id_candidato;
+
+    await expect(db.transaction(async (client) => {
+      await client.query("UPDATE candidatos SET status_recrutamento = 'Desistiu' WHERE id_candidato = $1", [candidateId]);
+      const event = await client.query('SELECT id_usuario FROM auditoria WHERE entidade_id = $1', [candidateId]);
+      expect(event.rows).toEqual([{ id_usuario: researcher.id }]);
+      throw new Error('Falha simulada');
+    }, researcher.id)).rejects.toThrow('Falha simulada');
+
+    const status = await db.query('SELECT status_recrutamento FROM candidatos WHERE id_candidato = $1', [candidateId]);
+    const events = await db.query('SELECT id_auditoria FROM auditoria WHERE entidade_id = $1', [candidateId]);
+    expect(status.rows).toEqual([{ status_recrutamento: 'Novo' }]);
+    expect(events.rows).toEqual([]);
+  });
+
   it('cadastra e consulta candidatos vinculados a um estudo próprio', async () => {
     const study = await request(api()).post('/studies')
       .set('Authorization', bearer(researcherToken)).send({ ...sample, title: 'Estudo com candidatos' }).expect(201);
@@ -286,6 +356,16 @@ describe('Estudos clínicos com PostgreSQL (E2E)', () => {
       status: 'Elegível',
     });
     expect(assessment.body.evaluations).toHaveLength(2);
+
+    const audit = await fixture.app.get(DatabaseService).query(
+      'SELECT id_usuario, entidade, detalhes::jsonb FROM auditoria WHERE entidade_id = $1',
+      [candidate.body.id],
+    );
+    expect(audit.rows).toEqual([{
+      id_usuario: researcher.id,
+      entidade: 'candidatos',
+      detalhes: { estado_anterior: candidate.body.status, estado_novo: assessment.body.status },
+    }]);
 
     await request(api()).get(`/studies/${study.body.id}/candidates/${candidate.body.id}/eligibility-assessments`)
       .set('Authorization', bearer(researcherToken)).expect(200)

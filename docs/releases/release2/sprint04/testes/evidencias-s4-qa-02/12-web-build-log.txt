@@ -1,0 +1,13 @@
+
+> clinicalstudypb-web@0.1.0 build
+> tsc --noEmit && vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 1644 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.65 kB │ gzip:   0.39 kB
+dist/assets/index-B7MurTPM.css   71.81 kB │ gzip:  13.60 kB
+dist/assets/index-Btv9ks--.js   498.57 kB │ gzip: 141.50 kB
+✓ built in 6.76s

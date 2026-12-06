@@ -38,6 +38,7 @@ function makeStudy(row: typeof baseStudyRow = baseStudyRow): Study {
 
 describe('StudiesService com PostgreSQL', () => {
   let database: {
+    transaction: <T>(operation: (client: { query: typeof database.query }) => Promise<T>) => Promise<T>;
     query: jest.Mock<
       (sql: string, values?: unknown[]) => Promise<{ rows: Record<string, unknown>[]; rowCount: number | null }>
     >;
@@ -47,6 +48,7 @@ describe('StudiesService com PostgreSQL', () => {
 
   beforeEach(() => {
     database = {
+      transaction: (operation) => operation(database),
       query: jest.fn<
         (sql: string, values?: unknown[]) => Promise<{ rows: Record<string, unknown>[]; rowCount: number | null }>
       >(),

@@ -35,10 +35,10 @@ export interface CandidateResponse {
   registeredAt: string;
 }
 
-/** Adaptação explícita: IDs e status do modelo local não pertencem ao corpo HTTP. */
-export function toCreateCandidateBody(input: CandidateInput): { name: string; email?: string } {
+/** Converte os campos internos para o contrato HTTP, incluindo o vínculo obrigatório. */
+export function toCreateCandidateBody(input: CandidateInput): { id_usuario: string; name: string; email?: string } {
   const email = input.email?.trim();
-  return { name: input.nome.trim(), ...(email ? { email } : {}) };
+  return { id_usuario: input.id_usuario, name: input.nome.trim(), ...(email ? { email } : {}) };
 }
 
 function isCandidateResponse(value: unknown): value is CandidateResponse {
@@ -66,11 +66,15 @@ async function recruitmentRequest(request: AuthenticatedRequest, studyId: string
       403: 'Você não tem permissão para cadastrar ou consultar candidatos neste estudo.',
       404: 'Estudo não encontrado. Atualize os estudos disponíveis.',
       409: 'O cadastro foi recusado por conflito. Consulte a listagem antes de tentar novamente.',
+      422: 'A conta selecionada não é uma conta de participante ativa. Atualize as contas disponíveis.',
     };
-    const message = (body as { message?: unknown } | null)?.message;
+    const errorBody = body as { message?: unknown; mensagem?: unknown } | null;
+    const message = errorBody?.message ?? errorBody?.mensagem;
     const detail = typeof message === 'string' ? message
       : Array.isArray(message) ? message.filter((item): item is string => typeof item === 'string').join(' ') : '';
-    throw new CandidatesApiError(response.status === 400 && detail.trim() ? detail
+    const requestMethod = options.method ?? 'GET';
+    const mayUseDetail = response.status === 400 || (requestMethod === 'POST' && [409, 422].includes(response.status));
+    throw new CandidatesApiError(mayUseDetail && detail.trim() ? detail
       : messages[response.status] ?? 'Não foi possível concluir a solicitação. Tente novamente.', response.status);
   }
   return body;
@@ -93,7 +97,9 @@ const create = async (request: AuthenticatedRequest, input: CandidateInput): Pro
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(toCreateCandidateBody(input)),
     });
   } catch (error) {
-    if (error instanceof CandidatesApiError) throw new CandidateSubmissionError(error.message);
+    if (error instanceof CandidatesApiError) {
+      throw new CandidateSubmissionError(error.message, error.status === 422 ? { userId: error.message } : {});
+    }
     throw error;
   }
 };

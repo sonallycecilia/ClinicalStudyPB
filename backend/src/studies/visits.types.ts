@@ -22,6 +22,13 @@ export interface CreatePlannedVisitInput {
   description?: string | null;
 }
 
+export interface UpdatePlannedVisitInput {
+  name?: string;
+  order?: number;
+  intervalDays?: number | null;
+  description?: string | null;
+}
+
 export interface CreateVisitActivityInput {
   name: string;
   description?: string | null;

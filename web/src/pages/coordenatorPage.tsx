@@ -8,6 +8,7 @@ import { CandidateInclusionForm } from '../candidates/CandidateInclusionForm';
 import { useCandidateConsent } from '../candidates/useCandidateConsent';
 import { useCandidateEligibilityCriteria } from '../candidates/useCandidateEligibilityCriteria';
 import { useRecruitmentStudies } from '../candidates/useRecruitmentStudies';
+import { useCandidateAccounts } from '../candidates/useCandidateAccounts';
 import { candidatesApi, CANDIDATE_STATUSES, type Candidate, type CandidateConsent, type CandidateEligibilityAssessment, type CandidateInclusion, type CandidateStatus } from '../candidates/candidatesApi';
 import { useAuth } from '../auth/AuthContext';
 import { ParticipantFlowSelector, useParticipantFlow } from '../participants/ParticipantFlowSelector';
@@ -172,12 +173,13 @@ function initialsFormName(value: string) {
 
 function CandidateRegistrationModal({ onClose, onCreated }: { onClose: () => void; onCreated: (studyId: string) => void }) {
   const studies = useRecruitmentStudies();
+  const accounts = useCandidateAccounts();
   const { request } = useAuth();
   const submitting = useRef(false);
   const close = () => { if (!submitting.current) onClose(); };
 
   return <Modal title="Cadastrar candidato" description="Informe os dados do candidato e selecione o estudo de interesse." onClose={close}>
-    <CandidateForm studies={studies} onCancel={close} onSubmit={async (input) => {
+    <CandidateForm studies={studies} accounts={accounts} onCancel={close} onSubmit={async (input) => {
       // Impede fechar e reabrir outro formulário enquanto o cadastro está em andamento.
       submitting.current = true;
       try {
