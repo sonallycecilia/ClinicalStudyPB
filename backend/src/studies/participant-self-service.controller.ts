@@ -1,6 +1,11 @@
 import {
+  Body,
   Controller,
   Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
   Query,
   Req,
   UseGuards,
@@ -10,6 +15,8 @@ import {
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCreatedResponse,
   ApiExtraModels,
   ApiForbiddenResponse,
   ApiInternalServerErrorResponse,
@@ -32,6 +39,10 @@ import {
   ParticipantVisitResponseDto,
 } from '../swagger/api.models.js';
 import { ParticipantSelfService } from './participant-self-service.service.js';
+import {
+  RescheduleVisitDto,
+  VisitRequestResponseDto,
+} from './participant-visit-request.dto.js';
 
 const queryValidationPipe = new ValidationPipe({
   transform: true,
@@ -53,6 +64,58 @@ export class ParticipantSelfServiceController {
     private readonly participantSelfService: ParticipantSelfService,
   ) {}
 
+  @Post('visits/:visitId/confirm')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Confirmar presença prevista em uma visita própria (RF19)',
+  })
+  @ApiOkResponse({ type: VisitRequestResponseDto })
+  @ApiBadRequestResponse({ description: 'UUID inválido.' })
+  @ApiUnauthorizedResponse({ description: 'Sessão inválida.' })
+  @ApiForbiddenResponse({ description: 'Perfil sem permissão.' })
+  @ApiNotFoundResponse({
+    description: 'Visita não encontrada para esta conta.',
+  })
+  @ApiConflictResponse({ description: 'Visita indisponível para confirmação.' })
+  confirmVisit(
+    @Param('visitId', new ParseUUIDPipe()) visitId: string,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<VisitRequestResponseDto> {
+    return this.participantSelfService.submitVisitRequest(
+      visitId,
+      request.user!.sub,
+    );
+  }
+
+  @Post('visits/:visitId/reschedule')
+  @ApiOperation({
+    summary: 'Solicitar reagendamento de uma visita própria (RF19)',
+  })
+  @ApiCreatedResponse({ type: VisitRequestResponseDto })
+  @ApiBadRequestResponse({
+    description: 'UUID, motivo ou data sugerida inválidos.',
+  })
+  @ApiUnauthorizedResponse({ description: 'Sessão inválida.' })
+  @ApiForbiddenResponse({ description: 'Perfil sem permissão.' })
+  @ApiNotFoundResponse({
+    description: 'Visita não encontrada para esta conta.',
+  })
+  @ApiConflictResponse({
+    description: 'Visita indisponível ou pedido pendente com outros dados.',
+  })
+  @UsePipes(queryValidationPipe)
+  requestReschedule(
+    @Param('visitId', new ParseUUIDPipe()) visitId: string,
+    @Body() body: RescheduleVisitDto,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<VisitRequestResponseDto> {
+    return this.participantSelfService.submitVisitRequest(
+      visitId,
+      request.user!.sub,
+      body,
+    );
+  }
+
   @Get('studies')
   @ApiOperation({
     summary: 'Listar estudos vinculados ao participante autenticado (RF17)',
@@ -70,8 +133,7 @@ export class ParticipantSelfServiceController {
             summary: 'Estudo vinculado ao participante',
             value: [
               {
-                participationId:
-                  '3f6c9a12-8b4d-4e21-9c37-1a2b3c4d5e6f',
+                participationId: '3f6c9a12-8b4d-4e21-9c37-1a2b3c4d5e6f',
                 participationStatus: 'Ativo',
                 includedAt: '2026-11-06',
                 withdrawnAt: null,
@@ -144,8 +206,7 @@ export class ParticipantSelfServiceController {
             value: [
               {
                 id: 'c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f',
-                participationId:
-                  '3f6c9a12-8b4d-4e21-9c37-1a2b3c4d5e6f',
+                participationId: '3f6c9a12-8b4d-4e21-9c37-1a2b3c4d5e6f',
                 studyId: 'e34e7889-4221-4a63-9f15-5e4d60c5955b',
                 studyTitle: 'Qualidade do sono',
                 plannedVisitName: 'Consulta inicial',

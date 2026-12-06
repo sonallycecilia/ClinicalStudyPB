@@ -144,6 +144,91 @@ describe('Consultas autenticadas do participante (E2E)', () => {
     await fixture?.cleanup();
   });
 
+  it('RF19 confirma presença e persiste um único pedido pendente sem alterar a visita', async () => {
+    const participant = await createAccount('Participante');
+    const other = await createAccount('Participante');
+    const study = await createStudy('RF19 visita própria');
+    const { participationId } = await createLinkedParticipation(
+      study.id,
+      participant.user.id,
+      'Candidato RF19',
+    );
+    const planned = await createPlannedVisit(study.id, 1);
+    const scheduledAt = '2098-01-20T12:00:00.000Z';
+    const visit = await insertScheduledVisit(participationId, planned.id, scheduledAt, 'Agendada');
+    const confirmPath = `/me/visits/${visit.id}/confirm`;
+    const reschedulePath = `/me/visits/${visit.id}/reschedule`;
+    const reschedule = { reason: 'Conflito de horário', suggestedAt: '2098-01-22T09:30:00-03:00' };
+
+    await request(api()).post(confirmPath).expect(401);
+    await request(api()).post(confirmPath).set('Authorization', bearer(researcherToken)).expect(403);
+    await request(api()).post(confirmPath).set('Authorization', bearer(other.token)).expect(404);
+    await request(api()).post(reschedulePath).set('Authorization', bearer(other.token)).send(reschedule).expect(404);
+
+    const ownRequest = (path: string) =>
+      request(api()).post(path).set('Authorization', bearer(participant.token));
+    const confirmations = await Promise.all([
+      ownRequest(confirmPath).expect(200),
+      ownRequest(confirmPath).expect(200),
+    ]);
+    expect(confirmations[0]!.body).toMatchObject({ visitId: visit.id, status: 'Aceita' });
+    expect(confirmations[1]!.body).toEqual(confirmations[0]!.body);
+
+    await ownRequest(reschedulePath).send({ ...reschedule, reason: '   ' }).expect(400);
+    await ownRequest(reschedulePath).send({ ...reschedule, suggestedAt: '2020-01-01T09:30:00-03:00' }).expect(400);
+    await ownRequest(reschedulePath).send({ ...reschedule, userId: other.user.id }).expect(400);
+
+    const pending = await ownRequest(reschedulePath).send(reschedule).expect(201);
+    expect(pending.body).toMatchObject({
+      visitId: visit.id,
+      status: 'Pendente',
+      reason: reschedule.reason,
+      suggestedAt: '2098-01-22T12:30:00.000Z',
+    });
+    const retry = await ownRequest(reschedulePath).send(reschedule).expect(201);
+    expect(retry.body).toEqual(pending.body);
+    await ownRequest(reschedulePath).send({ ...reschedule, reason: 'Outro motivo' }).expect(409);
+
+    const database = fixture.app.get(DatabaseService);
+    const requests = await database.query(
+      'SELECT tipo, id_usuario FROM solicitacoes_visita WHERE id_visita = $1 ORDER BY tipo',
+      [visit.id],
+    );
+    expect(requests.rows).toEqual([
+      { tipo: 'Confirmação', id_usuario: participant.user.id },
+      { tipo: 'Reagendamento', id_usuario: participant.user.id },
+    ]);
+    const storedVisit = await database.query(
+      'SELECT status, data_agendada, data_realizacao FROM visitas WHERE id_visita = $1',
+      [visit.id],
+    );
+    expect(storedVisit.rows[0]).toEqual({
+      status: 'Agendada',
+      data_agendada: new Date(scheduledAt),
+      data_realizacao: null,
+    });
+  });
+
+  it('RF19 bloqueia ações em visita passada, realizada ou de participação encerrada', async () => {
+    const participant = await createAccount('Participante');
+    const study = await createStudy('RF19 visita indisponível');
+    const active = await createLinkedParticipation(study.id, participant.user.id, 'Candidato ativo RF19');
+    const planned = await createPlannedVisit(study.id, 1);
+    const past = await insertScheduledVisit(active.participationId, planned.id, '2020-01-02T12:00:00Z', 'Agendada');
+    const realized = await insertScheduledVisit(active.participationId, planned.id, '2020-01-03T12:00:00Z', 'Realizada');
+    const future = await insertScheduledVisit(active.participationId, planned.id, '2098-01-20T12:00:00Z', 'Agendada');
+    const authorization = bearer(participant.token);
+    for (const visit of [past, realized]) {
+      await request(api()).post(`/me/visits/${visit.id}/confirm`).set('Authorization', authorization).expect(409);
+    }
+    await fixture.app.get(DatabaseService).query(
+      "UPDATE participacoes_estudo SET status = 'Concluído' WHERE id_participacao = $1",
+      [active.participationId],
+    );
+    await request(api()).post(`/me/visits/${future.id}/reschedule`).set('Authorization', authorization)
+      .send({ reason: 'Conflito de horário', suggestedAt: '2098-01-22T12:30:00Z' }).expect(409);
+  });
+
   it('E09 lista as participações próprias nos três estados, ordena e retorna vazio sem vínculo', async () => {
     const participant = await createAccount('Participante');
     const otherParticipant = await createAccount('Participante');

@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { QueryResultRow } from 'pg';
 import { DatabaseService } from '../database/database.service.js';
 import type { StudyStatus } from './study.types.js';
@@ -39,6 +44,29 @@ interface ParticipantVisitRow extends QueryResultRow {
   realizedAt: Date | string | null;
 }
 
+interface VisitActionRow extends QueryResultRow {
+  status: ScheduledVisitStatus;
+  scheduledAt: Date;
+}
+
+interface VisitParticipationRow extends QueryResultRow {
+  id: string;
+  status: ParticipationStatus;
+}
+
+interface VisitRequestRow extends QueryResultRow {
+  id: string;
+  visitId: string;
+  status: 'Aceita' | 'Pendente';
+  requestedAt: Date;
+  reason: string | null;
+  suggestedAt: Date | null;
+}
+
+const visitRequestFields = `id_solicitacao AS id,
+  id_visita AS "visitId", status, solicitada_em AS "requestedAt",
+  justificativa AS reason, data_sugerida AS "suggestedAt"`;
+
 @Injectable()
 export class ParticipantSelfServiceClock {
   now(): Date {
@@ -59,6 +87,100 @@ export class ParticipantSelfService {
     private readonly database: DatabaseService,
     private readonly clock: ParticipantSelfServiceClock,
   ) {}
+
+  async submitVisitRequest(
+    visitId: string,
+    userId: string,
+    reschedule?: { reason: string; suggestedAt: string },
+  ) {
+    return this.database.transaction(async (client) => {
+      // A retirada e as alterações de situação bloqueiam a participação primeiro.
+      const {
+        rows: [participation],
+      } = await client.query<VisitParticipationRow>(
+        `SELECT p.id_participacao AS id, p.status
+         FROM participacoes_estudo p
+         JOIN candidatos c ON c.id_candidato = p.id_candidato
+         JOIN visitas v ON v.id_participacao = p.id_participacao
+         JOIN visitas_previstas pv ON pv.id_visita_prevista = v.id_visita_prevista
+                                  AND pv.id_estudo = c.id_estudo
+         WHERE v.id_visita = $1 AND c.id_usuario = $2
+         FOR UPDATE OF p, c`,
+        [visitId, userId],
+      );
+      if (!participation) throw new NotFoundException('Visita não encontrada.');
+
+      const {
+        rows: [visit],
+      } = await client.query<VisitActionRow>(
+        `SELECT status, data_agendada AS "scheduledAt"
+         FROM visitas
+         WHERE id_visita = $1 AND id_participacao = $2
+         FOR UPDATE`,
+        [visitId, participation.id],
+      );
+      if (!visit) throw new NotFoundException('Visita não encontrada.');
+
+      const now = this.clock.now();
+      if (
+        participation.status !== 'Ativo' ||
+        visit.status !== 'Agendada' ||
+        visit.scheduledAt <= now
+      ) {
+        throw new ConflictException(
+          'A ação exige uma visita futura agendada de uma participação ativa.',
+        );
+      }
+
+      const suggestedAt = reschedule ? new Date(reschedule.suggestedAt) : null;
+      if (suggestedAt && !(suggestedAt > now)) {
+        throw new BadRequestException('A data sugerida deve ser futura.');
+      }
+
+      const type = reschedule ? 'Reagendamento' : 'Confirmação';
+      const status = reschedule ? 'Pendente' : 'Aceita';
+      const {
+        rows: [existing],
+      } = await client.query<VisitRequestRow>(
+        `SELECT ${visitRequestFields}
+         FROM solicitacoes_visita
+         WHERE id_visita = $1 AND id_usuario = $2 AND tipo = $3 AND status = $4
+         ORDER BY solicitada_em, id_solicitacao
+         LIMIT 1`,
+        [visitId, userId, type, status],
+      );
+      if (existing) {
+        if (
+          reschedule &&
+          (existing.reason !== reschedule.reason ||
+            existing.suggestedAt?.getTime() !== suggestedAt?.getTime())
+        ) {
+          throw new ConflictException(
+            'Já existe um pedido de reagendamento pendente para esta visita.',
+          );
+        }
+        return existing;
+      }
+
+      const {
+        rows: [created],
+      } = await client.query<VisitRequestRow>(
+        `INSERT INTO solicitacoes_visita
+           (id_visita, id_usuario, tipo, status, justificativa, data_sugerida)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING ${visitRequestFields}`,
+        [
+          visitId,
+          userId,
+          type,
+          status,
+          reschedule?.reason ?? null,
+          suggestedAt,
+        ],
+      );
+      return created!;
+    });
+  }
 
   async listStudies(userId: string): Promise<ParticipantStudy[]> {
     const { rows } = await this.database.query<ParticipantStudyRow>(
