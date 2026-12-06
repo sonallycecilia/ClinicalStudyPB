@@ -2,6 +2,8 @@
 
 Os testes foram feitos em 30/11/2026, direto na API, com um banco de testes descartável. Não mexi em código, testes, configurações nem nos documentos que já existiam. Onde a documentação e o código não batem, deixei registrado para a equipe e a PO decidirem. Nada foi corrigido.
 
+Em 06/12/2026 refiz os cenários que tinham ficado bloqueados, depois que a rota de edição de visita prevista entrou no código. O resultado está na [seção 13](#13-reexecução-de-06122026). As seções 1 a 12 continuam mostrando a execução de 30/11, sem alteração nos resultados.
+
 ## 1. Identificação
 
 | Campo | Valor |
@@ -17,6 +19,7 @@ Os testes foram feitos em 30/11/2026, direto na API, com um banco de testes desc
 | Responsável | Zeton |
 | Data | 30/11/2026 |
 | Código testado | commit `958a006`, igual ao `origin/main` na hora dos testes (`git diff HEAD origin/main` vazio) |
+| Reexecução | 06/12/2026, commit `43996ef` (branch `feature/QA-zeton`, com a `feature/4130-editar-visita-atividades` integrada). Ver seção 13. |
 
 A task tem código S3C por ter vindo da Sprint 3, mas foi planejada e executada na Sprint 4, como está no [plano da Sprint 4](../plano-sprint4-release2.md).
 
@@ -302,7 +305,7 @@ No log de inicialização da API aparecem `Mapped {/studies/:studyId/visits, GET
 | ID | Tipo | O que a documentação diz | O que a API faz | Quem decide e o quê |
 |---|---|---|---|---|
 | DV-01 | Divergência documental: acesso por estudo | O contrato S4 diz "403 para coordenador de outro estudo" em `GET /studies/7/visits`. O aceite P06 fala em "próprio estudo" e o RF06/RF12 em recusar "acesso a estudo alheio". Já a matriz S3 (D-10 e L-02) diz que o Coordenador acessa qualquer estudo nas fases permitidas. | Devolve 200 ao Coordenador no Estudo B (T02 e T03-B). O banco não liga Coordenador a estudo, então a API não sabe o que é estudo "dele". | A PO precisa dizer se "coordenador do estudo" quer dizer qualquer Coordenador ativo, como em D-10 e A01, ou se é preciso um vínculo individual. A segunda opção exige mudar o modelo de dados e a regra, o que vai além da S3C-BE-03. Vale decidir junto com o A01, que tem a mesma causa. |
-| DV-02 | Funcionalidade ainda não feita | O contrato S4 descreve `PATCH /studies/:studyId/visits/:visitId`: 200 para o pesquisador responsável e 403 para o Coordenador (D09). | A rota não existe. Qualquer perfil recebe 404 de roteamento. | Não depende da PO, e sim da entrega da S3C-BE-04. Depois dela, refazer o T04-PATCH. |
+| DV-02 | Funcionalidade ainda não feita | O contrato S4 descreve `PATCH /studies/:studyId/visits/:visitId`: 200 para o pesquisador responsável e 403 para o Coordenador (D09). | A rota não existe. Qualquer perfil recebe 404 de roteamento. | Não depende da PO, e sim da entrega da S3C-BE-04. Depois dela, refazer o T04-PATCH. Resolvida em 06/12: a rota foi entregue e o T04-PATCH passou (seção 13). |
 | DV-03 | A matriz S3 se contradiz | Na tabela de rastreabilidade, a linha do RF12 ainda mostra X02/X03 como "Pesquisador (Coordenador ⏳ D-01) \| P1", como se estivesse pendente. Nas seções 6 e 7.3 e no L-03, a mesma matriz diz que a leitura foi "aprovada e implementada". A tabela de vínculos ainda diz que o Coordenador depende de `assertCandidateStudyAccess` "(hoje `recrutamento`)". | O código aplica a C1 (`recrutamento`, `execução` e `encerrado`) por `assertTeamStudyReadAccess`. | A equipe deve atualizar a matriz. Não alterei nada nesta task. |
 | DV-04 | Numeração das decisões | D01 a D10 (ata S4) e D-01 a D-13 (matriz S3) são listas independentes. D01 não é D-01. | — | Equipe e PO: citar sempre o documento de origem ou usar um prefixo, como S3-D-01 e S4-D01. |
 | O-01 | Observação | A matriz S3 libera ao Coordenador a lista de visitas e as atividades (X02/X03). | A consulta de uma visita só (`GET /studies/:studyId/visits/:visitId`) é exclusiva do Pesquisador e dá 403 ao Coordenador. Isso bate com o controller e com X02/X03: o Coordenador vê a visita na lista, mas não pela rota individual. | A equipe pode confirmar se foi de propósito. Não afeta o RF12. |
@@ -340,7 +343,116 @@ Nas rotas de visitas previstas, a API respeita o perfil do usuário, o dono do e
 Ficou pendente:
 
 - DV-01: a PO decidir se o Coordenador precisa de vínculo com o estudo, junto com o A01;
-- DV-02: a entrega da S3C-BE-04 e um novo teste do T04-PATCH;
+- DV-02: a entrega da S3C-BE-04 e um novo teste do T04-PATCH (feito em 06/12, seção 13);
 - DV-03 e DV-04: ajustes na documentação, pela equipe.
 
 A execução da S3C-QA-01 terminou e as evidências estão registradas. O aceite final do P06 só sai depois da decisão sobre o DV-01.
+
+## 13. Reexecução de 06/12/2026
+
+### Por que refiz
+
+Em 30/11, o T04-PATCH e o T04-PATCH-P ficaram bloqueados porque a rota `PATCH /studies/:studyId/visits/:visitId` não existia (DV-02). Ela entrou no commit `c329308` ("feat(backend): edita visita e acrescenta atividades", task S3C-BE-04), da branch `feature/4130-editar-visita-atividades`, que foi integrada à `feature/QA-zeton`. No controller, a rota aceita só o perfil Pesquisador (`@Roles('Pesquisador')`), e o serviço confere se ele é o dono do estudo, se o estudo pode ser alterado e se a visita pertence ao estudo.
+
+Segui a recomendação 3 da seção 11: o Coordenador deve receber 403, o dono 200, a visita de outro estudo 404, e os dados não podem mudar depois das tentativas negadas. Aproveitei para repetir os cenários do Coordenador que já tinham passado, para ver se a integração da branch mudou alguma coisa.
+
+### Ambiente
+
+| Item | Como ficou |
+|---|---|
+| Código | Commit `43996ef`, branch `feature/QA-zeton`, sem alterações locais. Migrations `001` a `019`. |
+| Banco | Container PostgreSQL 17 descartável (`postgres:17-bookworm`, porta local `5435`), criado só para esta reexecução e removido no final. Desta vez não usei o banco do Docker Compose. |
+| API | Build do Backend do próprio commit (`npm run build` e `node dist/main.js`) na porta `3100`, com `ALLOW_DEMO_SEED=false` e um segredo JWT gerado na hora. No log de inicialização aparece `Mapped {/studies/:studyId/visits/:visitId, PATCH}`. |
+| Contas | O Administrador veio do seed de demonstração (`npm run db:seed:demo`), rodado só nesse banco descartável. Coordenador, Pesquisador A, Pesquisador B e Participante foram criados por `POST /users`, com uma senha fictícia gerada na hora. Senhas e tokens não aparecem aqui. |
+| Dados | Estudo A (`…954a`) do Pesquisador A, com a Visita A1 (`…7ad3`) e a Atividade A1. Estudo B (`…3dd5`) do Pesquisador B, com a Visita B1 (`…0a56`) e a Atividade B1. Os dois em `recrutamento`, como em 30/11. |
+| Ferramenta | Script Node.js com `fetch`, fora do repositório, como na execução original. Rodou em 06/12/2026, às 15:04 (horário de Brasília). |
+
+### Cenários antes bloqueados e novos casos de edição
+
+As tentativas negadas vieram primeiro e a edição do dono por último, para que a checagem de integridade (T04-INT-PATCH) comparasse os dados antes de qualquer alteração permitida.
+
+| Cenário | Perfil | Requisição | Esperado | Recebido | Observado | Situação |
+|---|---|---|---|---|---|---|
+| T04-PATCH | Coordenador | `PATCH /studies/{A}/visits/{visitA}` com `{"name":"Alterada pelo Coordenador"}` | 403 | 403 | "Seu perfil não tem permissão para este recurso." | APROVADO (antes BLOQUEADO) |
+| T04-PATCH-PB | Pesquisador B, de outro estudo | A mesma rota | 403 | 403 | "Você não tem permissão para alterar este estudo." | APROVADO |
+| T04-PATCH-ADM | Administrador | A mesma rota | 403 | 403 | "Seu perfil não tem permissão para este recurso." | APROVADO |
+| T04-PATCH-PART | Participante | A mesma rota | 403 | 403 | A mesma mensagem. | APROVADO |
+| T04-PATCH-ANON | Sem login | A mesma rota | 401 | 401 | "Faça login para acessar este recurso." | APROVADO |
+| T04-PATCH-X | Pesquisador A | `PATCH /studies/{A}/visits/{visitB}` (visita do Estudo B pela rota do Estudo A) | 404 | 404 | "Visita prevista não encontrada neste estudo." | APROVADO |
+| T04-INT-PATCH | Pesquisadores A e B | Visitas e atividades dos dois estudos, lidas antes e depois das seis tentativas acima | Sem alteração | Sem alteração | A comparação do JSON inteiro deu `true` nos dois estudos. | APROVADO |
+| T04-PATCH-P | Pesquisador A, dono (controle) | `PATCH /studies/{A}/visits/{visitA}` com `{"name":"Alterada pela Pesquisadora"}` | 200 | 200 | Veio a visita com o nome novo, mantendo `order` 1, `intervalDays` 0 e a descrição. | APROVADO (antes BLOQUEADO) |
+| T04-PATCH-P2 | Coordenador | `GET /studies/{A}/visits` depois da edição | 200, com o nome novo | 200 | A listagem do Coordenador já mostra "Alterada pela Pesquisadora". | APROVADO |
+
+### Repetição dos cenários do Coordenador
+
+| Cenário | Esperado | Recebido | Situação |
+|---|---|---|---|
+| T01 | 200 | 200 | APROVADO |
+| T02 | 200 (código e matriz S3) ou 403 (contrato S4) | 200 | DIVERGÊNCIA DOCUMENTAL (DV-01 continua) |
+| T03-A | 200 | 200 | APROVADO |
+| T03-X | 404 | 404 | APROVADO |
+| T04-POST-V | 403 | 403 | APROVADO |
+| T04-POST-A | 403 | 403 | APROVADO |
+| T04-GET-1 | 403 | 403 | APROVADO (O-01 continua) |
+
+Não repeti o T02-F, o T03-B e o TESTE 05 inteiro. Eles não dependem da rota nova, e a repetição completa de T01 a T05 fica para a S4-QA-05, como diz a recomendação 5.
+
+### Suítes automatizadas
+
+| Comando (dentro de `backend/`, com `DATABASE_URL` do banco descartável) | Suítes | Testes | Resultado |
+|---|---:|---:|---|
+| `npm test -- src/studies/visits.service.spec.ts src/studies/visits.dto.spec.ts` | 2/2 | 19/19 | Passou |
+| `npm run test:e2e -- --runInBand test/studies.e2e-spec.ts test/access.e2e-spec.ts test/participant-visits.e2e-spec.ts` | 3/3 | 64/64 | Passou |
+
+Uma novidade em relação a 30/11: o teste "edita visitas previstas conforme D09 e preserva atividades, agendamentos e resultados", em `participant-visits.e2e-spec.ts`, já cobre o 403 do `PATCH` para Coordenador, Administrador, Participante e Pesquisador de outro estudo, além do 401 sem login. Então a parte de escrita da recomendação 2 já tem teste automatizado. Continua faltando o caso do mesmo Coordenador lendo estudos de dois Pesquisadores, que depende do DV-01.
+
+### Evidências
+
+Respostas copiadas da reexecução, sem os tokens. Os dados são fictícios e o banco já foi apagado.
+
+T04-PATCH, Coordenador (403):
+
+```json
+{"message":"Seu perfil não tem permissão para este recurso.","error":"Forbidden","statusCode":403}
+```
+
+T04-PATCH-PB, Pesquisador de outro estudo (403):
+
+```json
+{"message":"Você não tem permissão para alterar este estudo.","error":"Forbidden","statusCode":403}
+```
+
+T04-PATCH-X, visita do Estudo B pela rota do Estudo A (404):
+
+```json
+{"message":"Visita prevista não encontrada neste estudo.","error":"Not Found","statusCode":404}
+```
+
+T04-INT-PATCH, Estudo A depois das tentativas negadas (igual ao estado inicial):
+
+```json
+[[{"id":"c53cefb9-bfe1-4829-83c7-63bdc72c7ad3","studyId":"c53c7a35-13d2-4a75-9834-0ceb5208954a","name":"Visita A1","order":1,"intervalDays":0,"description":"Visita prevista do Estudo A"}],[{"id":"a1a75bc9-be02-461d-94d9-42fe568b07d9","visitId":"c53cefb9-bfe1-4829-83c7-63bdc72c7ad3","name":"Atividade A1","description":null,"type":"Exame"}]]
+```
+
+T04-PATCH-P, edição pelo dono (200):
+
+```json
+{"id":"c53cefb9-bfe1-4829-83c7-63bdc72c7ad3","studyId":"c53c7a35-13d2-4a75-9834-0ceb5208954a","name":"Alterada pela Pesquisadora","order":1,"intervalDays":0,"description":"Visita prevista do Estudo A"}
+```
+
+### Resultado consolidado
+
+| Situação | 30/11 | Depois de 06/12 |
+|---|---:|---:|
+| APROVADO | 35 | 44 (os 35, mais o T04-PATCH e o T04-PATCH-P desbloqueados e os 7 casos novos de edição) |
+| DIVERGÊNCIA DOCUMENTAL | 2 | 2 (T02 e T03-B) |
+| BLOQUEADO | 2 | 0 |
+| REPROVADO | 0 | 0 |
+
+Com isso, a resposta à terceira pergunta da task muda. O Coordenador não consegue alterar a visita prevista por nenhuma rota: criar visita, criar atividade e editar visita devolvem 403, e os dados ficam iguais depois das tentativas. O DV-02 está resolvido.
+
+Continua pendente:
+
+- DV-01: a PO decidir se o Coordenador precisa de vínculo com o estudo, junto com o A01. O aceite final do P06 ainda depende disso;
+- DV-03 e DV-04: ajustes na documentação, pela equipe;
+- O-01: confirmar se o 403 do Coordenador no `GET` de uma visita só é intencional.
