@@ -44,6 +44,11 @@ import {
   VisitRequestResponseDto,
 } from './participant-visit-request.dto.js';
 
+import {
+  WithdrawalRequestDto,
+  WithdrawalRequestResponseDto,
+} from './withdrawal-request.dto.js';
+
 const queryValidationPipe = new ValidationPipe({
   transform: true,
   whitelist: true,
@@ -63,6 +68,34 @@ export class ParticipantSelfServiceController {
   constructor(
     private readonly participantSelfService: ParticipantSelfService,
   ) {}
+
+  @Post('participations/:participationId/withdrawal-requests')
+  @UsePipes(queryValidationPipe)
+  @ApiOperation({
+    summary: 'Solicitar retirada voluntária de uma participação própria (RF20)',
+  })
+  @ApiCreatedResponse({ type: WithdrawalRequestResponseDto })
+  @ApiBadRequestResponse({ description: 'Identificador ou motivo inválido.' })
+  @ApiUnauthorizedResponse({ description: 'Sessão inválida.' })
+  @ApiForbiddenResponse({ description: 'Perfil sem permissão.' })
+  @ApiNotFoundResponse({
+    description: 'Participação não encontrada para esta conta.',
+  })
+  @ApiConflictResponse({
+    description:
+      'Participação indisponível ou pedido pendente com outro motivo.',
+  })
+  requestWithdrawal(
+    @Param('participationId', new ParseUUIDPipe()) participationId: string,
+    @Body() body: WithdrawalRequestDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.participantSelfService.requestWithdrawal(
+      participationId,
+      request.user!.sub,
+      body.reason,
+    );
+  }
 
   @Post('visits/:visitId/confirm')
   @HttpCode(200)

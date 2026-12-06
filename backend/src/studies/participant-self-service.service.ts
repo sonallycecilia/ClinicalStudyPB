@@ -17,6 +17,8 @@ import type {
   ScheduledVisitStatus,
 } from './participant-visits.types.js';
 
+import type { WithdrawalRequestResponseDto } from './withdrawal-request.dto.js';
+
 interface ParticipantStudyRow extends QueryResultRow {
   participationId: string;
   participationStatus: ParticipationStatus;
@@ -87,6 +89,58 @@ export class ParticipantSelfService {
     private readonly database: DatabaseService,
     private readonly clock: ParticipantSelfServiceClock,
   ) {}
+
+  async requestWithdrawal(
+    participationId: string,
+    userId: string,
+    reason: string,
+  ): Promise<WithdrawalRequestResponseDto> {
+    return this.database.transaction(async (client) => {
+      const {
+        rows: [participation],
+      } = await client.query(
+        `SELECT p.status, e.status AS study_status
+         FROM participacoes_estudo p
+         JOIN candidatos c ON c.id_candidato = p.id_candidato
+         JOIN estudos e ON e.id_estudo = c.id_estudo
+         WHERE p.id_participacao = $1 AND c.id_usuario = $2
+         FOR UPDATE OF p FOR SHARE OF e, c`,
+        [participationId, userId],
+      );
+      if (!participation)
+        throw new NotFoundException('Participação não encontrada.');
+      if (
+        participation.status !== 'Ativo' ||
+        participation.study_status === 'encerrado'
+      ) {
+        throw new ConflictException(
+          'Participação indisponível para retirada voluntária.',
+        );
+      }
+      const fields = `id_solicitacao AS id, id_participacao AS "participationId",
+        motivo AS reason, solicitada_em AS "requestedAt", 'Pendente' AS status`;
+      const {
+        rows: [existing],
+      } = await client.query<WithdrawalRequestResponseDto>(
+        `SELECT ${fields} FROM solicitacoes_retirada
+         WHERE id_participacao = $1 AND processada_em IS NULL`,
+        [participationId],
+      );
+      if (existing) {
+        if (existing.reason !== reason)
+          throw new ConflictException('Já existe um pedido pendente.');
+        return existing;
+      }
+      const {
+        rows: [created],
+      } = await client.query<WithdrawalRequestResponseDto>(
+        `INSERT INTO solicitacoes_retirada (id_participacao, motivo)
+         VALUES ($1, $2) RETURNING ${fields}`,
+        [participationId, reason],
+      );
+      return created!;
+    });
+  }
 
   async submitVisitRequest(
     visitId: string,
