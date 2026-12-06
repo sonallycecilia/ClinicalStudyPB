@@ -386,7 +386,7 @@ export class ParticipantVisitsService {
         );
       }
       return participant;
-    });
+    }, userId);
   }
 
   async getParticipantHistory(
@@ -671,7 +671,7 @@ export class ParticipantVisitsService {
       );
       if (!created) throw new Error('O banco não retornou a visita agendada.');
       return created;
-    });
+    }, userId);
   }
 
   async listScheduledVisits(
@@ -907,7 +907,7 @@ export class ParticipantVisitsService {
       if (!updated)
         throw new Error('O banco não retornou a visita agendada atualizada.');
       return updated;
-    });
+    }, userId);
   }
 
   async getScheduledVisitResults(
@@ -1090,7 +1090,7 @@ export class ParticipantVisitsService {
         });
       }
       return toAssessmentResult(result.rows[0]);
-    });
+    }, userId);
   }
 
   private validateDateRange(from?: string, to?: string): void {

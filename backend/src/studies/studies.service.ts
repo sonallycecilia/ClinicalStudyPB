@@ -334,17 +334,19 @@ export class StudiesService {
       );
     }
 
-    const { rows } = await this.database.query<StudyRow>(
-      `UPDATE estudos
-       SET status = $4
-       WHERE id_estudo = $1 AND id_pesquisador = $2 AND status = $3
-       RETURNING ${RETURNING_STUDY_COLUMNS}`,
-      [id, researcherId, current.status, nextStatus],
-    );
-    if (!rows[0]) {
-      throw new BadRequestException('O estado do estudo foi alterado por outra solicitação. Tente novamente.');
-    }
-    return toStudy(rows[0], researcher.name);
+    return this.database.transaction(async (client) => {
+      const { rows } = await client.query<StudyRow>(
+        `UPDATE estudos
+         SET status = $4
+         WHERE id_estudo = $1 AND id_pesquisador = $2 AND status = $3
+         RETURNING ${RETURNING_STUDY_COLUMNS}`,
+        [id, researcherId, current.status, nextStatus],
+      );
+      if (!rows[0]) {
+        throw new BadRequestException('O estado do estudo foi alterado por outra solicitação. Tente novamente.');
+      }
+      return toStudy(rows[0], researcher.name);
+    }, researcherId);
   }
 
   async assertStudyCanBeModified(id: string, researcherId: string): Promise<Study> {
