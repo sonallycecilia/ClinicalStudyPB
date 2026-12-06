@@ -1,0 +1,11 @@
+Antes da S4-QA-02 (21:19):
+7d93d0793e930db684d96e5ce6f407dedb719005f320e1780152e6c4282a5896 *web/cypress/e2e/rf12-rf13-agendamento-situacao.cy.ts
+
+Depois da S4-QA-02 (22:42):
+7d93d0793e930db684d96e5ce6f407dedb719005f320e1780152e6c4282a5896 *web/cypress/e2e/rf12-rf13-agendamento-situacao.cy.ts
+
+git diff -- web/cypress/e2e/rf12-rf13-agendamento-situacao.cy.ts:
+(saída vazia: nenhuma alteração)
+
+git status --short:
+?? web/cypress/e2e/s4-qa-02-fluxo-completo.cy.ts
