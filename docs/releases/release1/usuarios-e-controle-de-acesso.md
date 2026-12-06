@@ -111,12 +111,12 @@ A exclusão só é efetivada após confirmar em **Excluir usuário**. A ação *
 
 As contas de demonstração são fictícias e devem ser usadas apenas em ambiente local de desenvolvimento:
 
-| Perfil | E-mail | Senha |
-|---|---|---|
-| Administrador | `ana.souza@clinicalstudypb.test` | `Admin123!` |
-| Pesquisador | `marina.costa@clinicalstudypb.test` | `Demo123!` |
-| Coordenador | `rafael.lima@clinicalstudypb.test` | `Demo123!` |
-| Participante | `bianca.oliveira@clinicalstudypb.test` | `Demo123!` |
+| Nome | Perfil | E-mail/login | Senha fictícia | Finalidade | Limitação conhecida |
+|---|---|---|---|---|---|
+| Ana Souza | Administrador | `ana.souza@clinicalstudypb.test` | `Admin123!` | Administrar contas e perfis. | Não é responsável por estudos no seed. |
+| Marina Costa | Pesquisador | `marina.costa@clinicalstudypb.test` | `Demo123!` | Demonstrar a gestão dos estudos seedados. | É a pesquisadora associada aos três estudos de demonstração. |
+| Rafael Lima | Coordenador | `rafael.lima@clinicalstudypb.test` | `Demo123!` | Demonstrar o perfil de coordenação na Web. | O seed não cria vínculo de coordenação com um estudo. |
+| Bianca Oliveira | Participante | `bianca.oliveira@clinicalstudypb.test` | `Demo123!` | Demonstrar o acesso do participante no Mobile. | O seed não cria participação ou visitas para Bianca; as listas Mobile podem ficar vazias. |
 
 ## 8. Observações de integração
 

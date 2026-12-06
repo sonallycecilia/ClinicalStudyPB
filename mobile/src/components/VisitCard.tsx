@@ -32,6 +32,10 @@ export function VisitCard({ visit, onSelect }: { visit: Visit; onSelect: () => v
       </View>
       <View style={styles.row}><Icon name="location" size={16} color={colors.brand} /><Text style={[styles.text, styles.grow, type.regular]}>{visit.location ?? 'Local a informar'}</Text><Icon name="chevron" size={16} color={colors.placeholder} /></View>
       {visit.status === 'Agendada' && !!visit.preparation && <View style={styles.preparation}><Icon name="alert" size={16} color={colors.preparationDark} /><Text style={[styles.text, styles.grow, { color: colors.ink }, type.regular]}>{visit.preparation}</Text></View>}
+      {visit.status === 'Agendada' && visit.attendanceConfirmed && <View accessibilityLiveRegion="polite" style={styles.confirmed}>
+        <Icon name="check" size={16} color={colors.success} />
+        <Text style={[styles.confirmedText, type.extraBold]}>Presença confirmada</Text>
+      </View>}
     </View>
   </Pressable>;
 }
@@ -49,4 +53,6 @@ const styles = StyleSheet.create({
   text: { fontSize: 14, lineHeight: 20, color: colors.muted, flexShrink: 1 }, grow: { flex: 1 },
   separator: { color: colors.line },
   preparation: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 12, backgroundColor: colors.preparation, paddingHorizontal: 12, paddingVertical: 10 },
+  confirmed: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, backgroundColor: colors.successSoft, paddingHorizontal: 12, paddingVertical: 10 },
+  confirmedText: { fontSize: 12, color: colors.success },
 });

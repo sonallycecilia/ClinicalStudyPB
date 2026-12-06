@@ -3,18 +3,22 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { DashboardScaffold } from '../components/DashboardScaffold';
 import { Icon, type IconName } from '../components/Icon';
 import { VisitBadge } from '../components/VisitCard';
+import { PendingRescheduleRequestCard } from '../components/PendingRescheduleRequestCard';
 import { VisitStates } from '../components/VisitStates';
 import { colors, shadows, useTypography } from '../ui/theme';
 import { useVisits } from '../visits/VisitsContext';
+import { useRescheduleRequests } from '../visits/RescheduleRequestsContext';
 import { visitDateLabels } from '../visits/participantVisitsApi';
 import { visitsPath, visitActionPath } from '../visits/paths';
 
 export default function VisitDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { state } = useVisits();
+  const { requestsByVisitId } = useRescheduleRequests();
   const type = useTypography();
   const base = visitsPath;
   const visit = state.kind === 'success' ? state.visits.find(item => item.id === id) : undefined;
+  const pendingRequest = visit ? requestsByVisitId[visit.id] : undefined;
   const date = visit && visitDateLabels(visit.scheduledAt);
   function row(icon: IconName, label: string, value: string, subtitle?: string) {
     return <View style={styles.infoRow}>
@@ -47,10 +51,14 @@ export default function VisitDetailsScreen() {
           <Text style={[styles.preparationText, type.extraBold]}>{visit.preparation}</Text>
           <Text style={[styles.subtitle, type.regular]}>Chegue com 15 minutos de antecedência e leve um documento com foto.</Text></View>
       </View>}
+      {pendingRequest && <PendingRescheduleRequestCard request={pendingRequest} />}
       {visit.status === 'Agendada' && <View style={styles.actions}>
-        <Pressable accessibilityRole="button" onPress={() => router.push(visitActionPath(visit.id, 'confirmar'))} style={[styles.button, styles.confirm]}><Text style={[styles.buttonText, type.extraBold]}>Confirmar presença</Text></Pressable>
-        <Pressable accessibilityRole="button" onPress={() => router.push(visitActionPath(visit.id, 'reagendar'))} style={[styles.button, styles.reschedule]}><Text style={[styles.buttonText, { color: colors.brand }, type.extraBold]}>Solicitar reagendamento</Text></Pressable>
-        <Text style={[styles.development, type.medium]}>Funcionalidade em desenvolvimento</Text>
+        {visit.attendanceConfirmed ? <View accessibilityLiveRegion="polite" style={styles.confirmed}>
+          <Icon name="check" size={18} color={colors.success} />
+          <Text style={[styles.confirmedText, type.extraBold]}>Presença confirmada</Text>
+        </View> : <Pressable accessibilityRole="button" onPress={() => router.push(visitActionPath(visit.id, 'confirmar'))} style={[styles.button, styles.confirm]}><Text style={[styles.buttonText, type.extraBold]}>Confirmar presença</Text></Pressable>}
+        {!pendingRequest && <Pressable accessibilityRole="button" onPress={() => router.push(visitActionPath(visit.id, 'reagendar'))} style={[styles.button, styles.reschedule]}><Text style={[styles.buttonText, { color: colors.brand }, type.extraBold]}>Solicitar reagendamento</Text></Pressable>}
+        {!visit.attendanceConfirmed && <Text style={[styles.development, type.medium]}>Funcionalidade em desenvolvimento</Text>}
       </View>}
     </>}
   </DashboardScaffold>;
@@ -75,4 +83,6 @@ const styles = StyleSheet.create({
   confirm: { backgroundColor: colors.success, boxShadow: '0px 12px 28px -12px rgba(22,120,74,0.55)' },
   reschedule: { backgroundColor: colors.white, borderWidth: 2, borderColor: colors.brand }, buttonText: { fontSize: 14, color: colors.white, textAlign: 'center' },
   development: { fontSize: 12, color: colors.muted, textAlign: 'center' },
+  confirmed: { minHeight: 56, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: colors.successSoft, paddingHorizontal: 20, paddingVertical: 14 },
+  confirmedText: { fontSize: 14, color: colors.success },
 });

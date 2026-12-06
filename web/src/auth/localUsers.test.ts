@@ -16,6 +16,11 @@ describe('utilitário legado de usuários locais', () => {
     const users = listLocalUsers();
 
     expect(users.map(({ id }) => id)).toEqual(['usr-researcher', 'usr-coordinator', 'usr-admin']);
+    expect(users.find(({ id }) => id === 'usr-admin')).toMatchObject({
+      name: 'Ana Souza',
+      email: 'ana.souza@clinicalstudypb.test',
+      role: 'Administrador',
+    });
     expect(JSON.parse(localStorage.getItem(storageKey) ?? '[]')).toEqual(users);
   });
 

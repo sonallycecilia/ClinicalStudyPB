@@ -11,6 +11,19 @@ A solução contempla quatro perfis de usuários:
 - **Coordenador:** atua nas atividades operacionais dos estudos.
 - **Participante:** utiliza o aplicativo mobile destinado ao acompanhamento de sua participação.
 
+## Contas fictícias de demonstração
+
+Estas quatro contas são o roster oficial criado pelo seed. Use-as apenas em ambiente local de desenvolvimento.
+
+| Nome | Perfil | E-mail/login | Senha fictícia | Finalidade | Limitação conhecida |
+|---|---|---|---|---|---|
+| Ana Souza | Administrador | `ana.souza@clinicalstudypb.test` | `Admin123!` | Administrar contas e perfis. | Não é responsável por estudos no seed. |
+| Marina Costa | Pesquisador | `marina.costa@clinicalstudypb.test` | `Demo123!` | Demonstrar a gestão dos estudos seedados. | É a pesquisadora associada aos três estudos de demonstração. |
+| Rafael Lima | Coordenador | `rafael.lima@clinicalstudypb.test` | `Demo123!` | Demonstrar o perfil de coordenação na Web. | O seed não cria vínculo de coordenação com um estudo. |
+| Bianca Oliveira | Participante | `bianca.oliveira@clinicalstudypb.test` | `Demo123!` | Demonstrar o acesso do participante no Mobile. | O seed não cria candidato, participação nem visitas para Bianca; por isso, as listas Mobile podem ficar vazias. |
+
+O seed cria as quatro contas e três estudos, mas não cria vínculos entre participantes e estudos. Fixtures automatizadas e usuários com domínio `example.test` são dados isolados de teste, não contas adicionais do roteiro. Consulte também a documentação de [usuários e controle de acesso](docs/releases/release1/usuarios-e-controle-de-acesso.md) e do [seed do banco](docs/releases/release1/sprint01/banco_de_dados/README-BD.md).
+
 ## Tecnologias
 
 O projeto é organizado em quatro componentes principais:
