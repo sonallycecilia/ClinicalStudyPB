@@ -54,6 +54,8 @@ import { ParticipantVisitsService } from './participant-visits.service.js';
 
 import { WithdrawalRequestResponseDto } from './withdrawal-request.dto.js';
 
+import { StudyIndicatorsResponseDto } from './study-indicators.dto.js';
+
 const queryValidationPipe = new ValidationPipe({
   transform: true,
   whitelist: true,
@@ -79,6 +81,24 @@ export class ParticipantVisitsController {
   constructor(
     private readonly participantVisitsService: ParticipantVisitsService,
   ) {}
+
+  @Get('indicators')
+  @ApiOperation({ summary: 'Consultar os seis indicadores do estudo (RF21)' })
+  @ApiOkResponse({ type: StudyIndicatorsResponseDto })
+  @ApiUnauthorizedResponse({ description: 'Sessão inválida.' })
+  @ApiForbiddenResponse({
+    description: 'Perfil sem permissão ou estudo fora do escopo.',
+  })
+  @ApiNotFoundResponse({ description: 'Estudo não encontrado.' })
+  getStudyIndicators(
+    @Param('studyId', new ParseUUIDPipe()) studyId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.participantVisitsService.getStudyIndicators(
+      studyId,
+      request.user!.sub,
+    );
+  }
 
   @Get('withdrawal-requests')
   @Roles('Coordenador')

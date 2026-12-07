@@ -1,3 +1,4 @@
+import type { StudyIndicatorsResponseDto } from './study-indicators.dto.js';
 import {
   BadRequestException,
   ConflictException,
@@ -251,6 +252,43 @@ export class ParticipantVisitsService {
       values,
     );
     return rows;
+  }
+
+  async getStudyIndicators(studyId: string, userId: string) {
+    await this.studiesService.assertTeamStudyReadAccess(
+      studyId,
+      userId,
+      'indicadores',
+    );
+    const {
+      rows: [indicators],
+    } = await this.database.query<StudyIndicatorsResponseDto>(
+      `WITH recruitment AS (
+         SELECT count(*)::int AS candidates, count(p.id_participacao)::int AS included,
+                count(*) FILTER (WHERE p.status = 'Retirado')::int AS withdrawn
+         FROM candidatos c
+         LEFT JOIN participacoes_estudo p ON p.id_candidato = c.id_candidato
+         WHERE c.id_estudo = $1
+       ), visits AS (
+         SELECT count(*) FILTER (WHERE v.status = 'Realizada')::int AS completed,
+                count(*) FILTER (WHERE v.status = 'Agendada')::int AS pending
+         FROM visitas v
+         JOIN participacoes_estudo p ON p.id_participacao = v.id_participacao
+         JOIN candidatos c ON c.id_candidato = p.id_candidato
+         WHERE c.id_estudo = $1
+       )
+       SELECT r.candidates, r.included,
+              greatest(0, e.limite_participantes - greatest(e.participantes_vinculados, r.included))
+                AS "availableSlots",
+              v.completed AS "completedVisits", v.pending AS "pendingVisits",
+              coalesce(round(100.0 * r.withdrawn / nullif(r.included, 0), 2), 0)::float8
+                AS "withdrawalRate"
+       FROM estudos e CROSS JOIN recruitment r CROSS JOIN visits v
+       WHERE e.id_estudo = $1`,
+      [studyId],
+    );
+    if (!indicators) throw new NotFoundException('Estudo não encontrado.');
+    return indicators;
   }
 
   async listWithdrawalRequests(studyId: string, userId: string) {
