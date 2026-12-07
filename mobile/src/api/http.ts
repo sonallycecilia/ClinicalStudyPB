@@ -7,6 +7,9 @@ function apiUrl() {
   if (__DEV__) {
     if (Platform.OS === 'web') return 'http://localhost:3000';
     const host = Constants.expoConfig?.hostUri?.split(':')[0];
+    if (Platform.OS === 'android' && (!host || host === 'localhost' || host === '127.0.0.1')) {
+      return 'http://10.0.2.2:3000';
+    }
     if (host) return `http://${host}:3000`;
   }
   throw new Error('Configure EXPO_PUBLIC_API_URL para conectar ao servidor.');

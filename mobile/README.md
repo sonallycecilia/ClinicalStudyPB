@@ -302,7 +302,7 @@ Exemplo de `mobile/.env` para um celular físico:
 EXPO_PUBLIC_API_URL=http://192.168.1.100:3000
 ```
 
-Sem configuração explícita, o desenvolvimento usa `localhost:3000` na web ou o host informado pelo Metro na porta `3000` em Android/iOS. Fora do modo de desenvolvimento, `EXPO_PUBLIC_API_URL` é obrigatória. Variáveis com o prefixo `EXPO_PUBLIC_` fazem parte da configuração pública do aplicativo e não devem conter segredos.
+`EXPO_PUBLIC_API_URL`, quando definida, prevalece em qualquer plataforma e permite apontar o Mobile para uma API de desenvolvimento ou de testes. Sem configuração explícita, o desenvolvimento usa `localhost:3000` na web; em Android, usa o host informado pelo Metro, exceto quando ele é `localhost`, `127.0.0.1` ou não está disponível, casos em que usa a ponte do emulador padrão `10.0.2.2:3000`. No iOS, mantém o host informado pelo Metro. Para celular físico ou outra porta/endereço, configure a variável conforme a tabela. Fora do modo de desenvolvimento, `EXPO_PUBLIC_API_URL` é obrigatória. Variáveis com o prefixo `EXPO_PUBLIC_` fazem parte da configuração pública do aplicativo e não devem conter segredos.
 
 Após alterar a configuração, reinicie o Expo e recarregue o aplicativo:
 
