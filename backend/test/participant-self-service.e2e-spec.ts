@@ -144,6 +144,80 @@ describe('Consultas autenticadas do participante (E2E)', () => {
     await fixture?.cleanup();
   });
 
+  it('RF21 agrega contagens sem duplicar participantes por visita', async () => {
+    const study = await createStudy('RF21 indicadores');
+    const participant = await createAccount('Participante');
+    const outsider = await createAccount('Pesquisador');
+    const coordinator = await createAccount('Coordenador');
+    const path = `/studies/${study.id}/indicators`;
+    const read = (token: string) =>
+      request(api()).get(path).set('Authorization', bearer(token));
+
+    await request(api()).get(path).expect(401);
+    await read(participant.token).expect(403);
+    await read(outsider.token).expect(403);
+    await read(coordinator.token).expect(403);
+    await read(researcherToken).expect(200, {
+      candidates: 0,
+      included: 0,
+      availableSlots: 30,
+      completedVisits: 0,
+      pendingVisits: 0,
+      withdrawalRate: 0,
+    });
+    const planned = await createPlannedVisit(study.id, 1);
+    const active = await createLinkedParticipation(
+      study.id,
+      participant.user.id,
+      'Candidato RF21 ativo',
+    );
+    const withdrawn = await createAccount('Participante');
+    await createLinkedParticipation(
+      study.id,
+      withdrawn.user.id,
+      'Candidato RF21 retirado',
+      'Retirado',
+    );
+    await fixture.app
+      .get(DatabaseService)
+      .query(
+        "INSERT INTO candidatos (id_estudo, nome) VALUES ($1, 'Candidato sem inclusão')",
+        [study.id],
+      );
+    await insertScheduledVisit(
+      active.participationId,
+      planned.id,
+      '2020-01-03T12:00:00Z',
+      'Realizada',
+    );
+    await insertScheduledVisit(
+      active.participationId,
+      planned.id,
+      '2098-01-04T12:00:00Z',
+      'Agendada',
+    );
+    await insertScheduledVisit(
+      active.participationId,
+      planned.id,
+      '2098-01-05T12:00:00Z',
+      'Cancelada',
+    );
+
+    await request(api())
+      .patch(`/studies/${study.id}/status`)
+      .set('Authorization', bearer(researcherToken))
+      .send({ status: 'recrutamento' })
+      .expect(200);
+    await read(coordinator.token).expect(200, {
+      candidates: 3,
+      included: 2,
+      availableSlots: 28,
+      completedVisits: 1,
+      pendingVisits: 1,
+      withdrawalRate: 50,
+    });
+  });
+
   it('RF20 mantém um pedido pendente até o processamento por RF16', async () => {
     const participant = await createAccount('Participante');
     const outsider = await createAccount('Participante');
