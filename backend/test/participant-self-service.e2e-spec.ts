@@ -144,12 +144,20 @@ describe('Consultas autenticadas do participante (E2E)', () => {
     await fixture?.cleanup();
   });
 
+  async function linkCoordinator(studyId: string, coordinatorId: string) {
+    const administrator = await createAccount('Administrador');
+    await request(api())
+      .put(`/studies/${studyId}/coordinators/${coordinatorId}`)
+      .set('Authorization', bearer(administrator.token))
+      .expect(200);
+  }
+
   it('RF21 agrega contagens sem duplicar participantes por visita', async () => {
     const study = await createStudy('RF21 indicadores');
     const participant = await createAccount('Participante');
     const outsider = await createAccount('Pesquisador');
     const coordinator = await createAccount('Coordenador');
-    const path = `/studies/${study.id}/indicators`;
+    const path = `/studies/${study.id}/dashboard`;
     const read = (token: string) =>
       request(api()).get(path).set('Authorization', bearer(token));
 
@@ -158,12 +166,13 @@ describe('Consultas autenticadas do participante (E2E)', () => {
     await read(outsider.token).expect(403);
     await read(coordinator.token).expect(403);
     await read(researcherToken).expect(200, {
-      candidates: 0,
-      included: 0,
+      studyId: study.id,
+      candidateCount: 0,
+      includedCount: 0,
       availableSlots: 30,
-      completedVisits: 0,
-      pendingVisits: 0,
-      withdrawalRate: 0,
+      completedVisitCount: 0,
+      pendingVisitCount: 0,
+      withdrawalRatePercent: null,
     });
     const planned = await createPlannedVisit(study.id, 1);
     const active = await createLinkedParticipation(
@@ -208,14 +217,35 @@ describe('Consultas autenticadas do participante (E2E)', () => {
       .set('Authorization', bearer(researcherToken))
       .send({ status: 'recrutamento' })
       .expect(200);
-    await read(coordinator.token).expect(200, {
-      candidates: 3,
-      included: 2,
+    await read(coordinator.token).expect(403);
+    await linkCoordinator(study.id, coordinator.user.id);
+    const dashboard = await read(coordinator.token).expect(200, {
+      studyId: study.id,
+      candidateCount: 3,
+      includedCount: 2,
       availableSlots: 28,
-      completedVisits: 1,
-      pendingVisits: 1,
-      withdrawalRate: 50,
+      completedVisitCount: 1,
+      pendingVisitCount: 1,
+      withdrawalRatePercent: 50,
     });
+    const report = await request(api())
+      .get(`/studies/${study.id}/report`)
+      .set('Authorization', bearer(coordinator.token))
+      .expect(200);
+    const { studyId: _, ...summary } = dashboard.body;
+    expect(report.body.summary).toEqual(summary);
+    expect(
+      report.body.recruitment.reduce(
+        (sum: number, item: { count: number }) => sum + item.count,
+        0,
+      ),
+    ).toBe(3);
+    expect(
+      report.body.visits.reduce(
+        (sum: number, item: { count: number }) => sum + item.count,
+        0,
+      ),
+    ).toBe(3);
   });
 
   it('RF20 mantém um pedido pendente até o processamento por RF16', async () => {
@@ -250,22 +280,34 @@ describe('Consultas autenticadas do participante (E2E)', () => {
       .send({ reason: 'Mudança de horário' })
       .expect(404);
     await own().send({ reason: '   ' }).expect(400);
-    const { body: pending } = await own()
-      .send({ reason: 'Mudança de horário' })
-      .expect(201);
-    const { body: retry } = await own()
-      .send({ reason: 'Mudança de horário' })
-      .expect(201);
+    const { body: pending } = await own().expect(201);
+    const { body: retry } = await own().expect(200);
     expect(retry).toEqual(pending);
-    expect(pending).toMatchObject({ participationId, status: 'Pendente' });
+    expect(pending).toMatchObject({
+      participationId,
+      requestStatus: 'Pendente',
+      reason: null,
+    });
     await own().send({ reason: 'Outro motivo' }).expect(409);
+    await list().expect(403);
+    await linkCoordinator(study.id, coordinator.user.id);
     await list().expect(200, [pending]);
 
+    const completion = `${queue}/${pending.requestId}/completion`;
     await request(api())
-      .post(`/studies/${study.id}/participants/${participationId}/withdrawal`)
-      .set('Authorization', bearer(coordinator.token))
-      .send({ withdrawalDate: '2020-01-02', reason: pending.reason })
-      .expect(201);
+      .put(completion)
+      .set('Authorization', bearer(researcherToken))
+      .expect(403);
+    const complete = () =>
+      request(api())
+        .put(completion)
+        .set('Authorization', bearer(coordinator.token));
+    const { body: done } = await complete().expect(200);
+    expect(done).toMatchObject({
+      requestStatus: 'Efetivada',
+      participationStatus: 'Retirado',
+    });
+    await complete().expect(200, done);
     await list().expect(200, []);
     const mobile = await request(api())
       .get('/me/studies')
@@ -286,6 +328,100 @@ describe('Consultas autenticadas do participante (E2E)', () => {
         [candidateId],
       );
     expect(rows).toEqual([{ status_recrutamento: 'Incluído' }]);
+  });
+
+  it('RF19 aplica a decisão do Coordenador vinculado e invalida só a confirmação antiga', async () => {
+    const study = await createStudy('RF19 contrato PO');
+    const participant = await createAccount('Participante');
+    const coordinator = await createAccount('Coordenador');
+    const { participationId } = await createLinkedParticipation(
+      study.id,
+      participant.user.id,
+      'Candidato RF19 PO',
+    );
+    const planned = await createPlannedVisit(study.id, 1);
+    const visit = await insertScheduledVisit(
+      participationId,
+      planned.id,
+      '2098-01-03T12:00:00Z',
+      'Agendada',
+    );
+    await request(api())
+      .patch(`/studies/${study.id}/status`)
+      .set('Authorization', bearer(researcherToken))
+      .send({ status: 'recrutamento' })
+      .expect(200);
+    const participantHeader = bearer(participant.token);
+    const coordinatorHeader = bearer(coordinator.token);
+    const current = `/me/visits/${visit.id}`;
+    const team = `/studies/${study.id}/reschedule-requests`;
+    const confirm = () =>
+      request(api())
+        .put(`${current}/confirmation`)
+        .set('Authorization', participantHeader);
+    const { body: confirmed } = await confirm().expect(200);
+    await confirm().expect(200, confirmed);
+
+    const ask = (suggestedDate: string) =>
+      request(api())
+        .post(`${current}/reschedule-requests`)
+        .set('Authorization', participantHeader)
+        .send({ reason: 'Conflito', suggestedDate });
+    await ask('2098-01-03').expect(400);
+    const { body: pending } = await ask('2098-01-04').expect(201);
+    await ask('2098-01-04').expect(200, pending);
+    await request(api())
+      .get(team)
+      .set('Authorization', coordinatorHeader)
+      .expect(403);
+    const protocol = `/studies/${study.id}/visits`;
+    await request(api())
+      .get(protocol)
+      .set('Authorization', coordinatorHeader)
+      .expect(403);
+    await linkCoordinator(study.id, coordinator.user.id);
+    await request(api())
+      .get(protocol)
+      .set('Authorization', coordinatorHeader)
+      .expect(200);
+    await request(api())
+      .get(`${team}?status=Pendente`)
+      .set('Authorization', coordinatorHeader)
+      .expect(200, [pending]);
+    const decide = (id: string, status: string) =>
+      request(api())
+        .patch(`${team}/${id}`)
+        .set('Authorization', coordinatorHeader)
+        .send({ status });
+    await decide(pending.requestId, 'Recusada').expect(200);
+    await confirm().expect(200, confirmed);
+    const { body: next } = await ask('2098-01-05').expect(201);
+    const { body: accepted } = await decide(next.requestId, 'Aceita').expect(
+      200,
+    );
+    expect(accepted.scheduledDate).toBe('2098-01-05');
+    await decide(next.requestId, 'Aceita').expect(200, accepted);
+    await decide(next.requestId, 'Recusada').expect(409);
+    const { body: visits } = await request(api())
+      .get('/me/visits?scope=upcoming')
+      .set('Authorization', participantHeader)
+      .expect(200);
+    expect(visits).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: visit.id,
+          scheduledDate: '2098-01-05',
+          attendanceConfirmed: false,
+          confirmedAt: null,
+          latestRescheduleRequest: expect.objectContaining({
+            requestStatus: 'Aceita',
+          }),
+        }),
+      ]),
+    );
+    const { body: renewed } = await confirm().expect(200);
+    expect(renewed.scheduledDate).toBe('2098-01-05');
+    expect(renewed.attendanceConfirmed).toBe(true);
   });
 
   it('RF19 confirma presença e persiste um único pedido pendente sem alterar a visita', async () => {

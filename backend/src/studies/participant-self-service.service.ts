@@ -24,6 +24,8 @@ interface ParticipantStudyRow extends QueryResultRow {
   participationStatus: ParticipationStatus;
   includedAt: string;
   withdrawnAt: string | null;
+  withdrawalReason: string | null;
+  withdrawalRequest: WithdrawalRequestResponseDto | null;
   studyId: string;
   studyCode: string;
   studyTitle: string;
@@ -44,6 +46,9 @@ interface ParticipantVisitRow extends QueryResultRow {
   scheduledAt: Date | string;
   status: ScheduledVisitStatus;
   realizedAt: Date | string | null;
+  scheduledDate: string;
+  confirmedAt: Date | null;
+  latestRescheduleRequest: ParticipantVisit['latestRescheduleRequest'];
 }
 
 interface VisitActionRow extends QueryResultRow {
@@ -93,8 +98,8 @@ export class ParticipantSelfService {
   async requestWithdrawal(
     participationId: string,
     userId: string,
-    reason: string,
-  ): Promise<WithdrawalRequestResponseDto> {
+    reason: string | null,
+  ) {
     return this.database.transaction(async (client) => {
       const {
         rows: [participation],
@@ -117,35 +122,37 @@ export class ParticipantSelfService {
           'Participação indisponível para retirada voluntária.',
         );
       }
-      const fields = `id_solicitacao AS id, id_participacao AS "participationId",
-        motivo AS reason, solicitada_em AS "requestedAt", 'Pendente' AS status`;
-      const {
-        rows: [existing],
-      } = await client.query<WithdrawalRequestResponseDto>(
-        `SELECT ${fields} FROM solicitacoes_retirada
-         WHERE id_participacao = $1 AND processada_em IS NULL`,
-        [participationId],
-      );
+      const find = async () => {
+        const {
+          rows: [entry],
+        } = await client.query<WithdrawalRequestResponseDto>(
+          'SELECT * FROM pedidos_retirada_api WHERE "participationId" = $1',
+          [participationId],
+        );
+        return entry;
+      };
+      const existing = await find();
       if (existing) {
         if (existing.reason !== reason)
           throw new ConflictException('Já existe um pedido pendente.');
-        return existing;
+        return { created: false, request: existing };
       }
-      const {
-        rows: [created],
-      } = await client.query<WithdrawalRequestResponseDto>(
-        `INSERT INTO solicitacoes_retirada (id_participacao, motivo)
-         VALUES ($1, $2) RETURNING ${fields}`,
+      await client.query(
+        'INSERT INTO solicitacoes_retirada (id_participacao, motivo) VALUES ($1, $2)',
         [participationId, reason],
       );
-      return created!;
+      return { created: true, request: (await find())! };
     });
   }
 
   async submitVisitRequest(
     visitId: string,
     userId: string,
-    reschedule?: { reason: string; suggestedAt: string },
+    reschedule?: {
+      reason: string;
+      suggestedAt?: string;
+      suggestedDate?: string;
+    },
   ) {
     return this.database.transaction(async (client) => {
       // A retirada e as alterações de situação bloqueiam a participação primeiro.
@@ -186,7 +193,30 @@ export class ParticipantSelfService {
         );
       }
 
-      const suggestedAt = reschedule ? new Date(reschedule.suggestedAt) : null;
+      const {
+        rows: [dates],
+      } = await client.query<{
+        scheduledDate: string;
+        suggestedAt: Date | null;
+      }>(
+        `SELECT ($1::timestamptz AT TIME ZONE 'America/Sao_Paulo')::date::text AS "scheduledDate",
+          CASE WHEN $2::date IS NOT NULL THEN
+            ($2::date + ($1::timestamptz AT TIME ZONE 'America/Sao_Paulo')::time)
+              AT TIME ZONE 'America/Sao_Paulo'
+          ELSE $3::timestamptz END AS "suggestedAt"`,
+        [
+          visit.scheduledAt,
+          reschedule?.suggestedDate ?? null,
+          reschedule?.suggestedAt ?? null,
+        ],
+      );
+      const { scheduledDate, suggestedAt } = dates!;
+      if (
+        reschedule?.suggestedDate === scheduledDate ||
+        suggestedAt?.getTime() === visit.scheduledAt.getTime()
+      ) {
+        throw new BadRequestException('Informe uma data diferente da vigente.');
+      }
       if (suggestedAt && !(suggestedAt > now)) {
         throw new BadRequestException('A data sugerida deve ser futura.');
       }
@@ -213,7 +243,12 @@ export class ParticipantSelfService {
             'Já existe um pedido de reagendamento pendente para esta visita.',
           );
         }
-        return existing;
+        return {
+          request: existing,
+          created: false,
+          scheduledDate,
+          visitStatus: visit.status,
+        };
       }
 
       const {
@@ -232,7 +267,12 @@ export class ParticipantSelfService {
           suggestedAt,
         ],
       );
-      return created!;
+      return {
+        request: created!,
+        created: true,
+        scheduledDate,
+        visitStatus: visit.status,
+      };
     });
   }
 
@@ -242,7 +282,9 @@ export class ParticipantSelfService {
          p.id_participacao::text AS "participationId",
          p.status AS "participationStatus",
          p.data_inclusao::text AS "includedAt",
-         p.data_retirada::text AS "withdrawnAt",
+         p.data_retirada::text AS "withdrawnAt", p.motivo_retirada AS "withdrawalReason",
+         (SELECT to_jsonb(w) FROM pedidos_retirada_api w
+          WHERE w."participationId" = p.id_participacao) AS "withdrawalRequest",
          e.id_estudo::text AS "studyId",
          e.codigo AS "studyCode",
          e.titulo AS "studyTitle",
@@ -265,6 +307,8 @@ export class ParticipantSelfService {
       participationStatus: row.participationStatus,
       includedAt: row.includedAt,
       withdrawnAt: row.withdrawnAt,
+      withdrawalReason: row.withdrawalReason,
+      withdrawalRequest: row.withdrawalRequest,
       study: {
         id: row.studyId,
         code: row.studyCode,
@@ -320,7 +364,16 @@ export class ParticipantSelfService {
          pv.ordem AS "plannedVisitOrder",
          v.data_agendada AS "scheduledAt",
          v.status,
-         v.data_realizacao AS "realizedAt"
+         v.data_realizacao AS "realizedAt",
+         (v.data_agendada AT TIME ZONE 'America/Sao_Paulo')::date::text AS "scheduledDate",
+         (SELECT min(r.solicitada_em) FROM solicitacoes_visita r
+          WHERE r.id_visita = v.id_visita AND r.id_usuario = $1
+            AND r.tipo = 'Confirmação' AND r.status = 'Aceita') AS "confirmedAt",
+         (SELECT jsonb_build_object('requestId', r.id_solicitacao, 'requestStatus', r.status,
+                  'suggestedDate', (r.data_sugerida AT TIME ZONE 'America/Sao_Paulo')::date)
+          FROM solicitacoes_visita r WHERE r.id_visita = v.id_visita AND r.id_usuario = $1
+            AND r.tipo = 'Reagendamento'
+          ORDER BY r.solicitada_em DESC, r.id_solicitacao DESC LIMIT 1) AS "latestRescheduleRequest"
        FROM visitas v
        JOIN participacoes_estudo p ON p.id_participacao = v.id_participacao
        JOIN candidatos c ON c.id_candidato = p.id_candidato
@@ -345,6 +398,10 @@ export class ParticipantSelfService {
       scheduledAt: toISOString(row.scheduledAt)!,
       status: row.status,
       realizedAt: toISOString(row.realizedAt),
+      scheduledDate: row.scheduledDate,
+      attendanceConfirmed: row.confirmedAt !== null,
+      confirmedAt: toISOString(row.confirmedAt),
+      latestRescheduleRequest: row.latestRescheduleRequest,
     }));
   }
 }

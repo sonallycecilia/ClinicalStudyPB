@@ -1,29 +1,42 @@
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { ValidateIf, IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class WithdrawalRequestDto {
-  @ApiProperty({ maxLength: 2000, example: 'Indisponibilidade para continuar' })
+  @ApiPropertyOptional({
+    maxLength: 2000,
+    example: 'Indisponibilidade para continuar',
+  })
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @ValidateIf((_object, value: unknown) => value !== undefined)
   @IsString()
   @IsNotEmpty()
   @MaxLength(2000)
-  reason!: string;
+  reason?: string;
 }
 
 export class WithdrawalRequestResponseDto {
   @ApiProperty({ format: 'uuid' })
-  id!: string;
+  requestId!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  studyId!: string;
 
   @ApiProperty({ format: 'uuid' })
   participationId!: string;
 
-  @ApiProperty({ enum: ['Pendente', 'Processada'] })
-  status!: 'Pendente' | 'Processada';
+  @ApiProperty({ enum: ['Pendente', 'Efetivada'] })
+  requestStatus!: 'Pendente' | 'Efetivada';
 
-  @ApiProperty()
-  reason!: string;
+  @ApiProperty({ enum: ['Ativo', 'Retirado', 'Concluído'] })
+  participationStatus!: string;
 
-  @ApiProperty({ format: 'date-time' })
-  requestedAt!: Date;
+  @ApiProperty({ type: String, nullable: true })
+  reason!: string | null;
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  requestedAt!: string;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  completedAt!: string | null;
 }

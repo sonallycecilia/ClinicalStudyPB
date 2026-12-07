@@ -13,12 +13,13 @@ describe('Sprint 4: retirada e indicadores', () => {
         participantsLinked: 0,
       }).then(({ status, body }) => {
         expect(status).to.equal(201);
-        const path = `/studies/${body.id}/indicators`;
+        const studyId = body.id;
+        const path = `/studies/${studyId}/dashboard`;
         api('GET', path, accessToken).then(({ status, body }) => {
           expect(status).to.equal(200);
           expect(body).to.deep.equal({
-            candidates: 0, included: 0, availableSlots: 5,
-            completedVisits: 0, pendingVisits: 0, withdrawalRate: 0,
+            studyId, candidateCount: 0, includedCount: 0, availableSlots: 5,
+            completedVisitCount: 0, pendingVisitCount: 0, withdrawalRatePercent: null,
           });
         });
         login('coordinator').then(({ accessToken: coordinator }) => {
