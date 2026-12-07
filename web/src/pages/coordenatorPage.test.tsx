@@ -127,11 +127,11 @@ describe('CoordinatorDashboardPage', () => {
       if (path === '/studies/study-2/participants?status=Ativo') return json(200, [activeParticipant('p3', 'study-2')]);
       if (path === '/studies/disponiveis-recrutamento') return json(200, dashboardStudies);
       if (path === '/studies/acompanhamento') return json(200, dashboardStudies.map((study) => ({ ...study, status: 'recrutamento' })));
-      const indicators = /^\/studies\/(study-\d)\/indicators$/.exec(path);
-      if (indicators) return json(200, indicators[1] === 'study-1'
-        ? { studyId: 'study-1', candidates: 5, included: 3, vacancies: 7, visitsRealized: 4, visitsPending: 2, dropoutRate: 12.5 }
-        : { studyId: 'study-2', candidates: 0, included: 0, vacancies: 10, visitsRealized: 0, visitsPending: 0, dropoutRate: 0 });
-      if (/^\/studies\/study-\d\/requests\?status=Pendente$/.test(path)) return json(200, []);
+      const dashboard = /^\/studies\/(study-\d)\/dashboard$/.exec(path);
+      if (dashboard) return json(200, dashboard[1] === 'study-1'
+        ? { studyId: 'study-1', candidateCount: 5, includedCount: 3, availableSlots: 7, completedVisitCount: 4, pendingVisitCount: 2, withdrawalRatePercent: 12.5 }
+        : { studyId: 'study-2', candidateCount: 0, includedCount: 0, availableSlots: 10, completedVisitCount: 0, pendingVisitCount: 0, withdrawalRatePercent: null });
+      if (/^\/studies\/study-\d\/(reschedule|withdrawal)-requests\?status=Pendente$/.test(path)) return json(200, []);
       throw new Error(`Requisição inesperada: ${path}`);
     });
   }
@@ -166,26 +166,27 @@ describe('CoordinatorDashboardPage', () => {
     renderCoordinator(<CoordinatorDashboardPage />);
     await screen.findByText('Lucas Martins');
     const monitoring = screen.getByRole('region', { name: 'Acompanhamento do estudo' });
-    await within(monitoring).findByText('Taxa de desistência');
+    await within(monitoring).findByText('Taxa de retirada');
     expect(within(monitoring).getAllByRole('article')).toHaveLength(6);
-    expect(indicator('Candidatos')).toBe('05');
-    expect(indicator('Taxa de desistência')).toBe('12,5%');
+    expect(indicator('Candidatos cadastrados')).toBe('05');
+    expect(indicator('Taxa de retirada')).toBe('12,5%');
     fireEvent.change(within(monitoring).getByLabelText('Estudo'), { target: { value: 'study-2' } });
     expect(await within(monitoring).findByText('Este estudo ainda não possui registros de candidatos, inclusões ou visitas.')).toBeTruthy();
     expect(indicator('Vagas disponíveis')).toBe('10');
-    expect(mockRequest).toHaveBeenCalledWith('/studies/study-2/indicators', { signal: expect.any(AbortSignal) });
+    expect(indicator('Taxa de retirada')).toBe('Sem participantes incluídos');
+    expect(mockRequest).toHaveBeenCalledWith('/studies/study-2/dashboard', { signal: expect.any(AbortSignal) });
   });
 
   it('mostra erro recuperável dos indicadores sem inventar números', async () => {
     let failing = true;
-    mockDashboardApi((path) => path === '/studies/study-1/indicators' && failing ? json(500, null) : undefined);
+    mockDashboardApi((path) => path === '/studies/study-1/dashboard' && failing ? json(500, null) : undefined);
     renderCoordinator(<CoordinatorDashboardPage />);
     const monitoring = screen.getByRole('region', { name: 'Acompanhamento do estudo' });
     expect((await within(monitoring).findByRole('alert')).textContent).toContain('Não foi possível carregar os indicadores.');
     expect(within(monitoring).queryAllByRole('article')).toHaveLength(0);
     failing = false;
     fireEvent.click(within(monitoring).getByRole('button', { name: 'Tentar novamente' }));
-    expect(await within(monitoring).findByText('Candidatos')).toBeTruthy();
+    expect(await within(monitoring).findByText('Candidatos cadastrados')).toBeTruthy();
   });
 
   it('atualiza a situação pela API a partir do painel e consulta as próximas visitas de novo', async () => {
@@ -1015,12 +1016,13 @@ describe('CoordinatorVisitsPage', () => {
 });
 
 describe('CoordinatorReschedulesPage', () => {
-  function mockRequests(onDecision: () => Response = () => json(201, { id: 'r1', status: 'Aprovada', decidedAt: '2026-12-05T12:00:00.000Z' })) {
+  function mockRequests(onDecision: () => Response = () => json(200, { requestId: 81, scheduledVisitId: 42, requestStatus: 'Aceita', scheduledDate: '2026-12-07' })) {
     mockRequest.mockImplementation(async (path: string, init?: RequestInit) => {
       if (path === '/studies/acompanhamento') return json(200, [{ id: 'study-1', title: 'Sono', status: 'execução' }]);
       if (path === '/studies/study-1/participants') return json(200, []);
-      if (path === '/studies/study-1/requests?status=Pendente') return json(200, [{ id: 'r1', studyId: 'study-1', participationId: 'p1', participantName: 'Bianca Oliveira', type: 'Reagendamento', visitName: '3. Retorno', requestedDate: '2026-12-10T12:30:00.000Z', reason: 'Conflito de horário', createdAt: '2026-12-02T14:00:00.000Z' }]);
-      if (path === '/studies/study-1/requests/r1/decision' && init?.method === 'POST') return onDecision();
+      if (path === '/studies/study-1/reschedule-requests?status=Pendente') return json(200, [{ requestId: 81, scheduledVisitId: 42, requestStatus: 'Pendente', scheduledDate: '2026-12-04', suggestedDate: '2026-12-07', reason: 'Conflito de horário', participantName: 'Bianca Oliveira', visitName: '3. Retorno' }]);
+      if (path === '/studies/study-1/withdrawal-requests?status=Pendente') return json(200, []);
+      if (path === '/studies/study-1/reschedule-requests/81' && init?.method === 'PATCH') return onDecision();
       throw new Error(`Requisição inesperada: ${path}`);
     });
   }
@@ -1031,21 +1033,22 @@ describe('CoordinatorReschedulesPage', () => {
     expect(screen.getByRole('heading', { name: 'Reagendamentos' })).toBeTruthy();
     const table = await screen.findByRole('table', { name: 'Pedidos pendentes do estudo' });
     expect(within(table).getByText('Bianca Oliveira')).toBeTruthy();
+    expect(within(table).getByText('07/12/2026')).toBeTruthy();
     expect(screen.queryByText('João Pedro')).toBeNull();
   });
 
   it('envia a decisão ao servidor e mostra o resultado', async () => {
     mockRequests();
     renderCoordinator(<CoordinatorReschedulesPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Aprovar pedido de Bianca Oliveira' }));
-    expect(await screen.findByText('Pedido de reagendamento de Bianca Oliveira aprovado.')).toBeTruthy();
-    expect(mockRequest).toHaveBeenCalledWith('/studies/study-1/requests/r1/decision', expect.objectContaining({ method: 'POST', body: JSON.stringify({ decision: 'Aprovada' }) }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Aceitar reagendamento de Bianca Oliveira' }));
+    expect(await screen.findByText('Reagendamento de Bianca Oliveira aceito.')).toBeTruthy();
+    expect(mockRequest).toHaveBeenCalledWith('/studies/study-1/reschedule-requests/81', expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ status: 'Aceita' }) }));
   });
 
   it('mostra o erro de permissão devolvido ao decidir', async () => {
     mockRequests(() => json(403, { message: 'sem acesso' }));
     renderCoordinator(<CoordinatorReschedulesPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Recusar pedido de Bianca Oliveira' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Recusar reagendamento de Bianca Oliveira' }));
     expect((await screen.findByRole('alert')).textContent).toBe('Você não tem permissão para acessar este estudo.');
   });
 });
@@ -1055,16 +1058,16 @@ describe('CoordinatorReportsPage', () => {
     mockRequest.mockImplementation(async (path: string) => {
       if (path === '/studies/acompanhamento') return json(200, [{ id: 'study-1', title: 'Sono', status: 'execução' }]);
       if (path === '/studies/study-1/report') return json(200, {
-        studyId: 'study-1', studyTitle: 'Sono', status: 'execução', generatedAt: '2026-12-05T11:00:00.000Z',
-        summary: { candidates: 3, included: 1, vacancies: 4, withdrawn: 0, dropoutRate: 0, visitsScheduled: 1, visitsRealized: 1, visitsPending: 0, visitsAbsent: 0 },
-        participants: [{ participationId: 'p1', name: 'Bianca Oliveira', status: 'Ativo', includedAt: '2026-11-03', visitsRealized: 1, visitsPending: 0 }],
+        study: { id: 'study-1', title: 'Sono' }, generatedAt: '2026-12-05T11:00:00.000Z',
+        summary: { candidateCount: 3, includedCount: 1, availableSlots: 4, completedVisitCount: 1, pendingVisitCount: 0, withdrawalRatePercent: 0 },
+        recruitment: [{ status: 'Incluído', count: 1 }, { status: 'Novo', count: 2 }], visits: [{ status: 'Realizada', count: 1 }],
       });
       throw new Error(`Requisição inesperada: ${path}`);
     });
     renderCoordinator(<CoordinatorReportsPage />);
     expect(screen.getByRole('heading', { name: 'Relatórios' })).toBeTruthy();
     expect(await screen.findByRole('heading', { name: 'Relatório do estudo — Sono' })).toBeTruthy();
-    expect(within(screen.getByRole('table', { name: 'Detalhe dos participantes' })).getByText('Bianca Oliveira')).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'Imprimir relatório' }) as HTMLButtonElement).disabled).toBe(false);
+    expect(within(screen.getByRole('table', { name: 'Recrutamento por situação' })).getByText('Novo')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Imprimir / salvar como PDF' }) as HTMLButtonElement).disabled).toBe(false);
   });
 });
