@@ -29,7 +29,7 @@ function server(lists: { reschedules: unknown[]; withdrawals: unknown[] }, decid
     throw new Error(`Requisição inesperada: ${String(path)}`);
   });
 }
-beforeEach(() => request.mockReset());
+beforeEach(() => { request.mockReset(); });
 afterEach(cleanup);
 
 describe('RequestsPanel — pedidos pendentes (S4-W2-03)', () => {

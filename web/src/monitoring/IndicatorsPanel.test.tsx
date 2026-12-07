@@ -7,7 +7,7 @@ const { request } = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ request, user: { role: 'Coordenador' } }) }));
 
 const card = (title: string) => (screen.getByText(title).closest('article') as HTMLElement).querySelector('strong')!.textContent;
-beforeEach(() => request.mockReset());
+beforeEach(() => { request.mockReset(); });
 afterEach(cleanup);
 
 describe('IndicatorsPanel — seis indicadores (S4-W2-01)', () => {
