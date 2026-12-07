@@ -8,6 +8,7 @@ import { CandidateInclusionForm } from '../candidates/CandidateInclusionForm';
 import { useCandidateConsent } from '../candidates/useCandidateConsent';
 import { useCandidateEligibilityCriteria } from '../candidates/useCandidateEligibilityCriteria';
 import { useRecruitmentStudies } from '../candidates/useRecruitmentStudies';
+import { useCandidateAccounts } from '../candidates/useCandidateAccounts';
 import { candidatesApi, CANDIDATE_STATUSES, type Candidate, type CandidateConsent, type CandidateEligibilityAssessment, type CandidateInclusion, type CandidateStatus } from '../candidates/candidatesApi';
 import { useAuth } from '../auth/AuthContext';
 import { ParticipantFlowSelector, useParticipantFlow } from '../participants/ParticipantFlowSelector';
@@ -50,7 +51,7 @@ interface RequestRow {
 /** Linhas demonstrativas do relatório de visitas (tela de Relatórios, fora do escopo de RF12–RF16). */
 const reportVisitRows: string[][] = [
   ['Bianca Oliveira', 'Qualidade do sono', '24/10/2026 · 09:00', 'Confirmada'],
-  ['Rafael Lima', 'Pressão arterial', '24/10/2026 · 10:30', 'Aguardando'],
+  ['Lucas Martins', 'Pressão arterial', '24/10/2026 · 10:30', 'Aguardando'],
   ['Ana Maria', 'Atividade física', '25/10/2026 · 14:00', 'Confirmada'],
   ['Bianca Oliveira', 'Qualidade do sono', '26/10/2026 · 08:30', 'Reagendamento'],
 ];
@@ -172,12 +173,13 @@ function initialsFormName(value: string) {
 
 function CandidateRegistrationModal({ onClose, onCreated }: { onClose: () => void; onCreated: (studyId: string) => void }) {
   const studies = useRecruitmentStudies();
+  const accounts = useCandidateAccounts();
   const { request } = useAuth();
   const submitting = useRef(false);
   const close = () => { if (!submitting.current) onClose(); };
 
   return <Modal title="Cadastrar candidato" description="Informe os dados do candidato e selecione o estudo de interesse." onClose={close}>
-    <CandidateForm studies={studies} onCancel={close} onSubmit={async (input) => {
+    <CandidateForm studies={studies} accounts={accounts} onCancel={close} onSubmit={async (input) => {
       // Impede fechar e reabrir outro formulário enquanto o cadastro está em andamento.
       submitting.current = true;
       try {

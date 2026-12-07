@@ -1,11 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
-import { INVALID_HISTORY_MESSAGE, INVALID_PARTICIPANTS_MESSAGE, isParticipant, participantsApi, ParticipantsApiError } from './participantsApi';
+import { INVALID_HISTORY_MESSAGE, INVALID_PARTICIPANTS_MESSAGE, isParticipant, MOCK_PARTICIPANTS, participantsApi, ParticipantsApiError } from './participantsApi';
 
 const raw = { participationId: 'p1', candidateId: 'c1', studyId: 's1', name: 'Ana Silva', participationStatus: 'Ativo', includedAt: '2026-11-08', withdrawnAt: null, withdrawalReason: null };
 const model = { participationId: 'p1', candidateId: 'c1', studyId: 's1', name: 'Ana Silva', status: 'Ativo', includedAt: '2026-11-08', withdrawnAt: null, withdrawalReason: null };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 describe('participantsApi.listByStudy — contrato do backend', () => {
+  it('mantém o coordenador fora dos nomes fictícios de participantes do mock', () => {
+    const names = MOCK_PARTICIPANTS.map(({ name }) => name);
+    expect(names).toContain('Lucas Martins');
+    expect(names).not.toContain('Rafael Lima');
+  });
+
   it('consulta o estudo codificado na rota e adapta participationStatus para status', async () => {
     // O id do estudo da resposta precisa ser o mesmo consultado; aqui contém "/" para provar a codificação da rota.
     const request = vi.fn().mockResolvedValue(json([{ ...raw, studyId: 'a/b', email: 'ana@x.test' }]));

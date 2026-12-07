@@ -3,7 +3,7 @@ import { candidatesApi, CANDIDATE_STATUSES, ConsentApiError, EligibilityApiError
 import { toCandidateInput, CandidateSubmissionError } from './candidateValidation';
 
 const candidate = { id: 'candidate-1', studyId: 'study/1', name: 'Ana Silva', email: null, status: 'Novo', registeredAt: '2026-11-07 14:03:00.123+00' };
-const candidateInput = toCandidateInput({ name: '  Ana Silva  ', email: '', studyId: 'study/1', userId: '' });
+const candidateInput = toCandidateInput({ name: '  Ana Silva  ', email: '', studyId: 'study/1', userId: 'user-1' });
 
 describe('RF08 — comunicação de candidatos', () => {
   it.each(['', ' ana@example.com '])('adapta cadastro ao contrato HTTP com e-mail opcional %j', async (email) => {
@@ -12,7 +12,7 @@ describe('RF08 — comunicação de candidatos', () => {
     expect(request).toHaveBeenCalledOnce();
     expect(request).toHaveBeenCalledWith('/studies/study%2F1/candidates', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: 'Ana Silva', ...(email ? { email: 'ana@example.com' } : {}) }),
+      body: JSON.stringify({ id_usuario: 'user-1', name: 'Ana Silva', ...(email ? { email: 'ana@example.com' } : {}) }),
     });
   });
 
@@ -47,7 +47,7 @@ describe('RF08 — comunicação de candidatos', () => {
   ])('trata HTTP %s no GET e no POST', async (status, message) => {
     const request = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ message: 'O estudo está encerrado.' }), { status: Number(status) }));
     await expect(candidatesApi.listByStudy(request, 'study/1')).rejects.toMatchObject({ status, message });
-    await expect(candidatesApi.create(request, candidateInput)).rejects.toThrow(message as string);
+    await expect(candidatesApi.create(request, candidateInput)).rejects.toThrow(Number(status) === 409 ? 'O estudo está encerrado.' : message as string);
   });
 
   it('apresenta validação NestJS e traduz erro de cadastro para o formulário', async () => {
@@ -55,6 +55,20 @@ describe('RF08 — comunicação de candidatos', () => {
     await expect(candidatesApi.create(request, candidateInput)).rejects.toBeInstanceOf(CandidateSubmissionError);
     request.mockResolvedValue(new Response(JSON.stringify({ message: ['Confira o nome.', 'Confira o e-mail.'] }), { status: 400 }));
     await expect(candidatesApi.create(request, candidateInput)).rejects.toThrow('Confira o nome. Confira o e-mail.');
+  });
+
+  it('mostra erro de conflito do vínculo e associa recusa da conta ao campo correto', async () => {
+    const request = vi.fn().mockResolvedValue(new Response(JSON.stringify({ message: 'Esta conta já está vinculada a um candidato neste estudo.' }), { status: 409 }));
+    await expect(candidatesApi.create(request, candidateInput)).rejects.toMatchObject({
+      message: 'Esta conta já está vinculada a um candidato neste estudo.',
+    });
+    request.mockResolvedValue(new Response(JSON.stringify({
+      codigo: 'CONTA_PARTICIPANTE_INVALIDA', mensagem: 'Selecione uma conta de participante ativa.', campo: 'id_usuario',
+    }), { status: 422 }));
+    await expect(candidatesApi.create(request, candidateInput)).rejects.toMatchObject({
+      message: 'Selecione uma conta de participante ativa.',
+      fieldErrors: { userId: 'Selecione uma conta de participante ativa.' },
+    });
   });
 
   it('trata falha de rede nas duas operações', async () => {

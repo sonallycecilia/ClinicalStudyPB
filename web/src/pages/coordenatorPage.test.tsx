@@ -16,9 +16,13 @@ const { mockRequest } = vi.hoisted(() => ({ mockRequest: vi.fn() }));
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ request: mockRequest }) }));
 
 const studyOptions = [{ id: 'study-1', title: 'Estudo em recrutamento' }];
+const participantAccounts = [{ id: 'participant-1', name: 'Participante de teste', email: 'participante@example.test' }];
+const json = (status: number, body: unknown) => ({ ok: status < 300, status, json: async () => body } as Response);
 beforeEach(() => {
   vi.restoreAllMocks();
-  mockRequest.mockReset().mockResolvedValue({ ok: true, status: 200, json: async () => studyOptions } as Response);
+  mockRequest.mockReset().mockImplementation(async (path: string) => path === '/users/eligible-participants'
+    ? json(200, participantAccounts)
+    : json(200, studyOptions));
 });
 
 const candidateRows: Candidate[] = [
@@ -59,7 +63,6 @@ function renderCoordinator(element: ReactNode) {
 
 afterEach(() => cleanup());
 
-const json = (status: number, body: unknown) => ({ ok: status < 300, status, json: async () => body } as Response);
 const scheduledResponse = {
   id: 'scheduled-1', studyId: 'study-1', participationId: 'participation-1', participantName: 'Bianca Oliveira',
   plannedVisitId: 'planned-1', plannedVisitName: 'Consulta inicial', plannedVisitOrder: 1,
@@ -440,8 +443,14 @@ describe('CoordinatorCandidatesPage', () => {
     fireEvent.change(study, { target: { value: 'study-1' } });
     expect(study.value).toBe('study-1');
     expect(study.required).toBe(true);
-    expect((within(dialog).getByRole('button', { name: 'Cadastrar candidato' }) as HTMLButtonElement).disabled).toBe(false);
-    expect(mockRequest).toHaveBeenCalledTimes(2);
+    const account = within(dialog).getByLabelText(/Conta participante/) as HTMLSelectElement;
+    await within(dialog).findByRole('option', { name: /Participante de teste/ });
+    const submit = within(dialog).getByRole('button', { name: 'Cadastrar candidato' }) as HTMLButtonElement;
+    expect(account.required).toBe(true);
+    fireEvent.change(account, { target: { value: 'participant-1' } });
+    expect(submit.disabled).toBe(false);
+    expect(mockRequest.mock.calls.filter(([path]) => path === '/studies/disponiveis-recrutamento')).toHaveLength(2);
+    expect(mockRequest).toHaveBeenCalledWith('/users/eligible-participants', { signal: expect.any(AbortSignal) });
     expect(mockRequest).toHaveBeenCalledWith('/studies/disponiveis-recrutamento', { signal: expect.any(AbortSignal) });
   });
 
@@ -498,10 +507,13 @@ describe('CoordinatorCandidatesPage', () => {
     expect((screen.getByRole('combobox', { name: 'Filtrar por status' }) as HTMLSelectElement).value).toBe('Elegível');
     expect(screen.getByText('Lucas Martins')).toBeTruthy();
     expect(document.activeElement).toBe(trigger);
-    expect((mockRequest.mock.calls[1][1] as RequestInit).signal?.aborted).toBe(true);
+    const eligibleAccountsCall = mockRequest.mock.calls.find(([path]) => path === '/users/eligible-participants');
+    expect((eligibleAccountsCall?.[1] as RequestInit).signal?.aborted).toBe(true);
     fireEvent.click(trigger);
     expect((screen.getByLabelText(/Nome completo/) as HTMLInputElement).value).toBe('');
-    expect(mockRequest).toHaveBeenCalledTimes(3);
+    await within(screen.getByRole('dialog')).findByRole('option', { name: /Participante de teste/ });
+    expect(mockRequest.mock.calls.filter(([path]) => path === '/studies/disponiveis-recrutamento')).toHaveLength(3);
+    expect(mockRequest.mock.calls.filter(([path]) => path === '/users/eligible-participants')).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
   });
 
@@ -511,9 +523,12 @@ describe('CoordinatorCandidatesPage', () => {
     const trigger = screen.getByRole('button', { name: 'Novo candidato' });
     trigger.focus();
     fireEvent.click(trigger);
-    const close = screen.getByRole('button', { name: 'Fechar' });
-    await within(screen.getByRole('dialog')).findByRole('option', { name: 'Estudo em recrutamento' });
-    const submit = screen.getByRole('button', { name: 'Cadastrar candidato' });
+    const dialog = screen.getByRole('dialog', { name: 'Cadastrar candidato' });
+    const close = within(dialog).getByRole('button', { name: 'Fechar' });
+    await within(dialog).findByRole('option', { name: 'Estudo em recrutamento' });
+    await within(dialog).findByRole('option', { name: /Participante de teste/ });
+    fireEvent.change(within(dialog).getByLabelText(/Conta participante/), { target: { value: 'participant-1' } });
+    const submit = within(dialog).getByRole('button', { name: 'Cadastrar candidato' });
     act(() => submit.focus());
     fireEvent.keyDown(submit, { key: 'Tab' });
     expect(document.activeElement).toBe(close);

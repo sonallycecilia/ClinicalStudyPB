@@ -14,10 +14,10 @@ export interface CandidateLink {
   id_usuario: string | null;
 }
 
-/** Só fornecer quando a consulta de pessoas e vínculos estiver autorizada. */
+/** Contas elegíveis para seleção; os vínculos são opcionais quando já consultados. */
 export interface CandidateAccountSelection {
   people: readonly CandidatePersonOption[];
-  links: readonly CandidateLink[];
+  links?: readonly CandidateLink[];
 }
 
 export interface CandidateFormValues {
@@ -30,7 +30,7 @@ export interface CandidateFormValues {
 /** Dados da migração 008; não representa inclusão nem avaliação de elegibilidade. */
 export interface CandidateInput {
   id_estudo: string;
-  id_usuario: string | null;
+  id_usuario: string;
   nome: string;
   email: string | null;
   status_recrutamento: 'Novo';
@@ -54,12 +54,12 @@ export function validateCandidate(
   if (email && ([...email].length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
     errors.email = 'Informe um e-mail válido com até 254 caracteres.';
   }
-  if (values.userId) {
-    if (!accounts?.people.some((person) => person.id === values.userId)) {
-      errors.userId = 'Selecione uma pessoa autorizada.';
-    } else if (accounts.links.some((link) => link.id_usuario === values.userId && link.id_estudo === values.studyId)) {
-      errors.userId = 'Esta pessoa já está vinculada como candidata a este estudo.';
-    }
+  if (!values.userId) {
+    errors.userId = 'Selecione uma conta participante.';
+  } else if (!accounts?.people.some((person) => person.id === values.userId)) {
+    errors.userId = 'Selecione uma conta de participante ativa.';
+  } else if (accounts?.links?.some((link) => link.id_usuario === values.userId && link.id_estudo === values.studyId)) {
+    errors.userId = 'Esta pessoa já está vinculada como candidata a este estudo.';
   }
   return errors;
 }
@@ -67,7 +67,7 @@ export function validateCandidate(
 export function toCandidateInput(values: CandidateFormValues): CandidateInput {
   return {
     id_estudo: values.studyId,
-    id_usuario: values.userId || null,
+    id_usuario: values.userId,
     nome: values.name.trim(),
     email: values.email.trim() || null,
     status_recrutamento: 'Novo',

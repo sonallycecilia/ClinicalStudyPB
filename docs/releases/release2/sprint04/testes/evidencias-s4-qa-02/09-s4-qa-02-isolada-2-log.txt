@@ -1,0 +1,63 @@
+
+> clinicalstudypb-web@0.1.0 cypress:run
+> cypress run --browser electron --config baseUrl=http://localhost:5174 --expose apiUrl=http://localhost:3100 --spec cypress/e2e/s4-qa-02-fluxo-completo.cy.ts
+
+
+
+====================================================================================================
+
+  (Run Starting)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Cypress:        16.2.0                                                                         │
+  │ Browser:        Electron 146 (headless) (deprecated)                                           │
+  │ Node Version:   v24.13.1 (C:\Program Files\nodejs\node.exe)                                    │
+  │ Specs:          1 found (s4-qa-02-fluxo-completo.cy.ts)                                        │
+  │ Searched:       C:\dev\ClinicalStudyPB\web\cypress\e2e\s4-qa-02-fluxo-completo.cy.ts           │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+Warning: The Electron browser is deprecated as a test browser and will be removed in a future version of Cypress.
+
+Switch to Chrome or another installed browser to avoid a breaking change when you upgrade.
+
+Read more about supported browsers: https://on.cypress.io/launching-browsers
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  s4-qa-02-fluxo-completo.cy.ts                                                   (1 of 1)
+
+
+  S4-QA-02 — fluxo E2E completo da conta à visita Realizada (Web + API + PostgreSQL)
+    √ cria conta, estudo, critérios, visita prevista e candidato, avalia, consente, inclui, agenda, registra Realizada e confirma a persistência (145176ms)
+
+
+  1 passing (2m)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        1                                                                                │
+  │ Passing:      1                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     2 minutes, 25 seconds                                                            │
+  │ Spec Ran:     s4-qa-02-fluxo-completo.cy.ts                                                    │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+====================================================================================================
+
+  (Run Finished)
+
+
+       Spec                                              Tests  Passing  Failing  Pending  Skipped  
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ ✔  s4-qa-02-fluxo-completo.cy.ts            02:25        1        1        -        -        - │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+    ✔  All specs passed!                        02:25        1        1        -        -        -  
+

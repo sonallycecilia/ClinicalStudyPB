@@ -1,0 +1,5 @@
+
+> clinicalstudypb-api@0.0.1 db:seed:demo
+> node scripts/seed-demo.mjs
+
+Contas e estudos fictícios disponíveis; registros existentes preservados.

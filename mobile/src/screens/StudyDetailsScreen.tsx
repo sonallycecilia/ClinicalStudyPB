@@ -1,20 +1,41 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useAuth } from '../auth/AuthContext';
 import { DashboardScaffold } from '../components/DashboardScaffold';
 import { Icon } from '../components/Icon';
-import { StudyBadge, StudyDates, StudyWithdrawalPreview } from '../components/StudyCard';
+import { StudyBadge, StudyDates } from '../components/StudyCard';
+import { StudyConsentTerm } from '../components/StudyConsentTerm';
 import { StudyStates } from '../components/StudyStates';
+import { useParticipantStudyConsent } from '../consent/useParticipantStudyConsent';
 import { useParticipantStudies } from '../studies/useParticipantStudies';
 import { colors, shadows, useTypography } from '../ui/theme';
+import { useState } from 'react';
+import { useParticipantWithdrawal, type ParticipantWithdrawalState } from '../withdrawal/useParticipantWithdrawal';
+import type { ParticipantStudy } from '../studies/participantStudiesApi';
 
 export default function StudyDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { client } = useAuth();
   const { state, retry } = useParticipantStudies();
+  const [openedAfterAcceptance, setOpenedAfterAcceptance] = useState(false);
   const type = useTypography();
   // Resolve only from E09, never from the administrative study endpoint or route data.
   const participation = state.kind === 'success' ? state.studies.find(item => item.study.id === id) : undefined;
+  const consentFlow = useParticipantStudyConsent(client, participation?.study.id);
+  const canShowDetails = Boolean(participation && (consentFlow.state.kind === 'accepted'
+    || (consentFlow.state.kind === 'confirmed' && openedAfterAcceptance)));
+  const withdrawal = useParticipantWithdrawal(client, canShowDetails ? participation : undefined);
+  const backToStudies = () => router.replace('/');
+
+  if (participation && (consentFlow.state.kind !== 'accepted'
+    && !(consentFlow.state.kind === 'confirmed' && openedAfterAcceptance))) {
+    return <StudyConsentTerm study={participation.study} state={consentFlow.state}
+      onBack={backToStudies} onAccept={() => void consentFlow.accept()} onRetry={consentFlow.retry}
+      onContinue={() => setOpenedAfterAcceptance(true)} />;
+  }
+
   return <DashboardScaffold activeTab="studies">
-    <Pressable accessibilityRole="button" onPress={() => router.canGoBack() ? router.back() : router.replace('/')}
+    <Pressable accessibilityRole="button" onPress={backToStudies}
       style={styles.back}><Icon name="arrowLeft" size={16} color={colors.brand} />
       <Text style={[styles.backText, type.extraBold]}>Voltar aos meus estudos</Text></Pressable>
     {!participation ? <StudyStates state={state} onRetry={retry} missing /> : <View style={styles.card}>
@@ -28,12 +49,65 @@ export default function StudyDetailsScreen() {
           <View style={styles.info}><Text style={[styles.label, type.bold]}>PESQUISADOR RESPONSÁVEL</Text><Text style={[styles.value, type.extraBold]}>{participation.study.researcher}</Text></View>
         </View>
         <View style={styles.period}><StudyDates study={participation.study} /></View>
-        <Text style={[styles.description, type.regular]}>Participação: {participation.participationStatus}</Text>
-        {participation.participationStatus === 'Ativo' && <StudyWithdrawalPreview />}
+        <Text style={[styles.description, type.regular]}>
+          Participação: {withdrawalRequest(withdrawal.state)?.participationStatus ?? participation.participationStatus}
+        </Text>
+        <StudyWithdrawalSummary participation={participation} state={withdrawal.state} onRetry={() => void withdrawal.refresh()}
+          onOpen={() => router.push(`/estudos/${encodeURIComponent(participation.study.id)}/retirada` as Href)} />
       </View>
     </View>}
   </DashboardScaffold>;
 }
+
+function withdrawalRequest(state: ParticipantWithdrawalState) {
+  return state.kind === 'success' ? state.request
+    : state.kind === 'error' ? state.previous : null;
+}
+
+function StudyWithdrawalSummary({ participation, state, onRetry, onOpen }: {
+  participation: ParticipantStudy;
+  state: ParticipantWithdrawalState;
+  onRetry: () => void;
+  onOpen: () => void;
+}) {
+  const type = useTypography();
+  const request = withdrawalRequest(state);
+  if (request) return <View style={styles.withdrawalCard}>
+    <Text style={[styles.withdrawalTitle, type.extraBold]}>
+      Solicitação de retirada: {request.requestStatus}
+    </Text>
+    <Text style={[styles.withdrawalText, type.medium]}>
+      Participação: {request.participationStatus}
+    </Text>
+    <Pressable accessibilityRole="button" onPress={onOpen} style={styles.withdrawalButton}>
+      <Text style={[styles.withdrawalButtonText, type.extraBold]}>
+        {request.requestStatus === 'Efetivada' ? 'Ver decisão da retirada' : 'Acompanhar solicitação'}
+      </Text>
+    </Pressable>
+  </View>;
+  if (participation.participationStatus !== 'Ativo') return null;
+  if (state.kind === 'loading') return <View accessibilityLabel="Consultando solicitação de retirada" style={styles.withdrawalLoading}>
+    <ActivityIndicator size="small" color={colors.brand} />
+    <Text style={[styles.withdrawalText, type.medium]}>Consultando solicitação de retirada…</Text>
+  </View>;
+  if (state.kind === 'error') return <View style={styles.withdrawalCard}>
+    <Text accessibilityRole="alert" style={[styles.withdrawalError, type.medium]}>{state.message}</Text>
+    <Pressable accessibilityRole="button" onPress={onRetry} style={styles.withdrawalButton}>
+      <Text style={[styles.withdrawalButtonText, type.extraBold]}>Tentar novamente</Text>
+    </Pressable>
+  </View>;
+
+  return <View style={styles.withdrawalCard}>
+    {state.kind === 'disabled' && <Text style={[styles.withdrawalText, type.medium]}>
+      Envio real indisponível nesta versão. A integração está prevista para S4-MOB-05.
+    </Text>}
+    <Pressable accessibilityRole="button" accessibilityLabel="Solicitar retirada voluntária" onPress={onOpen}
+      style={styles.withdrawalButton}>
+      <Text style={[styles.withdrawalButtonText, type.extraBold]}>Solicitar retirada voluntária</Text>
+    </Pressable>
+  </View>;
+}
+
 const styles = StyleSheet.create({
   back: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, borderRadius: 12, paddingHorizontal: 16, marginBottom: 24 },
   backText: { color: colors.brand, fontSize: 14 }, card: { borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, overflow: 'hidden', boxShadow: shadows.card },
@@ -44,4 +118,11 @@ const styles = StyleSheet.create({
   info: { flexGrow: 1, flexBasis: '45%', minWidth: 120, borderRadius: 16, backgroundColor: colors.surface, padding: 16 },
   label: { fontSize: 10, color: colors.placeholder }, value: { fontSize: 12, lineHeight: 20, color: colors.ink, marginTop: 8 },
   period: { borderRadius: 16, borderWidth: 1, borderColor: colors.line, padding: 16, marginTop: 24 },
+  withdrawalCard: { borderRadius: 16, borderWidth: 1, borderColor: colors.alertLine, backgroundColor: colors.alertPale, padding: 16, marginTop: 20, gap: 8 },
+  withdrawalTitle: { color: colors.ink, fontSize: 14 },
+  withdrawalText: { color: colors.muted, fontSize: 13, lineHeight: 20 },
+  withdrawalButton: { minHeight: 44, borderRadius: 12, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, borderWidth: 1, borderColor: colors.alertLine },
+  withdrawalButtonText: { color: colors.alertDark, fontSize: 13, textAlign: 'center' },
+  withdrawalLoading: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 16 },
+  withdrawalError: { color: colors.alert, fontSize: 13, lineHeight: 20 },
 });

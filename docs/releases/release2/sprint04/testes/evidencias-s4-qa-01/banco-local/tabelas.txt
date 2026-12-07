@@ -1,0 +1,16 @@
+aceites_participante
+atividades_visita
+auditoria
+avaliacoes_elegibilidade
+candidatos
+consentimentos
+criterios_elegibilidade
+estudos
+participacoes_estudo
+resultados_avaliacao
+schema_migrations
+sessoes
+solicitacoes_visita
+usuarios
+visitas
+visitas_previstas
