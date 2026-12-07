@@ -253,6 +253,21 @@ export class ParticipantVisitsService {
     return rows;
   }
 
+  async listWithdrawalRequests(studyId: string, userId: string) {
+    await this.studiesService.assertTeamStudyReadAccess(studyId, userId);
+    const { rows } = await this.database.query(
+      `SELECT s.id_solicitacao AS id, s.id_participacao AS "participationId",
+              s.motivo AS reason, s.solicitada_em AS "requestedAt", 'Pendente' AS status
+       FROM solicitacoes_retirada s
+       JOIN participacoes_estudo p ON p.id_participacao = s.id_participacao
+       JOIN candidatos c ON c.id_candidato = p.id_candidato
+       WHERE c.id_estudo = $1 AND s.processada_em IS NULL AND p.status = 'Ativo'
+       ORDER BY s.solicitada_em, s.id_solicitacao`,
+      [studyId],
+    );
+    return rows;
+  }
+
   async registerParticipantWithdrawal(
     studyId: string,
     participationId: string,
@@ -371,12 +386,7 @@ export class ParticipantVisitsService {
            p.data_inclusao::text AS "includedAt",
            p.data_retirada::text AS "withdrawnAt",
            p.motivo_retirada AS "withdrawalReason"`,
-        [
-          participationId,
-          studyId,
-          input.withdrawalDate,
-          input.reason.trim(),
-        ],
+        [participationId, studyId, input.withdrawalDate, input.reason.trim()],
       );
       const participant = updated.rows[0];
       if (!participant) {
@@ -385,6 +395,11 @@ export class ParticipantVisitsService {
           'Somente participantes ativos podem ser retirados do estudo.',
         );
       }
+      await client.query(
+        `UPDATE solicitacoes_retirada SET processada_em = now()
+         WHERE id_participacao = $1 AND processada_em IS NULL`,
+        [participationId],
+      );
       return participant;
     }, userId);
   }
@@ -457,9 +472,7 @@ export class ParticipantVisitsService {
     );
     const first = rows[0];
     if (!first) {
-      throw new NotFoundException(
-        'Participante não encontrado neste estudo.',
-      );
+      throw new NotFoundException('Participante não encontrado neste estudo.');
     }
 
     const participant: Participant = {

@@ -52,6 +52,8 @@ import {
 } from '../swagger/api.models.js';
 import { ParticipantVisitsService } from './participant-visits.service.js';
 
+import { WithdrawalRequestResponseDto } from './withdrawal-request.dto.js';
+
 const queryValidationPipe = new ValidationPipe({
   transform: true,
   whitelist: true,
@@ -77,6 +79,27 @@ export class ParticipantVisitsController {
   constructor(
     private readonly participantVisitsService: ParticipantVisitsService,
   ) {}
+
+  @Get('withdrawal-requests')
+  @Roles('Coordenador')
+  @ApiOperation({
+    summary: 'Listar pedidos de retirada voluntária pendentes do estudo (RF20)',
+  })
+  @ApiOkResponse({ type: WithdrawalRequestResponseDto, isArray: true })
+  @ApiUnauthorizedResponse({ description: 'Sessão inválida.' })
+  @ApiForbiddenResponse({
+    description: 'Perfil sem permissão ou estudo fora do escopo.',
+  })
+  @ApiNotFoundResponse({ description: 'Estudo não encontrado.' })
+  listWithdrawalRequests(
+    @Param('studyId', new ParseUUIDPipe()) studyId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.participantVisitsService.listWithdrawalRequests(
+      studyId,
+      request.user!.sub,
+    );
+  }
 
   @Get('participants')
   @ApiOperation({ summary: 'Listar participantes incluídos no estudo' })
@@ -430,7 +453,8 @@ export class ParticipantVisitsController {
     format: 'uuid',
   })
   @ApiOkResponse({
-    description: 'Atividades da visita prevista e seus resultados, se registrados.',
+    description:
+      'Atividades da visita prevista e seus resultados, se registrados.',
     type: ScheduledVisitResultsResponseDto,
   })
   @ApiBadRequestResponse({
@@ -486,7 +510,8 @@ export class ParticipantVisitsController {
     type: ApiErrorResponseDto,
   })
   @ApiForbiddenResponse({
-    description: 'Somente Pesquisador proprietário ativo pode registrar resultados.',
+    description:
+      'Somente Pesquisador proprietário ativo pode registrar resultados.',
     type: ApiErrorResponseDto,
   })
   @ApiNotFoundResponse({
