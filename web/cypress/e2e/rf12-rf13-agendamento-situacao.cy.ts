@@ -65,16 +65,23 @@ function createFixture(): Cypress.Chainable<Fixture> {
   }));
 }
 
-function localDateTimeMinutesAgo(minutes: number): string {
-  const date = new Date(Date.now() - minutes * 60_000);
+// Data e hora no passado recente, sem recuar para antes do início do dia civil de Brasília:
+// o formulário recusa agendamento anterior ao dia da inclusão, e o runner do CI usa UTC.
+function recentPastDateTime(minutesAgo = 2): string {
+  const now = new Date();
+  const saoPauloDay = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(now);
+  const startOfSaoPauloDay = new Date(`${saoPauloDay}T00:00:00-03:00`);
+  const target = new Date(Math.max(now.getTime() - minutesAgo * 60_000, startOfSaoPauloDay.getTime()));
   const pad = (value: number) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return `${target.getFullYear()}-${pad(target.getMonth() + 1)}-${pad(target.getDate())}T${pad(target.getHours())}:${pad(target.getMinutes())}`;
 }
 
 describe('S3-QA-06 — RF12 agendamento → RF13 situação (Web + API + PostgreSQL)', () => {
   it('agenda uma visita pela interface, registra Realizada e confirma a persistência após recarregar', () => {
     createFixture().then(({ researcherToken, study, participantName, plannedVisitName }) => {
-      const scheduledAt = localDateTimeMinutesAgo(5);
+      const scheduledAt = recentPastDateTime();
 
       cy.visit('/login', {
         onBeforeLoad(window) {
