@@ -15,8 +15,8 @@ export interface ParticipantVisit {
   scheduledAt: string;
   status: VisitStatus;
   realizedAt: string | null;
-  attendanceConfirmed: boolean;
-  confirmedAt: string | null;
+  attendanceConfirmed?: boolean;
+  confirmedAt?: string | null;
 }
 
 // Optional presentation metadata: never manufacture these fields for API data.
@@ -41,15 +41,21 @@ export interface VisitConfirmationResponse {
 }
 
 function isParticipantVisit(value: unknown): value is ParticipantVisit {
+  const hasConfirmationMetadata =
+    value !== null
+    && typeof value === 'object'
+    && ('attendanceConfirmed' in value || 'confirmedAt' in value);
   return isRecord(value)
     && hasStrings(value, ['id', 'participationId', 'studyId', 'studyTitle', 'plannedVisitName'])
     && Number.isInteger(value.plannedVisitOrder)
     && isDate(value.scheduledAt)
     && ['Agendada', 'Realizada', 'Ausente', 'Cancelada'].includes(value.status as string)
     && (value.realizedAt === null || isDate(value.realizedAt))
-    && typeof value.attendanceConfirmed === 'boolean'
-    && (value.confirmedAt === null || isDate(value.confirmedAt))
-    && (!value.attendanceConfirmed || isDate(value.confirmedAt));
+    && (!hasConfirmationMetadata || (
+      typeof value.attendanceConfirmed === 'boolean'
+      && (value.confirmedAt === null || isDate(value.confirmedAt))
+      && (!value.attendanceConfirmed || isDate(value.confirmedAt))
+    ));
 }
 
 export function isVisitConfirmationResponse(value: unknown): value is VisitConfirmationResponse {

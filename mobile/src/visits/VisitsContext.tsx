@@ -117,8 +117,13 @@ export function VisitsProvider({ children }: { children: ReactNode }) {
       }
     }
     void load();
-    return () => { current = false; };
-  }, [active, user, client, scope, attempt]);
+    return () => {
+      current = false;
+      setResult(previous => previous?.user === user && previous.client === sessionClient ? null : previous);
+      setConfirmationStateBucket(previous => previous && hasSameConfirmationOwner(previous, confirmationStateOwner)
+        ? null : previous);
+    };
+  }, [active, user, client, scope, attempt, confirmationStateOwner]);
   const state = useMemo<VisitState>(() => active && result?.user === user && result.client === client && result.scope === scope && result.attempt === attempt
     ? result.state : { kind: 'loading' }, [active, attempt, client, result, scope, user]);
   const changeScope = useCallback((nextScope: VisitScope) => {
