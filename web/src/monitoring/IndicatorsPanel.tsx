@@ -1,17 +1,17 @@
+import { formatRate, NO_INCLUDED_LABEL } from './format';
 import { monitoringApi, type StudyIndicators } from './monitoringApi';
 import { useStudyResource } from './useStudyResource';
 
 const pad = (value: number) => String(value).padStart(2, '0');
-export const formatRate = (value: number) => `${value.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
 
 export function indicatorItems(data: StudyIndicators) {
   return [
-    { title: 'Candidatos', value: pad(data.candidates) },
-    { title: 'Incluídos', value: pad(data.included) },
+    { title: 'Candidatos cadastrados', value: pad(data.candidates) },
+    { title: 'Participantes já incluídos', value: pad(data.included) },
     { title: 'Vagas disponíveis', value: pad(data.vacancies) },
     { title: 'Visitas realizadas', value: pad(data.visitsRealized) },
-    { title: 'Visitas pendentes', value: pad(data.visitsPending) },
-    { title: 'Taxa de desistência', value: formatRate(data.dropoutRate) },
+    { title: 'Visitas pendentes de registro', value: pad(data.visitsPending) },
+    { title: 'Taxa de retirada', value: data.dropoutRate === null ? NO_INCLUDED_LABEL : formatRate(data.dropoutRate) },
   ];
 }
 

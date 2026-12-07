@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { ReportView, reportTitle } from './ReportView';
-import { json, report } from './testData';
+import { emptyReportWire, json, reportWire } from './testData';
 
 const { request, session } = vi.hoisted(() => ({ request: vi.fn(), session: { role: 'Coordenador' } }));
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ request, user: { role: session.role } }) }));
@@ -15,8 +15,8 @@ function api(overrides: (path: string) => Response | undefined = () => undefined
     const custom = overrides(path);
     if (custom) return custom;
     if (path === '/studies/acompanhamento') return json(200, followUp);
-    if (path === '/studies/s1/report') return json(200, report('s1'));
-    if (path === '/studies/s2/report') return json(200, report('s2', 'Pressão arterial', { status: 'encerrado', participants: [], summary: { candidates: 0, included: 0, vacancies: 20, withdrawn: 0, dropoutRate: 0, visitsScheduled: 0, visitsRealized: 0, visitsPending: 0, visitsAbsent: 0 } }));
+    if (path === '/studies/s1/report') return json(200, reportWire('s1'));
+    if (path === '/studies/s2/report') return json(200, emptyReportWire('s2'));
     throw new Error(`Requisição inesperada: ${path}`);
   });
 }
@@ -24,21 +24,23 @@ beforeEach(() => { request.mockReset(); session.role = 'Coordenador'; });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe('ReportView — relatório por estudo (S4-W2-02)', () => {
-  it('mostra título, estudo, totais e detalhe por participante', async () => {
+  it('mostra título, estudo, totais, recrutamento e visitas por situação', async () => {
     api();
     renderView();
     expect(await screen.findByRole('heading', { name: 'Relatório do estudo — Qualidade do sono' })).toBeTruthy();
+    expect(screen.getByText(/Emitido em/).textContent).toContain('02/12/2026');
     const summary = screen.getByRole('table', { name: 'Resumo do estudo' });
     const total = (label: string) => within(summary).getByRole('rowheader', { name: label }).closest('tr')!.querySelector('td')!.textContent;
-    expect(total('Candidatos')).toBe('9');
-    expect(total('Incluídos')).toBe('4');
-    expect(total('Taxa de desistência')).toBe('25%');
+    expect(total('Candidatos cadastrados')).toBe('9');
+    expect(total('Participantes já incluídos')).toBe('4');
+    expect(total('Vagas disponíveis')).toBe('6');
     expect(total('Visitas realizadas')).toBe('7');
-    expect(screen.getByText(/Situação do estudo:/).textContent).toContain('execução');
-    const detail = screen.getByRole('table', { name: 'Detalhe dos participantes' });
-    expect(within(detail).getAllByRole('row')).toHaveLength(3);
-    expect(within(detail).getByText('Bianca Oliveira')).toBeTruthy();
-    expect(within(detail).getByText('03/11/2026')).toBeTruthy();
+    expect(total('Visitas pendentes de registro')).toBe('2');
+    expect(total('Taxa de retirada')).toBe('25,0%');
+    const recruitment = screen.getByRole('table', { name: 'Recrutamento por situação' });
+    expect(within(recruitment).getAllByRole('row').slice(1).map((row) => row.textContent)).toEqual(['Incluído4', 'Inelegível3', 'Em avaliação2']);
+    const visits = screen.getByRole('table', { name: 'Visitas por situação' });
+    expect(within(visits).getAllByRole('row').slice(1).map((row) => row.textContent)).toEqual(['Realizada7', 'Agendada2', 'Ausente1']);
     expect(reportTitle({ studyTitle: 'X' })).toBe('Relatório do estudo — X');
   });
 
@@ -46,7 +48,7 @@ describe('ReportView — relatório por estudo (S4-W2-02)', () => {
     api();
     const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
     renderView();
-    const button = screen.getByRole('button', { name: 'Imprimir relatório' }) as HTMLButtonElement;
+    const button = screen.getByRole('button', { name: 'Imprimir / salvar como PDF' }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     await screen.findByRole('heading', { name: /Relatório do estudo/ });
     expect(button.disabled).toBe(false);
@@ -54,15 +56,15 @@ describe('ReportView — relatório por estudo (S4-W2-02)', () => {
     expect(print).toHaveBeenCalledOnce();
   });
 
-  it('troca de estudo atualiza a URL e o relatório, inclusive estudo vazio e encerrado', async () => {
+  it('troca de estudo atualiza a URL e o relatório, inclusive estudo vazio', async () => {
     api();
     renderView();
     await screen.findByRole('heading', { name: 'Relatório do estudo — Qualidade do sono' });
     fireEvent.change(screen.getByLabelText('Estudo'), { target: { value: 's2' } });
     expect(await screen.findByRole('heading', { name: 'Relatório do estudo — Pressão arterial' })).toBeTruthy();
     expect(screen.getByLabelText('URL').textContent).toBe('?studyId=s2');
-    expect(screen.getByText('Nenhum participante incluído neste estudo.')).toBeTruthy();
-    expect(screen.queryByText('Bianca Oliveira')).toBeNull();
+    expect(screen.getAllByText('Nenhum registro neste estudo.')).toHaveLength(2);
+    expect(within(screen.getByRole('table', { name: 'Resumo do estudo' })).getByRole('rowheader', { name: 'Taxa de retirada' }).closest('tr')!.textContent).toContain('Sem participantes incluídos');
     expect(within(screen.getByLabelText('Estudo')).getByRole('option', { name: 'Pressão arterial (encerrado)' })).toBeTruthy();
   });
 
@@ -80,7 +82,7 @@ describe('ReportView — relatório por estudo (S4-W2-02)', () => {
     api((path) => path === '/studies/s1/report' && fail ? json(500, null) : undefined);
     renderView();
     expect((await screen.findByRole('alert')).textContent).toContain('Não foi possível carregar o relatório.');
-    expect((screen.getByRole('button', { name: 'Imprimir relatório' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Imprimir / salvar como PDF' }) as HTMLButtonElement).disabled).toBe(true);
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
     expect(await screen.findByRole('heading', { name: /Relatório do estudo/ })).toBeTruthy();
@@ -103,7 +105,7 @@ describe('ReportView — relatório por estudo (S4-W2-02)', () => {
       if (path === '/studies') return json(200, [
         { id: 's1', title: 'Qualidade do sono', status: 'execução' }, { id: 'sp', title: 'Em planejamento', status: 'planejamento' },
       ]);
-      if (path === '/studies/s1/report') return json(200, report('s1'));
+      if (path === '/studies/s1/report') return json(200, reportWire('s1'));
       throw new Error(`Requisição inesperada: ${path}`);
     });
     renderView();

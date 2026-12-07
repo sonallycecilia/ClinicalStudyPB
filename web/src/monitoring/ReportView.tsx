@@ -1,45 +1,46 @@
 import { useSearchParams } from 'react-router-dom';
 import { Printer } from 'lucide-react';
 import { formatDateTime } from '../participants/apiErrors';
-import { formatRate } from './IndicatorsPanel';
+import { formatRate, NO_INCLUDED_LABEL } from './format';
 import { monitoringApi, type StudyReport } from './monitoringApi';
 import { resolveStudyId, StudyPicker } from './StudyPicker';
 import { useMonitoringStudies } from './useMonitoringStudies';
 import { useStudyResource } from './useStudyResource';
 
-const formatDate = (iso: string) => /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10).split('-').reverse().join('/') : iso;
-
 export function reportTitle(report: Pick<StudyReport, 'studyTitle'>) { return `Relatório do estudo — ${report.studyTitle}`; }
+
+function GroupTable({ label, rows }: { label: string; rows: { status: string; count: number }[] }) {
+  return <table className="users-table coord-table report-table" aria-label={label}>
+    <thead><tr><th scope="col">Situação</th><th scope="col">Quantidade</th></tr></thead>
+    <tbody>{rows.length ? rows.map((row) => <tr key={row.status}><td>{row.status}</td><td>{row.count}</td></tr>) : <tr><td colSpan={2}>Nenhum registro neste estudo.</td></tr>}</tbody>
+  </table>;
+}
 
 function ReportDocument({ report }: { report: StudyReport }) {
   const { summary } = report;
   const totals: [string, string][] = [
-    ['Candidatos', String(summary.candidates)], ['Incluídos', String(summary.included)], ['Vagas disponíveis', String(summary.vacancies)],
-    ['Retirados', String(summary.withdrawn)], ['Taxa de desistência', formatRate(summary.dropoutRate)],
-    ['Visitas agendadas', String(summary.visitsScheduled)], ['Visitas realizadas', String(summary.visitsRealized)],
-    ['Visitas pendentes', String(summary.visitsPending)], ['Ausências', String(summary.visitsAbsent)],
+    ['Candidatos cadastrados', String(summary.candidates)], ['Participantes já incluídos', String(summary.included)], ['Vagas disponíveis', String(summary.vacancies)],
+    ['Visitas realizadas', String(summary.visitsRealized)], ['Visitas pendentes de registro', String(summary.visitsPending)],
+    ['Taxa de retirada', summary.dropoutRate === null ? NO_INCLUDED_LABEL : formatRate(summary.dropoutRate)],
   ];
   return <article className="report-document" aria-labelledby="report-title">
     <header className="report-header">
       <h2 id="report-title">{reportTitle(report)}</h2>
-      <p>Situação do estudo: <strong>{report.status}</strong> · Emitido em {formatDateTime(report.generatedAt)}</p>
+      <p>Emitido em {formatDateTime(report.generatedAt)}</p>
     </header>
     <section aria-labelledby="report-summary-title" className="report-section">
-      <h3 id="report-summary-title">Resumo de recrutamento e visitas</h3>
+      <h3 id="report-summary-title">Resumo do estudo</h3>
       <table className="users-table coord-table report-table" aria-label="Resumo do estudo"><tbody>
         {totals.map(([label, value]) => <tr key={label}><th scope="row">{label}</th><td>{value}</td></tr>)}
       </tbody></table>
     </section>
-    <section aria-labelledby="report-detail-title" className="report-section">
-      <h3 id="report-detail-title">Detalhe por participante</h3>
-      <table className="users-table coord-table report-table" aria-label="Detalhe dos participantes">
-        <thead><tr><th scope="col">Participante</th><th scope="col">Situação</th><th scope="col">Inclusão</th><th scope="col">Visitas realizadas</th><th scope="col">Visitas pendentes</th></tr></thead>
-        <tbody>
-          {report.participants.length ? report.participants.map((row) => <tr key={row.participationId}>
-            <td>{row.name}</td><td>{row.status}</td><td>{formatDate(row.includedAt)}</td><td>{row.visitsRealized}</td><td>{row.visitsPending}</td>
-          </tr>) : <tr><td colSpan={5}>Nenhum participante incluído neste estudo.</td></tr>}
-        </tbody>
-      </table>
+    <section aria-labelledby="report-recruitment-title" className="report-section">
+      <h3 id="report-recruitment-title">Recrutamento por situação</h3>
+      <GroupTable label="Recrutamento por situação" rows={report.recruitment} />
+    </section>
+    <section aria-labelledby="report-visits-title" className="report-section">
+      <h3 id="report-visits-title">Visitas por situação</h3>
+      <GroupTable label="Visitas por situação" rows={report.visits} />
     </section>
   </article>;
 }
@@ -55,7 +56,7 @@ export function ReportView() {
   return <div className="coord-page coord-reports-page">
     <div className="coord-page-heading no-print">
       <h1>Relatórios</h1>
-      <button type="button" className="button button-primary coord-primary-button" disabled={state.status !== 'ready'} onClick={() => window.print()}><Printer size={13} /> Imprimir relatório</button>
+      <button type="button" className="button button-primary coord-primary-button" disabled={state.status !== 'ready'} onClick={() => window.print()}><Printer size={13} /> Imprimir / salvar como PDF</button>
     </div>
     <div className="page-content-offset">
       <StudyPicker studies={studies.state} value={studyId} onChange={select} onRetry={studies.reload} />

@@ -2,18 +2,22 @@ import type { AuthenticatedRequest } from '../studies/studiesApi';
 import { backendCode, backendMessage } from '../participants/apiErrors';
 import { monitoringMock } from './monitoringMock';
 
+const enc = encodeURIComponent;
+
 /**
- * Contratos RF19–RF22 ainda não publicados (S4-PO-01): os caminhos abaixo são a proposta de trabalho.
- * Ao publicar o OpenAPI, ajustar somente este bloco e os guardas de tipo (S4-W2-04).
+ * Contrato S4-PO-01 (docs/releases/release2/sprint04/contratos-api-rf19-rf22.md).
+ * Painel e relatório têm rotas conferidas pelo PO; as rotas de pedidos ainda são propostas.
  */
 export const MONITORING_PATHS = {
-  indicators: (studyId: string) => `/studies/${encodeURIComponent(studyId)}/indicators`,
-  report: (studyId: string) => `/studies/${encodeURIComponent(studyId)}/report`,
-  pendingRequests: (studyId: string) => `/studies/${encodeURIComponent(studyId)}/requests?status=Pendente`,
-  decision: (studyId: string, requestId: string) => `/studies/${encodeURIComponent(studyId)}/requests/${encodeURIComponent(requestId)}/decision`,
+  dashboard: (studyId: string) => `/studies/${enc(studyId)}/dashboard`,
+  report: (studyId: string) => `/studies/${enc(studyId)}/report`,
+  rescheduleRequests: (studyId: string) => `/studies/${enc(studyId)}/reschedule-requests?status=Pendente`,
+  rescheduleDecision: (studyId: string, requestId: string) => `/studies/${enc(studyId)}/reschedule-requests/${enc(requestId)}`,
+  withdrawalRequests: (studyId: string) => `/studies/${enc(studyId)}/withdrawal-requests?status=Pendente`,
+  withdrawalCompletion: (studyId: string, requestId: string) => `/studies/${enc(studyId)}/withdrawal-requests/${enc(requestId)}/completion`,
 };
 
-/** Seis indicadores da S4-BE-03. A taxa de desistência é um percentual de 0 a 100. */
+/** Seis indicadores de RF21. `dropoutRate` é a taxa de retirada (0 a 100) ou `null` sem participantes incluídos. */
 export interface StudyIndicators {
   studyId: string;
   candidates: number;
@@ -21,45 +25,41 @@ export interface StudyIndicators {
   vacancies: number;
   visitsRealized: number;
   visitsPending: number;
-  dropoutRate: number;
+  dropoutRate: number | null;
 }
 
-export type ParticipationLabel = 'Ativo' | 'Concluído' | 'Retirado';
-export interface ReportParticipant {
-  participationId: string;
-  name: string;
-  status: ParticipationLabel;
-  includedAt: string;
-  visitsRealized: number;
-  visitsPending: number;
-}
+export interface GroupCount { status: string; count: number }
 export interface StudyReport {
   studyId: string;
   studyTitle: string;
-  status: string;
   generatedAt: string;
-  summary: {
-    candidates: number; included: number; vacancies: number; withdrawn: number; dropoutRate: number;
-    visitsScheduled: number; visitsRealized: number; visitsPending: number; visitsAbsent: number;
-  };
-  participants: ReportParticipant[];
+  summary: StudyIndicators;
+  recruitment: GroupCount[];
+  visits: GroupCount[];
 }
 
-export type RequestType = 'Reagendamento' | 'Retirada';
-export type RequestDecision = 'Aprovada' | 'Recusada';
+export type RequestKind = 'Reagendamento' | 'Retirada';
 export interface PendingRequest {
+  /** Identifica o pedido na tela: reagendamentos e retiradas têm numerações independentes. */
+  key: string;
   id: string;
+  kind: RequestKind;
   studyId: string;
-  participationId: string;
-  participantName: string;
-  type: RequestType;
+  participationId: string | null;
+  scheduledVisitId: string | null;
+  participantName: string | null;
   visitName: string | null;
-  /** Data sugerida pelo participante (ISO), somente em reagendamentos. */
-  requestedDate: string | null;
-  reason: string;
-  createdAt: string;
+  /** Reagendamento: data vigente da visita (AAAA-MM-DD). */
+  currentDate: string | null;
+  /** Reagendamento: data sugerida pelo participante (AAAA-MM-DD). */
+  suggestedDate: string | null;
+  /** Retirada: instante da solicitação. */
+  requestedAt: string | null;
+  reason: string | null;
 }
-export interface DecisionResult { id: string; status: RequestDecision; decidedAt: string }
+export type RequestAction = 'Aceitar' | 'Recusar' | 'Efetivar';
+export type DecisionStatus = 'Aceita' | 'Recusada' | 'Efetivada';
+export interface DecisionResult { id: string; status: DecisionStatus }
 
 export class MonitoringApiError extends Error {
   constructor(message: string, readonly status?: number, readonly code?: string) { super(message); this.name = 'MonitoringApiError'; }
@@ -68,30 +68,64 @@ export class MonitoringApiError extends Error {
 const count = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0;
 const text = (value: unknown): value is string => typeof value === 'string' && value.length > 0;
 const record = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+/** Identificadores chegam como número ou texto, conforme o exemplo do contrato. */
+const idText = (value: unknown): string | null => typeof value === 'number' && Number.isInteger(value) ? String(value) : text(value) ? value : null;
+const optionalText = (value: unknown): string | null => typeof value === 'string' && value.trim() ? value : null;
 
-export function isStudyIndicators(value: unknown, studyId: string): value is StudyIndicators {
-  if (!record(value)) return false;
-  const rate = value.dropoutRate;
-  return value.studyId === studyId && count(value.candidates) && count(value.included) && count(value.vacancies)
-    && count(value.visitsRealized) && count(value.visitsPending)
-    && typeof rate === 'number' && rate >= 0 && rate <= 100;
+function parseSummary(value: unknown, studyId: string): StudyIndicators | null {
+  if (!record(value)) return null;
+  const rate = value.withdrawalRatePercent;
+  if (!count(value.candidateCount) || !count(value.includedCount) || !count(value.availableSlots)
+    || !count(value.completedVisitCount) || !count(value.pendingVisitCount)) return null;
+  if (rate !== null && !(typeof rate === 'number' && rate >= 0 && rate <= 100)) return null;
+  return {
+    studyId, candidates: value.candidateCount, included: value.includedCount, vacancies: value.availableSlots,
+    visitsRealized: value.completedVisitCount, visitsPending: value.pendingVisitCount, dropoutRate: rate as number | null,
+  };
 }
 
-export function isStudyReport(value: unknown, studyId: string): value is StudyReport {
-  if (!record(value) || value.studyId !== studyId || !text(value.studyTitle) || !text(value.status) || !text(value.generatedAt)) return false;
-  const s = value.summary;
-  if (!record(s) || !['candidates', 'included', 'vacancies', 'withdrawn', 'visitsScheduled', 'visitsRealized', 'visitsPending', 'visitsAbsent'].every((key) => count(s[key]))) return false;
-  if (typeof s.dropoutRate !== 'number' || s.dropoutRate < 0 || s.dropoutRate > 100) return false;
-  return Array.isArray(value.participants) && value.participants.every((row) => record(row) && text(row.participationId) && text(row.name)
-    && ['Ativo', 'Concluído', 'Retirado'].includes(row.status as string) && text(row.includedAt) && count(row.visitsRealized) && count(row.visitsPending));
+export function parseIndicators(value: unknown, studyId: string): StudyIndicators | null {
+  if (!record(value) || idText(value.studyId) !== studyId) return null;
+  return parseSummary(value, studyId);
 }
 
-export function isPendingRequest(value: unknown, studyId: string): value is PendingRequest {
-  return record(value) && text(value.id) && value.studyId === studyId && text(value.participationId) && text(value.participantName)
-    && (value.type === 'Reagendamento' || value.type === 'Retirada')
-    && (value.visitName === null || typeof value.visitName === 'string')
-    && (value.requestedDate === null || typeof value.requestedDate === 'string')
-    && typeof value.reason === 'string' && text(value.createdAt);
+const groups = (value: unknown): GroupCount[] | null => Array.isArray(value) && value.every((row) => record(row) && text(row.status) && count(row.count))
+  ? value.map((row) => ({ status: (row as { status: string }).status, count: (row as { count: number }).count })) : null;
+
+export function parseReport(value: unknown, studyId: string): StudyReport | null {
+  if (!record(value) || !record(value.study) || idText(value.study.id) !== studyId || !text(value.study.title) || !text(value.generatedAt)) return null;
+  const summary = parseSummary(value.summary, studyId);
+  const recruitment = groups(value.recruitment);
+  const visits = groups(value.visits);
+  return summary && recruitment && visits ? { studyId, studyTitle: value.study.title, generatedAt: value.generatedAt, summary, recruitment, visits } : null;
+}
+
+function parseReschedule(value: unknown, studyId: string): PendingRequest | null | undefined {
+  if (!record(value)) return undefined;
+  const id = idText(value.requestId);
+  const visitId = idText(value.scheduledVisitId);
+  if (!id || !visitId || !text(value.scheduledDate) || !text(value.suggestedDate)) return undefined;
+  if (value.studyId !== undefined && idText(value.studyId) !== studyId) return undefined;
+  if (typeof value.requestStatus === 'string' && value.requestStatus !== 'Pendente') return null;
+  return {
+    key: `reagendamento:${id}`, id, kind: 'Reagendamento', studyId, participationId: idText(value.participationId), scheduledVisitId: visitId,
+    participantName: optionalText(value.participantName), visitName: optionalText(value.visitName),
+    currentDate: value.scheduledDate, suggestedDate: value.suggestedDate, requestedAt: null, reason: optionalText(value.reason),
+  };
+}
+
+function parseWithdrawal(value: unknown, studyId: string): PendingRequest | null | undefined {
+  if (!record(value)) return undefined;
+  const id = idText(value.requestId);
+  const participationId = idText(value.participationId);
+  if (!id || !participationId || !text(value.requestedAt)) return undefined;
+  if (value.studyId !== undefined && idText(value.studyId) !== studyId) return undefined;
+  if (typeof value.requestStatus === 'string' && value.requestStatus !== 'Pendente') return null;
+  return {
+    key: `retirada:${id}`, id, kind: 'Retirada', studyId, participationId, scheduledVisitId: null,
+    participantName: optionalText(value.participantName), visitName: null, currentDate: null, suggestedDate: null,
+    requestedAt: value.requestedAt, reason: optionalText(value.reason),
+  };
 }
 
 const STATUS_MESSAGES: Record<number, string> = {
@@ -125,51 +159,83 @@ function fromMock<T>(produce: () => T): T {
 }
 
 const withSignal = (signal?: AbortSignal, extra: RequestInit = {}): RequestInit => ({ ...extra, ...(signal ? { signal } : {}) });
+const INVALID_LIST = 'O servidor retornou uma lista de pedidos inválida. Tente novamente.';
 
 export async function getIndicators(request: AuthenticatedRequest, studyId: string, signal?: AbortSignal): Promise<StudyIndicators> {
   if (monitoringMock.enabled) return fromMock(() => monitoringMock.indicators(studyId));
-  const body = await call(request, MONITORING_PATHS.indicators(studyId), withSignal(signal), 'Não foi possível carregar os indicadores. Tente novamente.');
-  if (!isStudyIndicators(body, studyId)) throw new MonitoringApiError('O servidor retornou indicadores inválidos. Tente novamente.');
-  return body;
+  const body = await call(request, MONITORING_PATHS.dashboard(studyId), withSignal(signal), 'Não foi possível carregar os indicadores. Tente novamente.');
+  const parsed = parseIndicators(body, studyId);
+  if (!parsed) throw new MonitoringApiError('O servidor retornou indicadores inválidos. Tente novamente.');
+  return parsed;
 }
 
 export async function getReport(request: AuthenticatedRequest, studyId: string, signal?: AbortSignal): Promise<StudyReport> {
   if (monitoringMock.enabled) return fromMock(() => monitoringMock.report(studyId));
   const body = await call(request, MONITORING_PATHS.report(studyId), withSignal(signal), 'Não foi possível carregar o relatório. Tente novamente.');
-  if (!isStudyReport(body, studyId)) throw new MonitoringApiError('O servidor retornou um relatório inválido. Tente novamente.');
-  return body;
+  const parsed = parseReport(body, studyId);
+  if (!parsed) throw new MonitoringApiError('O servidor retornou um relatório inválido. Tente novamente.');
+  return parsed;
 }
 
+async function listKind(request: AuthenticatedRequest, path: string, studyId: string, parse: (value: unknown, studyId: string) => PendingRequest | null | undefined, signal?: AbortSignal): Promise<PendingRequest[]> {
+  const body = await call(request, path, withSignal(signal), 'Não foi possível carregar os pedidos. Tente novamente.');
+  if (!Array.isArray(body)) throw new MonitoringApiError(INVALID_LIST);
+  const items = body.map((row) => parse(row, studyId));
+  if (items.some((item) => item === undefined)) throw new MonitoringApiError(INVALID_LIST);
+  return items.filter((item): item is PendingRequest => item !== null && item !== undefined);
+}
+
+/** Pedidos de reagendamento (RF19) e de retirada (RF20) pendentes do estudo, em uma única lista. */
 export async function listPendingRequests(request: AuthenticatedRequest, studyId: string, signal?: AbortSignal): Promise<readonly PendingRequest[]> {
   if (monitoringMock.enabled) return fromMock(() => monitoringMock.pending(studyId));
-  const body = await call(request, MONITORING_PATHS.pendingRequests(studyId), withSignal(signal), 'Não foi possível carregar os pedidos. Tente novamente.');
-  if (!Array.isArray(body) || !body.every((item) => isPendingRequest(item, studyId))) throw new MonitoringApiError('O servidor retornou uma lista de pedidos inválida. Tente novamente.');
-  return body;
+  const [reschedules, withdrawals] = await Promise.all([
+    listKind(request, MONITORING_PATHS.rescheduleRequests(studyId), studyId, parseReschedule, signal),
+    listKind(request, MONITORING_PATHS.withdrawalRequests(studyId), studyId, parseWithdrawal, signal),
+  ]);
+  return [...reschedules, ...withdrawals];
 }
 
-/** Reenviar a mesma decisão é seguro: o servidor processa o pedido uma vez (RF20) e responde 409 se já foi decidido. */
-export async function decideRequest(request: AuthenticatedRequest, studyId: string, requestId: string, decision: RequestDecision): Promise<DecisionResult> {
-  if (monitoringMock.enabled) return fromMock(() => monitoringMock.decide(studyId, requestId, decision));
-  const body = await call(request, MONITORING_PATHS.decision(studyId, requestId), {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision }),
-  }, 'Não foi possível registrar a decisão. Tente novamente.');
-  if (!record(body) || !text(body.id) || (body.status !== 'Aprovada' && body.status !== 'Recusada') || !text(body.decidedAt)) {
+/**
+ * Reagendamento: aceitar ou recusar (PATCH). Retirada: somente efetivar (PUT, sem corpo).
+ * Reenviar é seguro: o servidor aplica uma única vez e responde 409 a uma decisão contrária.
+ */
+export async function decideRequest(request: AuthenticatedRequest, item: PendingRequest, action: RequestAction): Promise<DecisionResult> {
+  if (monitoringMock.enabled) return fromMock(() => monitoringMock.decide(item.studyId, item.kind, item.id, action));
+  const fallback = 'Não foi possível registrar a decisão. Tente novamente.';
+  let expected: DecisionStatus;
+  let body: unknown;
+  if (item.kind === 'Retirada') {
+    if (action !== 'Efetivar') throw new MonitoringApiError('Retiradas só podem ser efetivadas.');
+    expected = 'Efetivada';
+    body = await call(request, MONITORING_PATHS.withdrawalCompletion(item.studyId, item.id), { method: 'PUT' }, fallback);
+  } else {
+    if (action === 'Efetivar') throw new MonitoringApiError('Reagendamentos só podem ser aceitos ou recusados.');
+    expected = action === 'Aceitar' ? 'Aceita' : 'Recusada';
+    body = await call(request, MONITORING_PATHS.rescheduleDecision(item.studyId, item.id), {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: expected }),
+    }, fallback);
+  }
+  if (!record(body) || idText(body.requestId) !== item.id || body.requestStatus !== expected) {
     throw new MonitoringApiError('O servidor retornou uma decisão inválida. Tente novamente.');
   }
-  return { id: body.id, status: body.status, decidedAt: body.decidedAt };
+  return { id: item.id, status: expected };
 }
 
 /** Diferenças entre painel e relatório do mesmo estudo (S4-W2-04). Lista vazia = coincidem. */
 export function reconcile(indicators: StudyIndicators, report: StudyReport): string[] {
-  const pairs: [string, number, number][] = [
-    ['candidatos', indicators.candidates, report.summary.candidates],
-    ['incluídos', indicators.included, report.summary.included],
-    ['vagas', indicators.vacancies, report.summary.vacancies],
-    ['visitas realizadas', indicators.visitsRealized, report.summary.visitsRealized],
-    ['visitas pendentes', indicators.visitsPending, report.summary.visitsPending],
-    ['taxa de desistência', indicators.dropoutRate, report.summary.dropoutRate],
+  const s = report.summary;
+  const pairs: [string, number | null, number | null][] = [
+    ['candidatos', indicators.candidates, s.candidates],
+    ['incluídos', indicators.included, s.included],
+    ['vagas', indicators.vacancies, s.vacancies],
+    ['visitas realizadas', indicators.visitsRealized, s.visitsRealized],
+    ['visitas pendentes', indicators.visitsPending, s.visitsPending],
+    ['taxa de retirada', indicators.dropoutRate, s.dropoutRate],
   ];
-  return pairs.filter(([, a, b]) => a !== b).map(([label, a, b]) => `${label}: painel ${a}, relatório ${b}`);
+  const sum = (rows: GroupCount[]) => rows.reduce((total, row) => total + row.count, 0);
+  const differences = pairs.filter(([, a, b]) => a !== b).map(([label, a, b]) => `${label}: painel ${a}, relatório ${b}`);
+  if (sum(report.recruitment) !== s.candidates) differences.push(`recrutamento: grupos somam ${sum(report.recruitment)}, candidatos ${s.candidates}`);
+  return differences;
 }
 
 export const monitoringApi = { getIndicators, getReport, listPendingRequests, decideRequest };
