@@ -2,11 +2,11 @@
  * S4-QA-02 (Release 2, Sprint 4): fluxo E2E completo pela interface Web, com API e PostgreSQL reais.
  * Administrador cria a conta Participante → Pesquisador cria o estudo, critérios e visita prevista
  * → Coordenador cadastra o candidato com a conta, avalia, registra o consentimento, inclui,
- * agenda a visita e registra a realização. Todas as escritas passam pela interface; a API é usada
- * só para leituras (GET) de conferência da persistência.
+ * agenda a visita e registra a realização pela interface. A API prepara o vínculo do
+ * Coordenador ao estudo e confere a persistência.
  * Complementa rf12-rf13-agendamento-situacao.cy.ts, que prepara os dados pela API.
  */
-import { accounts, api, login } from '../support/rf05-rf11';
+import { accounts, api, assignDemoCoordinator, login, visitDateTimeToday } from '../support/rf05-rf11';
 
 type Role = 'administrator' | 'researcher' | 'coordinator';
 
@@ -18,15 +18,6 @@ const landing: Record<Role, string> = {
 
 const pad = (value: number) => String(value).padStart(2, '0');
 const localDate = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-const localDateTime = (date: Date) => `${localDate(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-
-// Data e hora no passado recente, sem voltar para o dia anterior (a visita não pode ser anterior à inclusão).
-function recentPastDateTime(): string {
-  const now = new Date();
-  const candidate = new Date(now.getTime() - 2 * 60_000);
-  if (localDate(candidate) !== localDate(now)) return `${localDate(now)}T00:00`;
-  return localDateTime(candidate);
-}
 
 function uiLogin(role: Role, credentials: { email: string; password: string } = accounts[role]) {
   cy.visit('/login', {
@@ -269,7 +260,9 @@ describe('S4-QA-02 — fluxo E2E completo da conta à visita Realizada (Web + AP
     cy.contains('table[aria-label="Candidatos do estudo"] tbody tr', participant.name).should('contain.text', 'Incluído');
 
     // Etapa 8 — agendamento da visita na página de visitas do Coordenador.
-    const scheduledAt = recentPastDateTime();
+    cy.then(() => assignDemoCoordinator(ids.study));
+    let scheduledAt: string;
+    cy.then(() => { scheduledAt = visitDateTimeToday(); });
     cy.get('nav[aria-label="Menu do perfil Coordenador"]').contains('a', 'Visitas e avaliações').click();
     cy.location('pathname').should('eq', '/coordenador/visitas');
     cy.contains('h1', 'Visitas e avaliações').should('be.visible');
@@ -279,7 +272,7 @@ describe('S4-QA-02 — fluxo E2E completo da conta à visita Realizada (Web + AP
       cy.get('#schedule-study').select(studyTitle);
       cy.get('#schedule-participant').should('be.enabled').select(participant.name);
       cy.get('#schedule-planned-visit').should('be.enabled').select(`1. ${plannedVisitName}`);
-      cy.get('#schedule-date').type(scheduledAt);
+      cy.get('#schedule-date').then(($input) => cy.wrap($input).type(scheduledAt));
       cy.contains('button', 'Agendar visita').click();
     });
     cy.wait('@schedule').then(({ response }) => {
