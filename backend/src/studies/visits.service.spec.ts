@@ -1,10 +1,15 @@
 import { jest } from '@jest/globals';
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service.js';
 import { StudiesService } from './studies.service.js';
 import { VisitsService } from './visits.service.js';
-import type { PlannedVisit, VisitActivity } from './visits.types.js';
+import type { PlannedVisit, UpdatePlannedVisitInput, VisitActivity } from './visits.types.js';
 import { StudyStatus } from './study.types.js';
 
 const studyId = '00000000-0000-4000-8000-000000000003';
@@ -24,6 +29,13 @@ const activity: VisitActivity = {
   name: 'Coleta de sinais vitais',
   description: 'Aferir pressão arterial.',
   type: 'Exame',
+};
+const updatedVisit: PlannedVisit = {
+  ...visit,
+  name: 'Consulta de retorno',
+  order: 2,
+  intervalDays: 30,
+  description: 'Após a primeira avaliação.',
 };
 
 describe('VisitsService', () => {
@@ -100,7 +112,9 @@ describe('VisitsService', () => {
       .rejects.toThrow('O banco não retornou a visita prevista cadastrada.');
 
     database.query
+      .mockResolvedValueOnce({ rows: [{ researcherId: researcherId, status: StudyStatus.Planejamento }], rowCount: 1 })
       .mockResolvedValueOnce({ rows: [visit], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [{ hasScheduledVisits: false }], rowCount: 1 })
       .mockResolvedValueOnce({ rows: [{ order: 1 }], rowCount: 1 })
       .mockResolvedValueOnce({ rows: [], rowCount: 0 });
     await expect(service.createActivity(studyId, visitId, {
@@ -110,18 +124,22 @@ describe('VisitsService', () => {
   });
 
   it('não tenta cadastrar atividade quando a visita não pertence ao estudo', async () => {
-    database.query.mockResolvedValue({ rows: [], rowCount: 0 });
+    database.query
+      .mockResolvedValueOnce({ rows: [{ researcherId, status: StudyStatus.Planejamento }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 });
 
     await expect(service.createActivity(studyId, visitId, {
       name: 'Coleta de sinais vitais',
       type: 'Exame',
     }, researcherId)).rejects.toThrow(NotFoundException);
-    expect(database.query).toHaveBeenCalledTimes(1);
+    expect(database.query).toHaveBeenCalledTimes(2);
   });
 
   it('cadastra e lista atividades apenas dentro da visita do estudo', async () => {
     database.query
+      .mockResolvedValueOnce({ rows: [{ researcherId, status: StudyStatus.Planejamento }], rowCount: 1 })
       .mockResolvedValueOnce({ rows: [visit], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [{ hasScheduledVisits: false }], rowCount: 1 })
       .mockResolvedValueOnce({ rows: [{ order: 3 }], rowCount: 1 })
       .mockResolvedValueOnce({ rows: [activity], rowCount: 1 })
       .mockResolvedValueOnce({ rows: [visit], rowCount: 1 })
@@ -132,13 +150,118 @@ describe('VisitsService', () => {
       description: 'Aferir pressão arterial.',
       type: 'Exame',
     }, researcherId)).resolves.toEqual(activity);
-    expect(database.query.mock.calls[2]?.[1]).toEqual([
+    expect(database.query.mock.calls[4]?.[1]).toEqual([
       visitId, 3, 'Coleta de sinais vitais', 'Aferir pressão arterial.', 'Exame',
     ]);
 
     await expect(service.listActivities(studyId, visitId, researcherId)).resolves.toEqual([activity]);
-    expect(database.query.mock.calls[4]?.[0]).toContain('ORDER BY ordem, id_atividade');
-    expect(database.query.mock.calls[4]?.[1]).toEqual([visitId]);
+    expect(database.query.mock.calls[6]?.[0]).toContain('ORDER BY ordem, id_atividade');
+    expect(database.query.mock.calls[6]?.[1]).toEqual([visitId]);
+  });
+
+  it('atualiza parcialmente uma visita sem agendamentos mantendo sua identidade', async () => {
+    const input: UpdatePlannedVisitInput = {
+      name: updatedVisit.name,
+      order: updatedVisit.order,
+      intervalDays: updatedVisit.intervalDays,
+      description: updatedVisit.description,
+    };
+    database.query
+      .mockResolvedValueOnce({ rows: [{ researcherId, status: StudyStatus.Planejamento }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [{ id: visitId }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [{ hasScheduledVisits: false }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [updatedVisit], rowCount: 1 });
+
+    await expect(service.update(studyId, visitId, input, researcherId)).resolves.toEqual(updatedVisit);
+    expect(studies.assertStudyCanBeModified).toHaveBeenCalledWith(studyId, researcherId);
+    expect(database.transaction).toHaveBeenCalledTimes(1);
+    expect(database.query.mock.calls[1]?.[0]).toContain('FOR UPDATE');
+    expect(database.query.mock.calls[2]?.[0]).toContain('FROM visitas');
+    expect(database.query.mock.calls[2]?.[0]).not.toMatch(/status/i);
+    expect(database.query.mock.calls[3]?.[0]).toContain('UPDATE visitas_previstas');
+    expect(database.query.mock.calls[3]?.[1]).toEqual([
+      studyId, visitId, true, updatedVisit.name, true, updatedVisit.order,
+      true, updatedVisit.intervalDays, true, updatedVisit.description,
+    ]);
+  });
+
+  it('preserva campos omitidos e permite limpar intervalo e descrição com null', async () => {
+    database.query
+      .mockResolvedValueOnce({ rows: [{ researcherId, status: StudyStatus.Execucao }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [{ id: visitId }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [{ hasScheduledVisits: true }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [{ ...visit, intervalDays: null, description: null }], rowCount: 1 });
+
+    await service.update(studyId, visitId, {
+      intervalDays: null,
+      description: null,
+    }, researcherId);
+    expect(database.query.mock.calls[3]?.[1]).toEqual([
+      studyId, visitId, false, null, false, null, true, null, true, null,
+    ]);
+  });
+
+  it('bloqueia alteração de ordem em qualquer visita já agendada sem atualizar outros campos', async () => {
+    database.query
+      .mockResolvedValueOnce({ rows: [{ researcherId, status: StudyStatus.Execucao }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [{ id: visitId }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [{ hasScheduledVisits: true }], rowCount: 1 });
+
+    await expect(service.update(studyId, visitId, { order: 2 }, researcherId))
+      .rejects.toMatchObject({
+        status: 422,
+        response: { code: 'VISIT_ORDER_LOCKED' },
+      });
+    expect(database.query).toHaveBeenCalledTimes(3);
+  });
+
+  it('rejeita atualização vazia e visita que não pertence ao estudo', async () => {
+    await expect(service.update(studyId, visitId, {}, researcherId))
+      .rejects.toThrow(UnprocessableEntityException);
+    await expect(service.update(studyId, visitId, {
+      name: undefined,
+      order: undefined,
+      intervalDays: undefined,
+      description: undefined,
+    }, researcherId)).rejects.toThrow(UnprocessableEntityException);
+    expect(database.transaction).not.toHaveBeenCalled();
+
+    database.query
+      .mockResolvedValueOnce({ rows: [{ researcherId, status: StudyStatus.Planejamento }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 });
+    await expect(service.update(studyId, visitId, { name: 'Consulta' }, researcherId))
+      .rejects.toThrow(NotFoundException);
+    expect(database.query).toHaveBeenCalledTimes(2);
+  });
+
+  it('converte duplicidade de ordem da visita atualizada em erro 422', async () => {
+    database.query
+      .mockResolvedValueOnce({ rows: [{ researcherId, status: StudyStatus.Planejamento }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [{ id: visitId }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [{ hasScheduledVisits: false }], rowCount: 1 })
+      .mockRejectedValueOnce({ code: '23505', constraint: 'visitas_previstas_ordem_unica' });
+
+    await expect(service.update(studyId, visitId, { order: 2 }, researcherId))
+      .rejects.toMatchObject({
+        status: 422,
+        response: { code: 'VISIT_ORDER_ALREADY_USED' },
+      });
+  });
+
+  it('bloqueia inclusão de atividade em visita agendada sem inserir registro', async () => {
+    database.query
+      .mockResolvedValueOnce({ rows: [{ researcherId, status: StudyStatus.Execucao }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [{ id: visitId }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [{ hasScheduledVisits: true }], rowCount: 1 });
+
+    await expect(service.createActivity(studyId, visitId, {
+      name: 'Atividade extra',
+      type: 'Exame',
+    }, researcherId)).rejects.toMatchObject({
+      status: 422,
+      response: { code: 'VISIT_ALREADY_SCHEDULED' },
+    });
+    expect(database.query).toHaveBeenCalledTimes(3);
   });
 
   it('impede consultar atividades de uma visita que não pertence ao estudo', async () => {
@@ -151,8 +274,10 @@ describe('VisitsService', () => {
     studies.assertStudyCanBeModified.mockRejectedValue(new BadRequestException());
     await expect(service.create(studyId, { name: 'Consulta', order: 1 }, researcherId))
       .rejects.toThrow(BadRequestException);
+    await expect(service.update(studyId, visitId, { name: 'Consulta' }, researcherId))
+      .rejects.toMatchObject({ status: 422, response: { code: 'STUDY_CLOSED' } });
     await expect(service.createActivity(studyId, visitId, { name: 'Atividade', type: 'Exame' }, researcherId))
-      .rejects.toThrow(BadRequestException);
+      .rejects.toMatchObject({ status: 422, response: { code: 'STUDY_CLOSED' } });
     expect(database.query).not.toHaveBeenCalled();
   });
 });

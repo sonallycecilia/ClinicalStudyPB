@@ -31,11 +31,17 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     return this.pool.query<T>(sql, values);
   }
 
-  async transaction<T>(operation: (client: pg.PoolClient) => Promise<T>): Promise<T> {
+  async transaction<T>(
+    operation: (client: pg.PoolClient) => Promise<T>,
+    auditActorId?: string,
+  ): Promise<T> {
     if (!this.pool) throw new Error('Conexão com PostgreSQL não configurada.');
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
+      if (auditActorId !== undefined) {
+        await client.query("SELECT set_config('clinical.audit_actor_id', $1, true)", [auditActorId]);
+      }
       const result = await operation(client);
       await client.query('COMMIT');
       return result;

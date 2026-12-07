@@ -1,13 +1,21 @@
-import { BadRequestException, ValidationPipe } from '@nestjs/common';
+import { BadRequestException, UnprocessableEntityException, ValidationPipe } from '@nestjs/common';
 import {
   CreatePlannedVisitRequestDto,
   CreateVisitActivityRequestDto,
+  UpdatePlannedVisitRequestDto,
 } from '../swagger/api.models.js';
 
 const validationPipe = new ValidationPipe({
   transform: true,
   whitelist: true,
   forbidNonWhitelisted: true,
+});
+
+const updateValidationPipe = new ValidationPipe({
+  transform: true,
+  whitelist: true,
+  forbidNonWhitelisted: true,
+  exceptionFactory: (errors) => new UnprocessableEntityException(errors),
 });
 
 describe('DTOs de visitas previstas', () => {
@@ -32,6 +40,43 @@ describe('DTOs de visitas previstas', () => {
       { type: 'body', metatype: CreatePlannedVisitRequestDto },
     );
     expect(result).toMatchObject({ name: 'Consulta inicial', order: 1, description: null });
+  });
+
+  it('valida campos parciais da visita e transforma strings vazias em null quando permitido', async () => {
+    const result = await updateValidationPipe.transform(
+      { name: ' Consulta de retorno ', intervalDays: 0, description: '   ' },
+      { type: 'body', metatype: UpdatePlannedVisitRequestDto },
+    );
+    expect(result).toMatchObject({
+      name: 'Consulta de retorno',
+      intervalDays: 0,
+      description: null,
+    });
+
+    await expect(updateValidationPipe.transform(
+      { name: '   ' },
+      { type: 'body', metatype: UpdatePlannedVisitRequestDto },
+    )).rejects.toThrow(UnprocessableEntityException);
+    await expect(updateValidationPipe.transform(
+      { name: null },
+      { type: 'body', metatype: UpdatePlannedVisitRequestDto },
+    )).rejects.toThrow(UnprocessableEntityException);
+    await expect(updateValidationPipe.transform(
+      { order: 0 },
+      { type: 'body', metatype: UpdatePlannedVisitRequestDto },
+    )).rejects.toThrow(UnprocessableEntityException);
+    await expect(updateValidationPipe.transform(
+      { order: null },
+      { type: 'body', metatype: UpdatePlannedVisitRequestDto },
+    )).rejects.toThrow(UnprocessableEntityException);
+    await expect(updateValidationPipe.transform(
+      { intervalDays: -1 },
+      { type: 'body', metatype: UpdatePlannedVisitRequestDto },
+    )).rejects.toThrow(UnprocessableEntityException);
+    await expect(updateValidationPipe.transform(
+      { unexpected: true },
+      { type: 'body', metatype: UpdatePlannedVisitRequestDto },
+    )).rejects.toThrow(UnprocessableEntityException);
   });
 
   it('valida e transforma os campos obrigatórios e opcionais da atividade', async () => {

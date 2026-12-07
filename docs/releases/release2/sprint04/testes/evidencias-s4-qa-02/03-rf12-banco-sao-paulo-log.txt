@@ -1,0 +1,64 @@
+
+> clinicalstudypb-web@0.1.0 cypress:run
+> cypress run --browser electron --config baseUrl=http://localhost:5174 --expose apiUrl=http://localhost:3100 --spec cypress/e2e/rf12-rf13-agendamento-situacao.cy.ts
+
+
+
+====================================================================================================
+
+  (Run Starting)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Cypress:        16.2.0                                                                         │
+  │ Browser:        Electron 146 (headless) (deprecated)                                           │
+  │ Node Version:   v24.13.1 (C:\Program Files\nodejs\node.exe)                                    │
+  │ Specs:          1 found (rf12-rf13-agendamento-situacao.cy.ts)                                 │
+  │ Searched:       C:\dev\ClinicalStudyPB\web\cypress\e2e\rf12-rf13-agendamento-situacao.cy.ts    │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+Warning: The Electron browser is deprecated as a test browser and will be removed in a future version of Cypress.
+
+Switch to Chrome or another installed browser to avoid a breaking change when you upgrade.
+
+Read more about supported browsers: https://on.cypress.io/launching-browsers
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  rf12-rf13-agendamento-situacao.cy.ts                                            (1 of 1)
+
+
+  S3-QA-06 — RF12 agendamento → RF13 situação (Web + API + PostgreSQL)
+    √ agenda uma visita pela interface, registra Realizada e confirma a persistência após recarregar (8853ms)
+
+
+  1 passing (9s)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        1                                                                                │
+  │ Passing:      1                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     9 seconds                                                                        │
+  │ Spec Ran:     rf12-rf13-agendamento-situacao.cy.ts                                             │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+====================================================================================================
+
+  (Run Finished)
+
+
+       Spec                                              Tests  Passing  Failing  Pending  Skipped  
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ ✔  rf12-rf13-agendamento-situacao.cy.t      00:09        1        1        -        -        - │
+  │    s                                                                                           │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+    ✔  All specs passed!                        00:09        1        1        -        -        -  
+

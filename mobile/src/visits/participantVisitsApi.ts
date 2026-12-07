@@ -15,6 +15,8 @@ export interface ParticipantVisit {
   scheduledAt: string;
   status: VisitStatus;
   realizedAt: string | null;
+  attendanceConfirmed: boolean;
+  confirmedAt: string | null;
 }
 
 // Optional presentation metadata: never manufacture these fields for API data.
@@ -27,6 +29,15 @@ export interface Visit extends ParticipantVisit {
 
 export interface ParticipantVisitsService {
   listForAuthenticatedParticipant(scope: VisitScope, client: AuthenticatedHttpClient): Promise<Visit[]>;
+  confirmAttendance(client: AuthenticatedHttpClient, scheduledVisitId: string): Promise<VisitConfirmationResponse>;
+}
+
+export interface VisitConfirmationResponse {
+  scheduledVisitId: string | number;
+  scheduledDate: string;
+  status: VisitStatus;
+  attendanceConfirmed: boolean;
+  confirmedAt: string;
 }
 
 function isParticipantVisit(value: unknown): value is ParticipantVisit {
@@ -35,7 +46,19 @@ function isParticipantVisit(value: unknown): value is ParticipantVisit {
     && Number.isInteger(value.plannedVisitOrder)
     && isDate(value.scheduledAt)
     && ['Agendada', 'Realizada', 'Ausente', 'Cancelada'].includes(value.status as string)
-    && (value.realizedAt === null || isDate(value.realizedAt));
+    && (value.realizedAt === null || isDate(value.realizedAt))
+    && typeof value.attendanceConfirmed === 'boolean'
+    && (value.confirmedAt === null || isDate(value.confirmedAt))
+    && (!value.attendanceConfirmed || isDate(value.confirmedAt));
+}
+
+export function isVisitConfirmationResponse(value: unknown): value is VisitConfirmationResponse {
+  return isRecord(value)
+    && (typeof value.scheduledVisitId === 'string' || typeof value.scheduledVisitId === 'number')
+    && isDate(value.scheduledDate)
+    && value.status === 'Agendada'
+    && value.attendanceConfirmed === true
+    && isDate(value.confirmedAt);
 }
 
 // No /studies/:id/visits fallback: that route is RF06 and is not participant data.
@@ -44,6 +67,9 @@ export const participantVisitsService: ParticipantVisitsService = {
     const data = await client.get(`/me/visits?scope=${encodeURIComponent(scope)}`);
     if (!Array.isArray(data) || !data.every(isParticipantVisit)) throw invalidListResponse();
     return data;
+  },
+  async confirmAttendance() {
+    throw new Error('A confirmação real ainda não está disponível nesta versão.');
   },
 };
 

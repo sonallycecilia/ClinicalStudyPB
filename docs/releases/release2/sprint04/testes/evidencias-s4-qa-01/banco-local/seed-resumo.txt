@@ -1,0 +1,3 @@
+Contagem (usuarios estudos) após 1º seed: 4 3
+Contagem (usuarios estudos) após 2º seed: 4 3
+Seed recusado sem ALLOW_DEMO_SEED=true, como esperado.

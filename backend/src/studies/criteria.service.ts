@@ -133,7 +133,7 @@ export class CriteriaService {
         );
       }
       return rows[0];
-    });
+    }, researcherId);
   }
 
   private async assertStudyAccess(studyId: string, researcherId: string): Promise<void> {

@@ -373,7 +373,7 @@ export class CandidatesService {
         participantsLinked: participantsLinked + 1,
         participantLimit: Number(updatedStudy.rows[0].participantLimit),
       };
-    });
+    }, userId);
   }
 
   async evaluate(
@@ -506,7 +506,7 @@ export class CandidatesService {
         status,
         evaluations: evaluationsResult.rows,
       };
-    });
+    }, evaluatorId);
   }
 
   async getEligibilityAssessment(

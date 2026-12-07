@@ -175,7 +175,7 @@ const registerWithdrawal = async (request: AuthenticatedRequest, studyId: string
 /** Resposta simulada para desenvolvimento sem backend (VITE_PARTICIPANTS_MOCK=true). */
 export const MOCK_PARTICIPANTS: readonly Participant[] = [
   { participationId: 'mock-p1', candidateId: 'mock-c1', studyId: 'mock-s1', name: 'Bianca Oliveira', status: 'Ativo', includedAt: '2026-10-05', withdrawnAt: null, withdrawalReason: null },
-  { participationId: 'mock-p2', candidateId: 'mock-c2', studyId: 'mock-s1', name: 'Rafael Lima', status: 'Ativo', includedAt: '2026-10-12', withdrawnAt: null, withdrawalReason: null },
+  { participationId: 'mock-p2', candidateId: 'mock-c2', studyId: 'mock-s1', name: 'Lucas Martins', status: 'Ativo', includedAt: '2026-10-12', withdrawnAt: null, withdrawalReason: null },
 ];
 export const mockListByStudy: ParticipantsByStudyQuery = async (_request, studyId) => MOCK_PARTICIPANTS.map((item) => ({ ...item, studyId }));
 
