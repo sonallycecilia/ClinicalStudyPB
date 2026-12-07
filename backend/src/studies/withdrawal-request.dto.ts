@@ -34,6 +34,9 @@ export class WithdrawalRequestResponseDto {
   @ApiProperty({ type: String, nullable: true })
   reason!: string | null;
 
+  @ApiPropertyOptional({ example: 'Bianca Oliveira', nullable: true })
+  participantName?: string | null;
+
   @ApiProperty({ type: String, format: 'date-time' })
   requestedAt!: string;
 

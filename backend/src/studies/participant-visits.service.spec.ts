@@ -57,6 +57,13 @@ describe('ParticipantVisitsService — RF12, RF13 e RF16', () => {
         resourceLabel?: string,
       ) => Promise<{ researcherId: string }>
     >;
+    assertAssignedTeamStudyReadAccess: jest.Mock<
+      (
+        id: string,
+        userId: string,
+        resourceLabel?: string,
+      ) => Promise<{ researcherId: string }>
+    >;
     assertTeamStudyWriteAccess: jest.Mock<
       (id: string, userId: string) => Promise<{ researcherId: string }>
     >;
@@ -76,6 +83,15 @@ describe('ParticipantVisitsService — RF12, RF13 e RF16', () => {
     };
     studies = {
       assertTeamStudyReadAccess: jest
+        .fn<
+          (
+            id: string,
+            userId: string,
+            resourceLabel?: string,
+          ) => Promise<{ researcherId: string }>
+        >()
+        .mockResolvedValue({ researcherId }),
+      assertAssignedTeamStudyReadAccess: jest
         .fn<
           (
             id: string,
@@ -1041,6 +1057,139 @@ describe('ParticipantVisitsService — RF12, RF13 e RF16', () => {
         ),
       ).rejects.toBe(databaseError);
       expect(database.transaction).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('S4-PO-07 — consulta e decisão dos pedidos', () => {
+    it('lista reagendamentos autorizados com nomes e participaçao', async () => {
+      database.query.mockResolvedValue({
+        rows: [{
+          requestId: '00000000-0000-4000-8000-000000000101',
+          participationId,
+          scheduledVisitId,
+          participantName: 'Participante Teste',
+          visitName: 'Consulta inicial',
+          requestStatus: 'Pendente',
+          scheduledDate: '2026-12-04',
+          suggestedDate: '2026-12-07',
+          reason: 'Avaliação da faculdade',
+        }],
+        rowCount: 1,
+      });
+
+      await expect(
+        service.listRescheduleRequests(studyId, researcherId, 'Pendente'),
+      ).resolves.toEqual([expect.objectContaining({
+        participantName: 'Participante Teste',
+        visitName: 'Consulta inicial',
+      })]);
+      expect(database.query.mock.calls[0]?.[1]).toEqual([studyId, 'Pendente']);
+      expect(database.query.mock.calls[0]?.[0]).toContain('"participantName"');
+      expect(database.query.mock.calls[0]?.[0]).toContain('"visitName"');
+    });
+
+    it('reenvia uma decisão já aceita sem alterar a visita novamente', async () => {
+      const requestId = '00000000-0000-4000-8000-000000000102';
+      database.query
+        .mockResolvedValueOnce({
+          rows: [{ status: 'execução' }],
+          rowCount: 1,
+        })
+        .mockResolvedValueOnce({
+          rows: [{
+            status: 'Aceita',
+            id_visita: scheduledVisitId,
+            visit_status: 'Agendada',
+            participation_status: 'Ativo',
+            scheduled_date: '2026-12-04',
+            suggested_date: '2026-12-07',
+            future: true,
+          }],
+          rowCount: 1,
+        })
+        .mockResolvedValueOnce({
+          rows: [{
+            requestId,
+            scheduledVisitId,
+            requestStatus: 'Aceita',
+            scheduledDate: '2026-12-07',
+            suggestedDate: '2026-12-07',
+          }],
+          rowCount: 1,
+        });
+
+      await expect(
+        service.decideReschedule(studyId, requestId, researcherId, 'Aceita'),
+      ).resolves.toMatchObject({
+        requestId,
+        requestStatus: 'Aceita',
+      });
+      expect(database.query.mock.calls.some(([sql]) =>
+        String(sql).includes('UPDATE visitas'),
+      )).toBe(false);
+    });
+
+    it('lista retiradas pendentes ou efetivadas pelo filtro', async () => {
+      database.query.mockResolvedValue({
+        rows: [{
+          requestId: '00000000-0000-4000-8000-000000000103',
+          studyId,
+          participationId,
+          requestStatus: 'Efetivada',
+          participantName: 'Participante Teste',
+        }],
+        rowCount: 1,
+      });
+
+      await expect(
+        service.listWithdrawalRequests(studyId, researcherId, 'Efetivada'),
+      ).resolves.toEqual([expect.objectContaining({
+        requestStatus: 'Efetivada',
+        participantName: 'Participante Teste',
+      })]);
+      expect(database.query.mock.calls[0]?.[1]).toEqual([studyId, 'Efetivada']);
+    });
+
+    it('reenvia efetivação já concluída com o resultado original', async () => {
+      const requestId = '00000000-0000-4000-8000-000000000104';
+      database.query
+        .mockResolvedValueOnce({
+          rows: [{ status: 'execução' }],
+          rowCount: 1,
+        })
+        .mockResolvedValueOnce({
+          rows: [{
+            participationId,
+            processada_em: '2026-12-03T14:00:00.000Z',
+            status: 'Retirado',
+            includedAt: '2026-11-01',
+            today: '2026-12-03',
+            motivo: null,
+          }],
+          rowCount: 1,
+        })
+        .mockResolvedValueOnce({
+          rows: [{
+            requestId,
+            studyId,
+            participationId,
+            requestStatus: 'Efetivada',
+            participationStatus: 'Retirado',
+            completedAt: '2026-12-03T14:00:00.000Z',
+          }],
+          rowCount: 1,
+        });
+
+      await expect(
+        service.completeWithdrawal(studyId, requestId, researcherId),
+      ).resolves.toMatchObject({
+        requestId,
+        requestStatus: 'Efetivada',
+        participationStatus: 'Retirado',
+      });
+      expect(database.query.mock.calls.some(([sql]) =>
+        String(sql).includes('UPDATE participacoes_estudo'),
+      )).toBe(false);
     });
   });
 });
