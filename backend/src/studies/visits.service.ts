@@ -64,7 +64,7 @@ export class VisitsService {
   ) {}
 
   async list(studyId: string, userId: string): Promise<PlannedVisit[]> {
-    await this.studiesService.assertTeamStudyReadAccess(studyId, userId, 'visitas previstas');
+    await this.studiesService.assertAssignedTeamStudyReadAccess(studyId, userId, 'visitas previstas');
     const { rows } = await this.database.query<PlannedVisitRow>(
       `SELECT ${PLANNED_VISIT_COLUMNS}
        FROM visitas_previstas
@@ -202,7 +202,7 @@ export class VisitsService {
     visitId: string,
     userId: string,
   ): Promise<VisitActivity[]> {
-    await this.studiesService.assertTeamStudyReadAccess(studyId, userId, 'atividades de visitas previstas');
+    await this.studiesService.assertAssignedTeamStudyReadAccess(studyId, userId, 'atividades de visitas previstas');
     if (!await this.findForStudy(studyId, visitId)) {
       throw new NotFoundException('Visita prevista não encontrada neste estudo.');
     }

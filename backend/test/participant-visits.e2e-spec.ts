@@ -1394,6 +1394,14 @@ describe('Participantes e visitas agendadas (E2E)', () => {
     await request(api())
       .get(`/studies/${study.id}/visits`)
       .set('Authorization', bearer(coordinatorToken))
+      .expect(403);
+    await request(api())
+      .put(`/studies/${study.id}/coordinators/${coordinator.id}`)
+      .set('Authorization', bearer(adminToken))
+      .expect(200);
+    await request(api())
+      .get(`/studies/${study.id}/visits`)
+      .set('Authorization', bearer(coordinatorToken))
       .expect(200)
       .expect(({ body }) => {
         expect(body.map((plannedVisit: { order: number }) => plannedVisit.order)).toEqual([1, 2]);

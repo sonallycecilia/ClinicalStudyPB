@@ -1,5 +1,5 @@
 import {
-  accounts, api, createCandidate, createCriterion, evaluateCandidate, login, recordConsent, transitionStudy,
+  accounts, api, assignDemoCoordinator, createCandidate, createCriterion, evaluateCandidate, login, recordConsent, transitionStudy, visitDateTimeToday,
 } from '../support/rf05-rf11';
 import type { Candidate, Criterion, Inclusion, Study, Visit } from '../support/rf05-rf11';
 
@@ -56,7 +56,7 @@ function createFixture(): Cypress.Chainable<Fixture> {
                     ).then(({ status: inclusionStatus, body }) => {
                       expect(inclusionStatus, 'include participant').to.equal(201);
                       expect(body.participationStatus).to.equal('Ativo');
-                      return { researcherToken, study, participantName, plannedVisitName };
+                      return assignDemoCoordinator(study.id).then(() => ({ researcherToken, study, participantName, plannedVisitName }));
                     });
                   });
                 }))));
@@ -65,23 +65,10 @@ function createFixture(): Cypress.Chainable<Fixture> {
   }));
 }
 
-// Data e hora no passado recente, sem recuar para antes do início do dia civil de Brasília:
-// o formulário recusa agendamento anterior ao dia da inclusão, e o runner do CI usa UTC.
-function recentPastDateTime(minutesAgo = 2): string {
-  const now = new Date();
-  const saoPauloDay = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(now);
-  const startOfSaoPauloDay = new Date(`${saoPauloDay}T00:00:00-03:00`);
-  const target = new Date(Math.max(now.getTime() - minutesAgo * 60_000, startOfSaoPauloDay.getTime()));
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${target.getFullYear()}-${pad(target.getMonth() + 1)}-${pad(target.getDate())}T${pad(target.getHours())}:${pad(target.getMinutes())}`;
-}
-
 describe('S3-QA-06 — RF12 agendamento → RF13 situação (Web + API + PostgreSQL)', () => {
   it('agenda uma visita pela interface, registra Realizada e confirma a persistência após recarregar', () => {
     createFixture().then(({ researcherToken, study, participantName, plannedVisitName }) => {
-      const scheduledAt = recentPastDateTime();
+      const scheduledAt = visitDateTimeToday();
 
       cy.visit('/login', {
         onBeforeLoad(window) {

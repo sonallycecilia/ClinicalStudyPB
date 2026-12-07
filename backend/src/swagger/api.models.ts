@@ -1,3 +1,4 @@
+import { WithdrawalRequestResponseDto } from '../studies/withdrawal-request.dto.js';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
@@ -1011,6 +1012,12 @@ export class ParticipantStudyDetailsResponseDto
 }
 
 export class ParticipantStudyResponseDto implements ParticipantStudy {
+  @ApiProperty({ type: String, nullable: true })
+  withdrawalReason!: string | null;
+
+  @ApiProperty({ type: WithdrawalRequestResponseDto, nullable: true })
+  withdrawalRequest!: WithdrawalRequestResponseDto | null;
+
   @ApiProperty({ format: 'uuid' })
   participationId!: string;
 
@@ -1028,6 +1035,15 @@ export class ParticipantStudyResponseDto implements ParticipantStudy {
 }
 
 export class ParticipantVisitResponseDto implements ParticipantVisit {
+  @ApiProperty({ format: 'date' })
+  scheduledDate!: string;
+  @ApiProperty()
+  attendanceConfirmed!: boolean;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  confirmedAt!: string | null;
+  @ApiProperty({ type: 'object', nullable: true, additionalProperties: true })
+  latestRescheduleRequest!: ParticipantVisit['latestRescheduleRequest'];
+
   @ApiProperty({ format: 'uuid' })
   id!: string;
 

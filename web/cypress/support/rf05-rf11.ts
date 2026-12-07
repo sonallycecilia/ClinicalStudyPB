@@ -8,7 +8,7 @@ export const accounts = {
 
 export const missingId = '00000000-0000-4000-8000-000000000099';
 
-type HttpMethod = 'GET' | 'POST' | 'PATCH';
+type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'PUT';
 type ApiResult<T> = Cypress.Response<T>;
 export type Session = { accessToken: string; user: { id: string } };
 export type Study = {
@@ -79,6 +79,22 @@ export function login(account: keyof typeof accounts = 'researcher'): Cypress.Ch
     expect(response.status, `login for ${credentials.email}`).to.equal(201);
     return response.body;
   });
+}
+
+export function assignDemoCoordinator(studyId: string) {
+  return login('coordinator').then(({ user }) =>
+    login('administrator').then(({ accessToken }) =>
+      api('PUT', `/studies/${studyId}/coordinators/${user.id}`, accessToken).then(({ status, body }) => {
+        expect(status, 'vincular Coordenador ao estudo').to.equal(200);
+        expect(body).to.include({ studyId, coordinatorId: user.id });
+      })));
+}
+
+export function visitDateTimeToday(): string {
+  // O backend compara a data civil em Sao Paulo, inclusive perto da meia-noite.
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
 }
 
 export function createStudy(token: string, participantLimit = 5): Cypress.Chainable<Study> {
