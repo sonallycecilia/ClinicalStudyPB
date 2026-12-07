@@ -32,7 +32,8 @@ describe('CandidateForm', () => {
     expect(screen.getByText('Selecione uma conta participante.')).toBeTruthy();
     const name = screen.getByLabelText(/Nome completo/);
     expect(name.getAttribute('aria-invalid')).toBe('true');
-    expect(name.getAttribute('aria-describedby')).toBe('candidate-name-error');
+    expect(name.getAttribute('aria-describedby')).toBe('candidate-name-hint candidate-name-error');
+    expect(document.getElementById('candidate-name-hint')?.textContent).toContain('Somente leitura');
     expect(document.activeElement).toBe(name);
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -116,7 +117,8 @@ describe('CandidateForm', () => {
     const email = screen.getByLabelText('E-mail (opcional)');
     fireEvent.change(email, { target: { value: 'invalido' } });
     fireEvent.blur(email);
-    expect(document.getElementById(email.getAttribute('aria-describedby')!)?.textContent).toContain('e-mail válido');
+    expect(email.getAttribute('aria-describedby')).toBe('candidate-email-hint candidate-email-error');
+    expect(document.getElementById('candidate-email-error')?.textContent).toContain('e-mail válido');
     expect((email as HTMLInputElement).value).toBe('invalido');
     fireEvent.change(email, { target: { value: '' } });
     expect(screen.queryByRole('alert')).toBeNull();
