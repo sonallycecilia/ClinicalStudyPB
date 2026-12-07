@@ -1,0 +1,73 @@
+# S4-QA-03, fluxo 1: abertura limpa, login, estudos, termo pendente e aceite.
+# É o único fluxo que limpa os dados do app, e só antes do primeiro login.
+# Variáveis (passadas com -e): EMAIL, PASSWORD, STUDY_TITLE, CONSENT_VERSION.
+appId: com.anonymous.clinicalstudypb
+name: S4-QA-03 · login e aceite do termo
+tags:
+  - s4-qa-03
+---
+# Etapa 1: inicialização limpa.
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: subflows/s4-qa-03-fechar-anr-sistema.yaml
+- extendedWaitUntil:
+    visible: "Bem-vindo de volta"
+    timeout: 60000
+- takeScreenshot: 01-login
+
+# Etapa 2: login com a conta criada pela massa (POST /auth/login).
+- runFlow: subflows/s4-qa-03-fechar-anr-sistema.yaml
+- tapOn: "Digite seu e-mail"
+- inputText: ${EMAIL}
+# Fecha o teclado antes de trocar de campo: com ele aberto, a tela se desloca e o toque não muda o foco.
+- hideKeyboard
+- assertVisible: ${EMAIL}
+- tapOn: "Digite sua senha"
+- inputText: ${PASSWORD}
+- hideKeyboard
+# Confere que a senha não foi parar no campo de e-mail.
+- assertVisible: ${EMAIL}
+- tapOn:
+    text: "Entrar"
+    enabled: true
+- extendedWaitUntil:
+    visible: "Meus Estudos Clínicos"
+    timeout: 30000
+- assertNotVisible: "Bem-vindo de volta"
+
+# Etapa 3: estudos da conta (GET /me/studies).
+- scrollUntilVisible:
+    element: "Ver detalhes de ${STUDY_TITLE}"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: 02-meus-estudos
+- tapOn: "Ver detalhes de ${STUDY_TITLE}"
+
+# Etapa 4: termo do servidor (GET /me/consents), pendente, com os detalhes bloqueados.
+- extendedWaitUntil:
+    visible: "TERMO SIMULADO DE PARTICIPAÇÃO NO ESTUDO"
+    timeout: 30000
+- assertVisible: "${STUDY_TITLE} · Versão ${CONSENT_VERSION}"
+- assertVisible: "Li e aceito"
+- assertNotVisible: "DETALHES DO ESTUDO"
+- takeScreenshot: 03-termo-pendente
+- scrollUntilVisible:
+    element: ".*Ao selecionar “Li e aceito”, você confirma que leu esta versão do termo simulado.*"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: 04-termo-lido
+
+# Etapa 5: aceite pela interface (POST /me/consents e nova consulta ao servidor).
+- tapOn: "Li e aceito"
+- extendedWaitUntil:
+    visible: "Aceite confirmado"
+    timeout: 30000
+- assertVisible: "Versão ${CONSENT_VERSION} · .*"
+- takeScreenshot: 05-aceite-confirmado
+- tapOn: "Acessar estudo"
+- extendedWaitUntil:
+    visible: "DETALHES DO ESTUDO"
+    timeout: 20000
+- assertVisible: "${STUDY_TITLE}"
+- takeScreenshot: 06-detalhes-liberados

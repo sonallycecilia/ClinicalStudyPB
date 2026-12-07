@@ -1,0 +1,102 @@
+12:56:09.364 [ INFO] maestro.cli.report.TestDebugReporter.logSystemInfo: Debug output path: C:\s4qa03\evidencias\maestro-2-reabertura-debug
+12:56:09.379 [ INFO] MAESTRO.logSystemInfo: ---- System Info ----
+12:56:09.380 [ INFO] MAESTRO.logSystemInfo: Maestro Version: 2.13.0
+12:56:09.388 [ INFO] MAESTRO.logSystemInfo: CI: Undefined
+12:56:09.388 [ INFO] MAESTRO.logSystemInfo: OS Name: Windows 11
+12:56:09.389 [ INFO] MAESTRO.logSystemInfo: OS Version: 10.0
+12:56:09.389 [ INFO] MAESTRO.logSystemInfo: Architecture: amd64
+12:56:09.394 [ INFO] MAESTRO.logSystemInfo: Java Version: 17
+12:56:09.400 [ INFO] MAESTRO.logSystemInfo: Xcode Version: null
+12:56:09.408 [ INFO] MAESTRO.logSystemInfo: Flutter Version: Undefined
+12:56:09.414 [ INFO] MAESTRO.logSystemInfo: Flutter Channel: Undefined
+12:56:09.414 [ INFO] MAESTRO.logSystemInfo: ---------------------
+12:56:09.415 [DEBUG] io.micrometer.common.util.internal.logging.InternalLoggerFactory.newDefaultFactory: Using SLF4J as the default logging framework
+12:56:11.465 [ INFO] maestro.cli.command.TestCommand.runShardSuite: [shard 1] Selected device emulator-5554 using port 63849 with execution plan ExecutionPlan(flowsToRun=[C:\dev\ClinicalStudyPB\.maestro\flows\s4-qa-03-reabertura.yaml], sequence=FlowSequence(flows=[], continueOnFailure=true), workspaceConfig=WorkspaceConfig(flows=null, includeTags=null, excludeTags=null, executionOrder=null, baselineBranch=null, notifications=null, disableRetries=false, platform=PlatformConfiguration(android=AndroidConfiguration(disableAnimations=false), ios=IOSConfiguration(disableAnimations=false, snapshotKeyHonorModalViews=null)), testOutputDir=null))
+12:56:17.072 [ INFO] maestro.cli.runner.TestSuiteInteractor.runFlow:  Running flow S4-QA-03 · reabertura com sessão restaurada e aceite mantido
+12:56:17.108 [ INFO] maestro.Maestro.cachedDeviceInfo_delegate$lambda$0: Getting device info
+12:56:17.781 [ INFO] maestro.Maestro.cachedDeviceInfo_delegate$lambda$0: Got device info: DeviceInfo(platform=ANDROID, widthPixels=1080, heightPixels=2400, widthGrid=1080, heightGrid=2400)
+12:56:18.179 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Define variables RUNNING
+12:56:18.193 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Define variables COMPLETED
+12:56:18.213 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+12:56:18.214 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+12:56:18.215 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Launch app "com.anonymous.clinicalstudypb" without stopping app RUNNING
+12:56:19.406 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission android.permission.READ_EXTERNAL_STORAGE for app com.anonymous.clinicalstudypb: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: Package com.anonymous.clinicalstudypb has not requested permission android.permission.READ_EXTERNAL_STORAGE
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1423)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1337)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:551)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:609)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2672)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:291)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6350)
+	at android.os.Binder.shellCommand(Binder.java:1068)
+	at android.os.Binder.onTransact(Binder.java:888)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4352)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6334)
+	at android.os.Binder.execTransactInternal(Binder.java:1344)
+	at android.os.Binder.execTransact(Binder.java:1275)
+
+12:56:19.517 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission android.permission.WRITE_EXTERNAL_STORAGE for app com.anonymous.clinicalstudypb: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: Package com.anonymous.clinicalstudypb has not requested permission android.permission.WRITE_EXTERNAL_STORAGE
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1423)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1337)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:551)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:609)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2672)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:291)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6350)
+	at android.os.Binder.shellCommand(Binder.java:1068)
+	at android.os.Binder.onTransact(Binder.java:888)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4352)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6334)
+	at android.os.Binder.execTransactInternal(Binder.java:1344)
+	at android.os.Binder.execTransact(Binder.java:1275)
+
+12:56:19.665 [ INFO] maestro.Maestro.launchApp$lambda$6: Launching app com.anonymous.clinicalstudypb
+12:56:19.821 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Launch app "com.anonymous.clinicalstudypb" without stopping app COMPLETED
+12:56:19.822 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run subflows/s4-qa-03-fechar-anr-sistema.yaml RUNNING
+12:56:19.824 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+12:56:19.824 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+12:56:19.828 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Repeat while ".*isn't responding.*" is visible (up to 10 times) RUNNING
+12:56:27.176 [ INFO] maestro.orchestra.Orchestra.executeSubflowCommands: [Command execution subflow] CommandSkipped: null
+12:56:27.177 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Repeat while ".*isn't responding.*" is visible (up to 10 times) SKIPPED
+12:56:27.177 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run subflows/s4-qa-03-fechar-anr-sistema.yaml COMPLETED
+12:56:27.178 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Meus Estudos Clínicos" is visible RUNNING
+12:56:27.402 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Meus Estudos Clínicos" is visible COMPLETED
+12:56:27.402 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Bem-vindo de volta" is not visible RUNNING
+12:56:28.337 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Bem-vindo de volta" is not visible COMPLETED
+12:56:28.338 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot 08-sessao-restaurada RUNNING
+12:56:28.343 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+12:56:28.362 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+12:56:28.834 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot 08-sessao-restaurada COMPLETED
+12:56:28.835 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Scrolling DOWN until "Ver detalhes de ${STUDY_TITLE}" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled RUNNING
+12:56:31.339 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Scrolling try count: 0, DeviceWidth: 1080, DeviceWidth: 2400
+12:56:31.346 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Element bounds: Bounds(x=124, y=1798, width=849, height=116)
+12:56:31.349 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Visibility Percent: 1.0
+12:56:31.404 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Command centerElement: ScrollUntilVisibleCommand(selector=ElementSelector(textRegex=Ver detalhes de S4-QA-03 Estudo 1796658823128-34a568, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), direction=DOWN, scrollDuration=601, visibilityPercentage=100, timeout=20000, waitToSettleTimeoutMs=null, centerElement=false, originalSpeedValue=40, label=null, optional=false).centerElement
+12:56:31.405 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: visibilityPercentageNormalized: 1.0
+12:56:31.406 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Scrolling DOWN until "Ver detalhes de ${STUDY_TITLE}" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled COMPLETED
+12:56:31.408 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "Ver detalhes de ${STUDY_TITLE}" RUNNING
+12:56:31.877 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=, accessibilityText=Ver detalhes de S4-QA-03 Estudo 1796658823128-34a568, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=true, bounds=[124,1798][973,1914], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.Button, important-for-accessibility=true, error=}, children=[TreeNode(attributes={text=Acessar estudo, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[166,1826][449,1884], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), TreeNode(attributes={text=, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[889,1835][931,1877], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.LinearLayout, important-for-accessibility=false, error=}, children=[TreeNode(attributes={text=, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[889,1835][931,1877], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.FrameLayout, important-for-accessibility=false, error=}, children=[TreeNode(attributes={text=, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[889,1835][931,1877], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.ImageView, important-for-accessibility=false, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false)], clickable=false, enabled=true, focused=false, checked=false, selected=false)], clickable=false, enabled=true, focused=false, checked=false, selected=false)], clickable=true, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=124, y=1798, width=849, height=116))
+12:56:33.282 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+12:56:33.291 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (548, 1856) using hierarchy based logic for wait
+12:56:35.806 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+12:56:35.806 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "Ver detalhes de ${STUDY_TITLE}" COMPLETED
+12:56:35.806 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "DETALHES DO ESTUDO" is visible RUNNING
+12:56:36.047 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "DETALHES DO ESTUDO" is visible COMPLETED
+12:56:36.047 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "TERMO SIMULADO DE PARTICIPAÇÃO NO ESTUDO" is not visible RUNNING
+12:56:36.944 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "TERMO SIMULADO DE PARTICIPAÇÃO NO ESTUDO" is not visible COMPLETED
+12:56:36.944 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Li e aceito" is not visible RUNNING
+12:56:37.921 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Li e aceito" is not visible COMPLETED
+12:56:37.921 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "${STUDY_TITLE}" is visible RUNNING
+12:56:38.134 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "${STUDY_TITLE}" is visible COMPLETED
+12:56:38.134 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot 09-detalhes-apos-reabrir RUNNING
+12:56:38.136 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+12:56:38.137 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+12:56:38.416 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot 09-detalhes-apos-reabrir COMPLETED

@@ -1,0 +1,32 @@
+Carga do emulador antes do teste (m√©dia de 1 min): 1.33
+Dispositivo: sdk_gphone64_x86_64 | Android 14 | API 34 | ABI x86_64
+Maestro: 2.13.0
+-- Instala√ß√£o do APK: APROVADO (Success)
+Pacote: lastUpdateTime=2026-12-07 12:53:58 firstInstallTime=2026-12-07 12:53:58 
+== Fluxo 1: abertura limpa, login, estudos, termo e aceite
+-- Fluxo 1 (login, estudos, termo e aceite): APROVADO
+-- Banco depois do aceite: APROVADO (1 aceite, 1 sess√£o)
+== Visitas depois do aceite
+-- Visitas pela interface, depois do aceite: REPROVADO ([Failed] S4-QA-03 ∑ prÛximas visitas (34s) (Assertion is false: ".*formato inv·lido.*" is not visible))
+== Encerramento do app
+PID antes do encerramento: 9201
+-- Encerramento do processo: APROVADO (pid 9201 encerrado por am force-stop; pacote n√£o reinstalado; sem pm clear)
+== Fluxo 2: reabertura sem limpar dados
+PID depois da reabertura: 9800 (antes: 9201)
+-- Fluxo 2 (sess√£o restaurada e aceite mantido): APROVADO (novo pid 9800)
+== Visitas depois da reabertura
+-- Visitas pela interface, depois da reabertura: REPROVADO ([Failed] S4-QA-03 ∑ prÛximas visitas (34s) (Assertion is false: ".*formato inv·lido.*" is not visible))
+-- Banco e API depois da reabertura: APROVADO
+-- Logcat sem crash do app: APROVADO
+
+== Resumo por etapa
+Instala√ß√£o do APK: APROVADO (Success)
+Fluxo 1 (login, estudos, termo e aceite): APROVADO
+Banco depois do aceite: APROVADO (1 aceite, 1 sess√£o)
+Visitas pela interface, depois do aceite: REPROVADO ([Failed] S4-QA-03 ∑ prÛximas visitas (34s) (Assertion is false: ".*formato inv·lido.*" is not visible))
+Encerramento do processo: APROVADO (pid 9201 encerrado por am force-stop; pacote n√£o reinstalado; sem pm clear)
+Fluxo 2 (sess√£o restaurada e aceite mantido): APROVADO (novo pid 9800)
+Visitas pela interface, depois da reabertura: REPROVADO ([Failed] S4-QA-03 ∑ prÛximas visitas (34s) (Assertion is false: ".*formato inv·lido.*" is not visible))
+Banco e API depois da reabertura: APROVADO
+Logcat sem crash do app: APROVADO
+RESULTADO: REPROVADO

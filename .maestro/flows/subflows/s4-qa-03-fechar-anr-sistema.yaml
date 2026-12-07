@@ -1,0 +1,11 @@
+# S4-QA-03: fecha diálogos "isn't responding" do sistema do emulador (System UI ou system_server).
+# Depois de um boot lento, o Android pode empilhar vários desses diálogos; "Wait" fecha um por vez.
+# Toca em "Wait" enquanto houver um, no máximo 10 vezes. Não mexe no app nem nos dados dele.
+appId: com.anonymous.clinicalstudypb
+---
+- repeat:
+    times: 10
+    while:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"

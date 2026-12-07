@@ -1,0 +1,57 @@
+12:56:47.422 [ INFO] maestro.cli.report.TestDebugReporter.logSystemInfo: Debug output path: C:\s4qa03\evidencias\maestro-5-visitas-apos-reabrir-debug
+12:56:47.430 [ INFO] MAESTRO.logSystemInfo: ---- System Info ----
+12:56:47.430 [ INFO] MAESTRO.logSystemInfo: Maestro Version: 2.13.0
+12:56:47.440 [ INFO] MAESTRO.logSystemInfo: CI: Undefined
+12:56:47.441 [ INFO] MAESTRO.logSystemInfo: OS Name: Windows 11
+12:56:47.441 [ INFO] MAESTRO.logSystemInfo: OS Version: 10.0
+12:56:47.442 [ INFO] MAESTRO.logSystemInfo: Architecture: amd64
+12:56:47.449 [ INFO] MAESTRO.logSystemInfo: Java Version: 17
+12:56:47.547 [DEBUG] io.micrometer.common.util.internal.logging.InternalLoggerFactory.newDefaultFactory: Using SLF4J as the default logging framework
+12:56:47.565 [ INFO] MAESTRO.logSystemInfo: Xcode Version: null
+12:56:47.592 [ INFO] MAESTRO.logSystemInfo: Flutter Version: Undefined
+12:56:47.605 [ INFO] MAESTRO.logSystemInfo: Flutter Channel: Undefined
+12:56:47.606 [ INFO] MAESTRO.logSystemInfo: ---------------------
+12:56:49.764 [ INFO] maestro.cli.command.TestCommand.runShardSuite: [shard 1] Selected device emulator-5554 using port 53749 with execution plan ExecutionPlan(flowsToRun=[C:\dev\ClinicalStudyPB\.maestro\flows\s4-qa-03-visitas.yaml], sequence=FlowSequence(flows=[], continueOnFailure=true), workspaceConfig=WorkspaceConfig(flows=null, includeTags=null, excludeTags=null, executionOrder=null, baselineBranch=null, notifications=null, disableRetries=false, platform=PlatformConfiguration(android=AndroidConfiguration(disableAnimations=false), ios=IOSConfiguration(disableAnimations=false, snapshotKeyHonorModalViews=null)), testOutputDir=null))
+12:56:55.883 [ INFO] maestro.cli.runner.TestSuiteInteractor.runFlow:  Running flow S4-QA-03 · próximas visitas
+12:56:55.934 [ INFO] maestro.Maestro.cachedDeviceInfo_delegate$lambda$0: Getting device info
+12:56:56.684 [ INFO] maestro.Maestro.cachedDeviceInfo_delegate$lambda$0: Got device info: DeviceInfo(platform=ANDROID, widthPixels=1080, heightPixels=2400, widthGrid=1080, heightGrid=2400)
+12:56:57.030 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Define variables RUNNING
+12:56:57.067 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Define variables COMPLETED
+12:56:57.076 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+12:56:57.077 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+12:56:57.077 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run subflows/s4-qa-03-fechar-anr-sistema.yaml RUNNING
+12:56:57.080 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+12:56:57.080 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+12:56:57.083 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Repeat while ".*isn't responding.*" is visible (up to 10 times) RUNNING
+12:57:03.285 [ INFO] maestro.orchestra.Orchestra.executeSubflowCommands: [Command execution subflow] CommandSkipped: null
+12:57:03.286 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Repeat while ".*isn't responding.*" is visible (up to 10 times) SKIPPED
+12:57:03.286 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run subflows/s4-qa-03-fechar-anr-sistema.yaml COMPLETED
+12:57:03.287 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run flow when "Voltar aos meus estudos" is visible RUNNING
+12:57:03.538 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "Voltar aos meus estudos" RUNNING
+12:57:03.814 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Voltar aos meus estudos, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[160,742][605,800], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=160, y=742, width=445, height=58))
+12:57:05.253 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+12:57:05.270 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (382, 771) using hierarchy based logic for wait
+12:57:07.180 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+12:57:07.180 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "Voltar aos meus estudos" COMPLETED
+12:57:07.181 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run flow when "Voltar aos meus estudos" is visible COMPLETED
+12:57:07.181 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Meus Estudos Clínicos" is visible RUNNING
+12:57:07.643 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Meus Estudos Clínicos" is visible COMPLETED
+12:57:07.643 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "Visitas" RUNNING
+12:57:07.932 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Visitas, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[493,2237][588,2281], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=493, y=2237, width=95, height=44))
+12:57:09.266 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+12:57:09.269 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (540, 2259) using hierarchy based logic for wait
+12:57:10.528 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+12:57:10.529 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "Visitas" COMPLETED
+12:57:10.529 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Próximas visitas" is visible RUNNING
+12:57:10.698 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Próximas visitas" is visible COMPLETED
+12:57:10.698 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Ver detalhes de ${VISIT_NAME}|.*formato inválido.*" is visible RUNNING
+12:57:15.698 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Ver detalhes de ${VISIT_NAME}|.*formato inválido.*" is visible COMPLETED
+12:57:15.699 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot ${SHOT} RUNNING
+12:57:15.734 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+12:57:15.749 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+12:57:16.647 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot ${SHOT} COMPLETED
+12:57:16.648 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that ".*formato inválido.*" is not visible RUNNING
+12:57:27.782 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Assertion is false: ".*formato inválido.*" is not visible
+12:57:28.392 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+12:57:28.399 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+12:57:28.621 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that ".*formato inválido.*" is not visible FAILED

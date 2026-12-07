@@ -1,0 +1,36 @@
+# S4-QA-03, fluxo 2: reabertura do mesmo APK sem limpar dados.
+# O app foi encerrado com am force-stop antes deste fluxo (ver s4-qa-03-android-e2e.sh).
+# Sem clearState e sem clearKeychain: o token salvo no SecureStore precisa continuar lá.
+# Variáveis (passadas com -e): STUDY_TITLE.
+appId: com.anonymous.clinicalstudypb
+name: S4-QA-03 · reabertura com sessão restaurada e aceite mantido
+tags:
+  - s4-qa-03
+---
+# Etapas 7 e 8: abrir de novo e esperar a validação do token (GET /auth/me).
+- launchApp:
+    clearState: false
+    clearKeychain: false
+    stopApp: false
+- runFlow: subflows/s4-qa-03-fechar-anr-sistema.yaml
+- extendedWaitUntil:
+    visible: "Meus Estudos Clínicos"
+    timeout: 60000
+- assertNotVisible: "Bem-vindo de volta"
+- takeScreenshot: 08-sessao-restaurada
+
+# Estudos consultados de novo na API.
+- scrollUntilVisible:
+    element: "Ver detalhes de ${STUDY_TITLE}"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Ver detalhes de ${STUDY_TITLE}"
+
+# O termo não volta: a API devolve o aceite e os detalhes abrem direto.
+- extendedWaitUntil:
+    visible: "DETALHES DO ESTUDO"
+    timeout: 30000
+- assertNotVisible: "TERMO SIMULADO DE PARTICIPAÇÃO NO ESTUDO"
+- assertNotVisible: "Li e aceito"
+- assertVisible: "${STUDY_TITLE}"
+- takeScreenshot: 09-detalhes-apos-reabrir

@@ -1,0 +1,8 @@
+Picked up JAVA_TOOL_OPTIONS: -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8
+Picked up JAVA_TOOL_OPTIONS: -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8
+
+Waiting for flows to complete...
+[Passed] S4-QA-03 · login e aceite do termo (57s)
+
+1/1 Flow Passed in 57s
+

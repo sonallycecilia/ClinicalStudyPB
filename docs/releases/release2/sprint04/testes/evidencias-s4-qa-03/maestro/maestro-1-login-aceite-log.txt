@@ -1,0 +1,191 @@
+12:54:07.634 [DEBUG] io.micrometer.common.util.internal.logging.InternalLoggerFactory.newDefaultFactory: Using SLF4J as the default logging framework
+12:54:07.631 [ INFO] maestro.cli.report.TestDebugReporter.logSystemInfo: Debug output path: C:\s4qa03\evidencias\maestro-1-login-aceite-debug
+12:54:07.642 [ INFO] MAESTRO.logSystemInfo: ---- System Info ----
+12:54:07.643 [ INFO] MAESTRO.logSystemInfo: Maestro Version: 2.13.0
+12:54:07.651 [ INFO] MAESTRO.logSystemInfo: CI: Undefined
+12:54:07.652 [ INFO] MAESTRO.logSystemInfo: OS Name: Windows 11
+12:54:07.652 [ INFO] MAESTRO.logSystemInfo: OS Version: 10.0
+12:54:07.653 [ INFO] MAESTRO.logSystemInfo: Architecture: amd64
+12:54:07.657 [ INFO] MAESTRO.logSystemInfo: Java Version: 17
+12:54:07.666 [ INFO] MAESTRO.logSystemInfo: Xcode Version: null
+12:54:07.672 [ INFO] MAESTRO.logSystemInfo: Flutter Version: Undefined
+12:54:07.677 [ INFO] MAESTRO.logSystemInfo: Flutter Channel: Undefined
+12:54:07.677 [ INFO] MAESTRO.logSystemInfo: ---------------------
+12:54:09.864 [ INFO] maestro.cli.command.TestCommand.runShardSuite: [shard 1] Selected device emulator-5554 using port 63617 with execution plan ExecutionPlan(flowsToRun=[C:\dev\ClinicalStudyPB\.maestro\flows\s4-qa-03-login-aceite.yaml], sequence=FlowSequence(flows=[], continueOnFailure=true), workspaceConfig=WorkspaceConfig(flows=null, includeTags=null, excludeTags=null, executionOrder=null, baselineBranch=null, notifications=null, disableRetries=false, platform=PlatformConfiguration(android=AndroidConfiguration(disableAnimations=false), ios=IOSConfiguration(disableAnimations=false, snapshotKeyHonorModalViews=null)), testOutputDir=null))
+12:54:14.825 [ INFO] maestro.cli.runner.TestSuiteInteractor.runFlow:  Running flow S4-QA-03 � login e aceite do termo
+12:54:14.886 [ INFO] maestro.Maestro.cachedDeviceInfo_delegate$lambda$0: Getting device info
+12:54:15.631 [ INFO] maestro.Maestro.cachedDeviceInfo_delegate$lambda$0: Got device info: DeviceInfo(platform=ANDROID, widthPixels=1080, heightPixels=2400, widthGrid=1080, heightGrid=2400)
+12:54:16.007 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Define variables RUNNING
+12:54:16.038 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Define variables COMPLETED
+12:54:16.041 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+12:54:16.042 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+12:54:16.046 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Launch app "com.anonymous.clinicalstudypb" with clear state and clear keychain RUNNING
+12:54:16.050 [ INFO] maestro.Maestro.clearKeychain$lambda$11: Clearing keychain
+12:54:16.060 [ INFO] maestro.Maestro.clearAppState$lambda$9: Clearing app state com.anonymous.clinicalstudypb
+12:54:17.405 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission android.permission.READ_EXTERNAL_STORAGE for app com.anonymous.clinicalstudypb: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: Package com.anonymous.clinicalstudypb has not requested permission android.permission.READ_EXTERNAL_STORAGE
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1423)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1337)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:551)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:609)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2672)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:291)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6350)
+	at android.os.Binder.shellCommand(Binder.java:1068)
+	at android.os.Binder.onTransact(Binder.java:888)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4352)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6334)
+	at android.os.Binder.execTransactInternal(Binder.java:1344)
+	at android.os.Binder.execTransact(Binder.java:1275)
+
+12:54:17.503 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission android.permission.WRITE_EXTERNAL_STORAGE for app com.anonymous.clinicalstudypb: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: Package com.anonymous.clinicalstudypb has not requested permission android.permission.WRITE_EXTERNAL_STORAGE
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1423)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1337)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:551)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:609)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2672)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:291)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6350)
+	at android.os.Binder.shellCommand(Binder.java:1068)
+	at android.os.Binder.onTransact(Binder.java:888)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4352)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6334)
+	at android.os.Binder.execTransactInternal(Binder.java:1344)
+	at android.os.Binder.execTransact(Binder.java:1275)
+
+12:54:17.650 [ INFO] maestro.Maestro.launchApp$lambda$6: Launching app com.anonymous.clinicalstudypb
+12:54:17.650 [ INFO] maestro.Maestro.launchApp$lambda$6: Stopping com.anonymous.clinicalstudypb app during launch
+12:54:17.844 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Launch app "com.anonymous.clinicalstudypb" with clear state and clear keychain COMPLETED
+12:54:17.846 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run subflows/s4-qa-03-fechar-anr-sistema.yaml RUNNING
+12:54:17.849 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+12:54:17.849 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+12:54:17.853 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Repeat while ".*isn't responding.*" is visible (up to 10 times) RUNNING
+12:54:25.296 [ INFO] maestro.orchestra.Orchestra.executeSubflowCommands: [Command execution subflow] CommandSkipped: null
+12:54:25.297 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Repeat while ".*isn't responding.*" is visible (up to 10 times) SKIPPED
+12:54:25.297 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run subflows/s4-qa-03-fechar-anr-sistema.yaml COMPLETED
+12:54:25.298 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Bem-vindo de volta" is visible RUNNING
+12:54:25.505 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Bem-vindo de volta" is visible COMPLETED
+12:54:25.506 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot 01-login RUNNING
+12:54:25.523 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+12:54:25.532 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+12:54:26.206 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot 01-login COMPLETED
+12:54:26.206 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run subflows/s4-qa-03-fechar-anr-sistema.yaml RUNNING
+12:54:26.207 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+12:54:26.208 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+12:54:26.209 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Repeat while ".*isn't responding.*" is visible (up to 10 times) RUNNING
+12:54:26.565 [ INFO] maestro.orchestra.Orchestra.executeSubflowCommands: [Command execution subflow] CommandSkipped: null
+12:54:26.566 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Repeat while ".*isn't responding.*" is visible (up to 10 times) SKIPPED
+12:54:26.566 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run subflows/s4-qa-03-fechar-anr-sistema.yaml COMPLETED
+12:54:26.567 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "Digite seu e-mail" RUNNING
+12:54:26.769 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=, accessibilityText=E-mail, hintText=Digite seu e-mail, ignoreBoundsFiltering=false, resource-id=, clickable=true, bounds=[191,1110][973,1253], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.EditText, important-for-accessibility=true, error=}, children=[], clickable=true, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=191, y=1110, width=782, height=143))
+12:54:28.178 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+12:54:28.186 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (582, 1181) using hierarchy based logic for wait
+12:54:30.418 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+12:54:30.419 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "Digite seu e-mail" COMPLETED
+12:54:30.421 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Input text ${EMAIL} RUNNING
+12:54:33.839 [ INFO] maestro.Maestro.inputText: Inputting text: participante.s4qa03.1796658823128-34a568@example.test
+12:54:41.703 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Input text ${EMAIL} COMPLETED
+12:54:41.704 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Hide Keyboard RUNNING
+12:54:41.716 [ INFO] maestro.Maestro.hideKeyboard$lambda$13: Hiding Keyboard
+12:54:42.983 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Hide Keyboard COMPLETED
+12:54:42.983 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "${EMAIL}" is visible RUNNING
+12:54:43.166 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "${EMAIL}" is visible COMPLETED
+12:54:43.166 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "Digite sua senha" RUNNING
+12:54:43.382 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=, accessibilityText=Senha, hintText=Digite sua senha, ignoreBoundsFiltering=false, resource-id=, clickable=true, bounds=[191,1388][851,1531], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.EditText, important-for-accessibility=true, error=}, children=[], clickable=true, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=191, y=1388, width=660, height=143))
+12:54:44.715 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+12:54:44.731 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (521, 1459) using hierarchy based logic for wait
+12:54:46.858 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+12:54:46.858 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "Digite sua senha" COMPLETED
+12:54:46.858 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Input text ${PASSWORD} RUNNING
+12:54:46.864 [ INFO] maestro.Maestro.inputText: Inputting text: ***
+12:54:51.758 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Input text ${PASSWORD} COMPLETED
+12:54:51.758 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Hide Keyboard RUNNING
+12:54:51.760 [ INFO] maestro.Maestro.hideKeyboard$lambda$13: Hiding Keyboard
+12:54:52.855 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Hide Keyboard COMPLETED
+12:54:52.855 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "${EMAIL}" is visible RUNNING
+12:54:53.011 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "${EMAIL}" is visible COMPLETED
+12:54:53.011 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "Entrar", enabled RUNNING
+12:54:53.182 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Entrar, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[438,1710][567,1776], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=438, y=1710, width=129, height=66))
+12:54:54.659 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+12:54:54.661 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (502, 1743) using hierarchy based logic for wait
+12:54:55.734 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+12:54:55.735 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "Entrar", enabled COMPLETED
+12:54:55.735 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Meus Estudos Cl�nicos" is visible RUNNING
+12:54:57.076 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Meus Estudos Cl�nicos" is visible COMPLETED
+12:54:57.077 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Bem-vindo de volta" is not visible RUNNING
+12:54:58.014 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Bem-vindo de volta" is not visible COMPLETED
+12:54:58.015 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Scrolling DOWN until "Ver detalhes de ${STUDY_TITLE}" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled RUNNING
+12:54:58.208 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Scrolling try count: 0, DeviceWidth: 1080, DeviceWidth: 2400
+12:54:58.209 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Element bounds: Bounds(x=124, y=1798, width=849, height=116)
+12:54:58.211 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Visibility Percent: 1.0
+12:54:58.238 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Command centerElement: ScrollUntilVisibleCommand(selector=ElementSelector(textRegex=Ver detalhes de S4-QA-03 Estudo 1796658823128-34a568, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), direction=DOWN, scrollDuration=601, visibilityPercentage=100, timeout=20000, waitToSettleTimeoutMs=null, centerElement=false, originalSpeedValue=40, label=null, optional=false).centerElement
+12:54:58.239 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: visibilityPercentageNormalized: 1.0
+12:54:58.240 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Scrolling DOWN until "Ver detalhes de ${STUDY_TITLE}" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled COMPLETED
+12:54:58.240 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot 02-meus-estudos RUNNING
+12:54:58.242 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+12:54:58.243 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+12:54:58.598 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot 02-meus-estudos COMPLETED
+12:54:58.598 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "Ver detalhes de ${STUDY_TITLE}" RUNNING
+12:54:58.808 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=, accessibilityText=Ver detalhes de S4-QA-03 Estudo 1796658823128-34a568, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=true, bounds=[124,1798][973,1914], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.Button, important-for-accessibility=true, error=}, children=[TreeNode(attributes={text=Ler termo do estudo, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[166,1826][532,1884], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), TreeNode(attributes={text=, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[889,1835][931,1877], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.LinearLayout, important-for-accessibility=false, error=}, children=[TreeNode(attributes={text=, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[889,1835][931,1877], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.FrameLayout, important-for-accessibility=false, error=}, children=[TreeNode(attributes={text=, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[889,1835][931,1877], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.ImageView, important-for-accessibility=false, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false)], clickable=false, enabled=true, focused=false, checked=false, selected=false)], clickable=false, enabled=true, focused=false, checked=false, selected=false)], clickable=true, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=124, y=1798, width=849, height=116))
+12:55:00.161 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+12:55:00.164 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (548, 1856) using hierarchy based logic for wait
+12:55:01.940 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+12:55:01.940 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "Ver detalhes de ${STUDY_TITLE}" COMPLETED
+12:55:01.941 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "TERMO SIMULADO DE PARTICIPA��O NO ESTUDO" is visible RUNNING
+12:55:02.080 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "TERMO SIMULADO DE PARTICIPA��O NO ESTUDO" is visible COMPLETED
+12:55:02.080 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "${STUDY_TITLE} � Vers�o ${CONSENT_VERSION}" is visible RUNNING
+12:55:02.560 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "${STUDY_TITLE} � Vers�o ${CONSENT_VERSION}" is visible COMPLETED
+12:55:02.562 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Li e aceito" is visible RUNNING
+12:55:02.693 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Li e aceito" is visible COMPLETED
+12:55:02.694 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "DETALHES DO ESTUDO" is not visible RUNNING
+12:55:03.408 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "DETALHES DO ESTUDO" is not visible COMPLETED
+12:55:03.408 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot 03-termo-pendente RUNNING
+12:55:03.410 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+12:55:03.411 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+12:55:03.697 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot 03-termo-pendente COMPLETED
+12:55:03.698 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Scrolling DOWN until ".*Ao selecionar �Li e aceito�, voc� confirma que leu esta vers�o do termo simulado.*" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled RUNNING
+12:55:03.816 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Scrolling try count: 0, DeviceWidth: 1080, DeviceWidth: 2400
+12:55:03.816 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Element bounds: Bounds(x=63, y=1448, width=954, height=407)
+12:55:03.818 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Visibility Percent: 1.0
+12:55:03.818 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Command centerElement: ScrollUntilVisibleCommand(selector=ElementSelector(textRegex=.*Ao selecionar �Li e aceito�, voc� confirma que leu esta vers�o do termo simulado.*, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), direction=DOWN, scrollDuration=601, visibilityPercentage=100, timeout=20000, waitToSettleTimeoutMs=null, centerElement=false, originalSpeedValue=40, label=null, optional=false).centerElement
+12:55:03.819 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: visibilityPercentageNormalized: 1.0
+12:55:03.819 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Scrolling DOWN until ".*Ao selecionar �Li e aceito�, voc� confirma que leu esta vers�o do termo simulado.*" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled COMPLETED
+12:55:03.820 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot 04-termo-lido RUNNING
+12:55:03.822 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+12:55:03.829 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+12:55:04.097 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot 04-termo-lido COMPLETED
+12:55:04.098 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "Li e aceito" RUNNING
+12:55:04.232 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Li e aceito, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[436,2059][644,2122], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=436, y=2059, width=208, height=63))
+12:55:05.528 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+12:55:05.543 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (540, 2090) using hierarchy based logic for wait
+12:55:06.585 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+12:55:06.586 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "Li e aceito" COMPLETED
+12:55:06.586 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Aceite confirmado" is visible RUNNING
+12:55:06.710 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Aceite confirmado" is visible COMPLETED
+12:55:06.711 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Vers�o ${CONSENT_VERSION} � .*" is visible RUNNING
+12:55:06.890 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Vers�o ${CONSENT_VERSION} � .*" is visible COMPLETED
+12:55:06.890 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot 05-aceite-confirmado RUNNING
+12:55:06.892 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+12:55:06.893 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+12:55:07.142 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot 05-aceite-confirmado COMPLETED
+12:55:07.142 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "Acessar estudo" RUNNING
+12:55:07.261 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Acessar estudo, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[380,2201][701,2264], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=380, y=2201, width=321, height=63))
+12:55:08.539 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+12:55:08.546 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (540, 2232) using hierarchy based logic for wait
+12:55:09.686 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+12:55:09.687 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "Acessar estudo" COMPLETED
+12:55:09.687 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "DETALHES DO ESTUDO" is visible RUNNING
+12:55:09.874 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "DETALHES DO ESTUDO" is visible COMPLETED
+12:55:09.875 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "${STUDY_TITLE}" is visible RUNNING
+12:55:10.081 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "${STUDY_TITLE}" is visible COMPLETED
+12:55:10.083 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot 06-detalhes-liberados RUNNING
+12:55:10.085 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+12:55:10.088 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+12:55:10.342 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot 06-detalhes-liberados COMPLETED

@@ -1,0 +1,5 @@
+S4-QA-03 · verificação apos-aceite · 2026-12-07T15:55:13.686Z
+OK    exatamente um aceite registrado pelo app (1 linha(s))
+OK    versão do termo igual à exibida (1.0)
+OK    uma sessão aberta pelo login no app (1 sessão(ões))
+RESULTADO: APROVADO
