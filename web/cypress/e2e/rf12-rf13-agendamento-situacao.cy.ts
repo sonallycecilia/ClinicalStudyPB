@@ -1,5 +1,5 @@
 import {
-  accounts, api, createCandidate, createCriterion, evaluateCandidate, login, recordConsent, transitionStudy,
+  accounts, api, assignDemoCoordinator, createCandidate, createCriterion, evaluateCandidate, login, recordConsent, transitionStudy, visitDateTimeToday,
 } from '../support/rf05-rf11';
 import type { Candidate, Criterion, Inclusion, Study, Visit } from '../support/rf05-rf11';
 
@@ -56,7 +56,7 @@ function createFixture(): Cypress.Chainable<Fixture> {
                     ).then(({ status: inclusionStatus, body }) => {
                       expect(inclusionStatus, 'include participant').to.equal(201);
                       expect(body.participationStatus).to.equal('Ativo');
-                      return { researcherToken, study, participantName, plannedVisitName };
+                      return assignDemoCoordinator(study.id).then(() => ({ researcherToken, study, participantName, plannedVisitName }));
                     });
                   });
                 }))));
@@ -65,16 +65,10 @@ function createFixture(): Cypress.Chainable<Fixture> {
   }));
 }
 
-function localDateTimeMinutesAgo(minutes: number): string {
-  const date = new Date(Date.now() - minutes * 60_000);
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
 describe('S3-QA-06 — RF12 agendamento → RF13 situação (Web + API + PostgreSQL)', () => {
   it('agenda uma visita pela interface, registra Realizada e confirma a persistência após recarregar', () => {
     createFixture().then(({ researcherToken, study, participantName, plannedVisitName }) => {
-      const scheduledAt = localDateTimeMinutesAgo(5);
+      const scheduledAt = visitDateTimeToday();
 
       cy.visit('/login', {
         onBeforeLoad(window) {
