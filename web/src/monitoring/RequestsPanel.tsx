@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
@@ -31,6 +31,12 @@ export function RequestsPanel({ studyId, participationId, writable }: RequestsPa
   const [failure, setFailure] = useState<{ id: string; message: string } | null>(null);
   const [notice, setNotice] = useState('');
   const inFlight = useRef(false);
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+  const failureRef = useRef<HTMLParagraphElement>(null);
+
+  // A linha decidida some da lista; levar o foco ao resultado evita perder a posição de quem usa teclado/leitor de tela.
+  useEffect(() => { if (notice) noticeRef.current?.focus(); }, [notice]);
+  useEffect(() => { if (failure) failureRef.current?.focus(); }, [failure]);
 
   const decide = useCallback(async (item: PendingRequest, action: RequestAction) => {
     if (inFlight.current) return;
@@ -56,9 +62,9 @@ export function RequestsPanel({ studyId, participationId, writable }: RequestsPa
 
   return <section className="table-card coord-panel coord-list-panel" aria-label="Pedidos pendentes" aria-busy={state.status === 'loading'}>
     <div className="study-list-heading coord-panel-heading"><h2>Pedidos pendentes</h2></div>
-    {notice && <p role="status" className="notice"><span>{notice}</span></p>}
+    {notice && <p ref={noticeRef} tabIndex={-1} role="status" className="notice"><span>{notice}</span></p>}
     {!writable && <p role="status" className="coord-help-copy">Estudo encerrado: pedidos não podem ser decididos.</p>}
-    {failure && <p role="alert" className="form-error">{failure.message}</p>}
+    {failure && <p ref={failureRef} tabIndex={-1} role="alert" className="form-error">{failure.message}</p>}
     {state.status === 'loading' && <p role="status">Consultando pedidos…</p>}
     {state.status === 'error' && <div role="alert" className="monitoring-error"><span>{state.message}</span><button type="button" className="button button-outline" onClick={reload}>Tentar novamente</button></div>}
     {state.status === 'ready' && <div className="table-scroll coord-table-scroll"><table className="users-table coord-table" aria-label="Pedidos pendentes do estudo">

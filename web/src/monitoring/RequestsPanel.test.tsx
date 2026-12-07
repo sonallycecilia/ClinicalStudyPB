@@ -65,7 +65,10 @@ describe('RequestsPanel — pedidos pendentes (S4-W2-03)', () => {
     server(lists, (_path, init) => { lists.reschedules = []; expect(JSON.parse(init!.body as string)).toEqual({ status: 'Aceita' }); return accepted(); });
     panel();
     fireEvent.click(await screen.findByRole('button', { name: 'Aceitar reagendamento de Bianca Oliveira' }));
-    expect(await screen.findByText('Reagendamento de Bianca Oliveira aceito.')).toBeTruthy();
+    const result = await screen.findByText('Reagendamento de Bianca Oliveira aceito.');
+    expect(result).toBeTruthy();
+    // a linha decidida some: o foco vai ao resultado, não se perde no <body>
+    await vi.waitFor(() => expect(document.activeElement).toBe(result.closest('p')));
     await vi.waitFor(() => expect(screen.queryByText('Bianca Oliveira')).toBeNull());
     expect(screen.getByText('Lucas Martins')).toBeTruthy();
     expect(request).toHaveBeenCalledWith(DECIDE_RESCHEDULE, expect.objectContaining({ method: 'PATCH' }));
