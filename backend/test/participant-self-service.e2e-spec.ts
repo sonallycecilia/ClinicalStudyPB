@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { databaseTestApp } from './database-test-app.js';
 import { DatabaseService } from '../src/database/database.service.js';
@@ -151,6 +152,132 @@ describe('Consultas autenticadas do participante (E2E)', () => {
       .set('Authorization', bearer(administrator.token))
       .expect(200);
   }
+
+  it('4137 protege pedidos e relatórios contra IDs de outro estudo', async () => {
+    const study = await createStudy('4137 estudo de origem');
+    const other = await createStudy('4137 outro estudo');
+    const participant = await createAccount('Participante');
+    const coordinator = await createAccount('Coordenador');
+    const { participationId } = await createLinkedParticipation(
+      study.id,
+      participant.user.id,
+      'Candidato 4137',
+    );
+    const planned = await createPlannedVisit(study.id, 1);
+    const visit = await insertScheduledVisit(
+      participationId,
+      planned.id,
+      '2098-01-03T12:00:00Z',
+      'Agendada',
+    );
+    for (const id of [study.id, other.id]) {
+      await request(api())
+        .patch(`/studies/${id}/status`)
+        .set('Authorization', bearer(researcherToken))
+        .send({ status: 'recrutamento' })
+        .expect(200);
+    }
+    await linkCoordinator(other.id, coordinator.user.id);
+    const participantHeader = bearer(participant.token);
+    const coordinatorHeader = bearer(coordinator.token);
+    const { body: withdrawal } = await request(api())
+      .post(`/me/participations/${participationId}/withdrawal-requests`)
+      .set('Authorization', participantHeader)
+      .expect(201);
+    const { body: reschedule } = await request(api())
+      .post(`/me/visits/${visit.id}/reschedule-requests`)
+      .set('Authorization', participantHeader)
+      .send({ reason: 'Conflito', suggestedDate: '2098-01-04' })
+      .expect(201);
+
+    await request(api())
+      .get(`/studies/${study.id}/report`)
+      .set('Authorization', coordinatorHeader)
+      .expect(403);
+    await request(api())
+      .get(`/studies/${randomUUID()}/report`)
+      .set('Authorization', bearer(researcherToken))
+      .expect(404);
+    await request(api())
+      .get(`/studies/${other.id}/reschedule-requests?status=inválido`)
+      .set('Authorization', coordinatorHeader)
+      .expect(400);
+    await request(api())
+      .put(
+        `/studies/${other.id}/withdrawal-requests/${withdrawal.requestId}/completion`,
+      )
+      .set('Authorization', coordinatorHeader)
+      .expect(404);
+    await request(api())
+      .patch(`/studies/${other.id}/reschedule-requests/${reschedule.requestId}`)
+      .set('Authorization', coordinatorHeader)
+      .send({ status: 'Aceita' })
+      .expect(404);
+
+    await linkCoordinator(study.id, coordinator.user.id);
+    const withdrawalPath = `/studies/${study.id}/withdrawal-requests`;
+    const reschedulePath = `/studies/${study.id}/reschedule-requests`;
+    await request(api())
+      .get(withdrawalPath)
+      .set('Authorization', coordinatorHeader)
+      .expect(200, [withdrawal]);
+    await request(api())
+      .get(reschedulePath)
+      .set('Authorization', coordinatorHeader)
+      .expect(200, [reschedule]);
+
+    const db = fixture.app.get(DatabaseService);
+    // Força erro após o UPDATE da participação e verifica o rollback da auditoria.
+    await db.query(`ALTER TABLE solicitacoes_retirada
+      ADD CONSTRAINT teste_4137_processamento CHECK (processada_em IS NULL) NOT VALID`);
+    try {
+      await request(api())
+        .put(`${withdrawalPath}/${withdrawal.requestId}/completion`)
+        .set('Authorization', coordinatorHeader)
+        .expect(500);
+    } finally {
+      await db.query(
+        'ALTER TABLE solicitacoes_retirada DROP CONSTRAINT teste_4137_processamento',
+      );
+    }
+    await request(api())
+      .get(withdrawalPath)
+      .set('Authorization', coordinatorHeader)
+      .expect(200, [withdrawal]);
+    const audit = await db.query(
+      'SELECT 1 FROM auditoria WHERE entidade_id = $1 AND entidade = $2',
+      [participationId, 'participacoes_estudo'],
+    );
+    expect(audit.rows).toEqual([]);
+
+    await db.query(
+      "UPDATE visitas SET status = 'Cancelada' WHERE id_visita = $1",
+      [visit.id],
+    );
+    await request(api())
+      .patch(`${reschedulePath}/${reschedule.requestId}`)
+      .set('Authorization', coordinatorHeader)
+      .send({ status: 'Aceita' })
+      .expect(409);
+    await request(api())
+      .get(reschedulePath)
+      .set('Authorization', coordinatorHeader)
+      .expect(200, [reschedule]);
+
+    await db.query(
+      "UPDATE participacoes_estudo SET status = 'Concluído' WHERE id_participacao = $1",
+      [participationId],
+    );
+    await request(api())
+      .put(`${withdrawalPath}/${withdrawal.requestId}/completion`)
+      .set('Authorization', coordinatorHeader)
+      .expect(409);
+    const { rows } = await db.query(
+      'SELECT processada_em FROM solicitacoes_retirada WHERE id_solicitacao = $1',
+      [withdrawal.requestId],
+    );
+    expect(rows).toEqual([{ processada_em: null }]);
+  });
 
   it('RF21 agrega contagens sem duplicar participantes por visita', async () => {
     const study = await createStudy('RF21 indicadores');

@@ -29,6 +29,13 @@ describe('Sprint 4: retirada e indicadores', () => {
     });
   });
 
+  it('retorna 404 no relatório com um UUID sem estudo', () => {
+    login('researcher').then(({ accessToken }) => {
+      api('GET', '/studies/3fa85f64-5717-4562-b3fc-2c963f66afa6/report', accessToken)
+        .its('status').should('eq', 404);
+    });
+  });
+
   it('exige sessão e perfil participante para solicitar retirada', () => {
     const path = '/me/participations/3fa85f64-5717-4562-b3fc-2c963f66afa6/withdrawal-requests';
     const body = { reason: 'Teste RF20' };
