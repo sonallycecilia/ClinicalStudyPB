@@ -239,3 +239,40 @@ describe('savePlannedVisit', () => {
     });
   });
 });
+
+describe('visitsApi.update (S3C-W1-03)', () => {
+  it('envia PATCH para a visita somente com os campos informados', async () => {
+    const request = vi.fn().mockResolvedValue(jsonResponse({ ...visit, name: 'Triagem', intervalDays: null }));
+    const updated = await visitsApi.update(request, 'study-one', 'visit-1', { name: 'Triagem', intervalDays: null });
+
+    expect(updated.name).toBe('Triagem');
+    const [path, init] = request.mock.calls[0] as [string, RequestInit];
+    expect(path).toBe('/studies/study-one/visits/visit-1');
+    expect(init.method).toBe('PATCH');
+    expect(JSON.parse(String(init.body))).toEqual({ name: 'Triagem', intervalDays: null });
+  });
+
+  it.each(['VISIT_ORDER_ALREADY_USED', 'VISIT_ORDER_LOCKED'])('associa a recusa 422 %s ao campo ordem', async (code) => {
+    const request = vi.fn().mockResolvedValue(jsonResponse({ statusCode: 422, code, message: 'Ordem recusada.' }, 422));
+    const error = await visitsApi.update(request, 'study-one', 'visit-1', { order: 2 }).catch((reason: unknown) => reason);
+
+    expect(error).toBeInstanceOf(VisitsApiError);
+    expect((error as VisitsApiError).message).toBe('Ordem recusada.');
+    expect((error as VisitsApiError).fieldErrors).toEqual({ order: 'Ordem recusada.' });
+  });
+
+  it('usa um texto próprio da edição quando a recusa 422 não traz mensagem', async () => {
+    const request = vi.fn().mockResolvedValue(jsonResponse({ statusCode: 422 }, 422));
+    const error = await visitsApi.update(request, 'study-one', 'visit-1', { name: 'Triagem' }).catch((reason: unknown) => reason) as VisitsApiError;
+
+    expect(error.message).toBe('Não foi possível salvar a alteração da visita. Revise os campos e tente novamente.');
+    expect(error.retryable).toBe(false);
+  });
+
+  it('destaca os campos recusados pelo ValidationPipe', async () => {
+    const request = vi.fn().mockResolvedValue(jsonResponse({ statusCode: 422, message: ['intervalDays must not be less than 0'] }, 422));
+    const error = await visitsApi.update(request, 'study-one', 'visit-1', { intervalDays: -1 }).catch((reason: unknown) => reason) as VisitsApiError;
+
+    expect(Object.keys(error.fieldErrors)).toEqual(['intervalDays']);
+  });
+});
