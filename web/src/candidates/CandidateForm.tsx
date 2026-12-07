@@ -139,7 +139,8 @@ export function CandidateForm({ studies, accounts, onSubmit, onCancel }: Candida
       </div>
       <div className="study-field">
         <label htmlFor="candidate-name">Nome completo <b aria-hidden="true">*</b></label>
-        <input id="candidate-name" name="name" autoComplete="name" required readOnly maxLength={150} value={values.name} onChange={(event) => update('name', event.target.value)} onBlur={() => validateField('name')} placeholder="Preenchido ao selecionar a conta" aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'candidate-name-error' : undefined} />
+        <input id="candidate-name" name="name" autoComplete="name" required readOnly maxLength={150} value={values.name} onChange={(event) => update('name', event.target.value)} onBlur={() => validateField('name')} placeholder="Preenchido ao selecionar a conta" aria-invalid={Boolean(errors.name)} aria-describedby={`candidate-name-hint${errors.name ? ' candidate-name-error' : ''}`} />
+        <small id="candidate-name-hint" className="study-field-hint">Somente leitura: vem da conta selecionada.</small>
         {fieldError('name')}
       </div>
       <div className="study-field">
@@ -153,7 +154,8 @@ export function CandidateForm({ studies, accounts, onSubmit, onCancel }: Candida
       </div>
       <div className="study-field">
         <label htmlFor="candidate-email">E-mail (opcional)</label>
-        <input id="candidate-email" name="email" type="email" autoComplete="email" readOnly maxLength={254} value={values.email} onChange={(event) => update('email', event.target.value)} onBlur={() => validateField('email')} placeholder="Preenchido ao selecionar a conta" aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'candidate-email-error' : undefined} />
+        <input id="candidate-email" name="email" type="email" autoComplete="email" readOnly maxLength={254} value={values.email} onChange={(event) => update('email', event.target.value)} onBlur={() => validateField('email')} placeholder="Preenchido ao selecionar a conta" aria-invalid={Boolean(errors.email)} aria-describedby={`candidate-email-hint${errors.email ? ' candidate-email-error' : ''}`} />
+        <small id="candidate-email-hint" className="study-field-hint">Somente leitura: vem da conta selecionada.</small>
         {fieldError('email')}
       </div>
     </fieldset>
