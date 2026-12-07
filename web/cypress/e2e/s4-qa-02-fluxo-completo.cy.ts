@@ -197,9 +197,10 @@ describe('S4-QA-02 — fluxo E2E completo da conta à visita Realizada (Web + AP
         cy.get('#candidate-userId').select(ids.account);
       });
       cy.get('#candidate-userId option:selected').should('contain.text', participant.name).and('contain.text', participant.email);
-      cy.get('#candidate-name').clear().type(participant.name);
+      // Nome e e-mail vêm da conta escolhida e são somente leitura (S3C-W2-01, D03).
+      cy.get('#candidate-name').should('have.value', participant.name).and('have.attr', 'readonly');
       cy.get('#candidate-studyId').should('be.enabled').select(studyTitle);
-      cy.get('#candidate-email').clear().type(participant.email);
+      cy.get('#candidate-email').should('have.value', participant.email).and('have.attr', 'readonly');
       cy.contains('button', 'Cadastrar candidato').click();
     });
     cy.wait('@createCandidate').then(({ request, response }) => {
