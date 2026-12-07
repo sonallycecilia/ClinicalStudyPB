@@ -437,26 +437,33 @@ export class ParticipantVisitsService {
       if (!study)
         throw new ForbiddenException('Estudo fora do escopo da conta.');
       const {
-        rows: [request],
+        rows: [target],
       } = await client.query(
-        `SELECT s.status, s.id_visita,
-                v.status AS visit_status,
-                p.status AS participation_status,
-                (v.data_agendada AT TIME ZONE 'America/Sao_Paulo')::date::text AS scheduled_date,
-                (s.data_sugerida AT TIME ZONE 'America/Sao_Paulo')::date::text AS suggested_date,
-                s.data_sugerida > clock_timestamp() AS future
-         FROM solicitacoes_visita s
+        `SELECT p.status FROM solicitacoes_visita s
          JOIN visitas v ON v.id_visita = s.id_visita
          JOIN participacoes_estudo p ON p.id_participacao = v.id_participacao
          JOIN candidatos c ON c.id_candidato = p.id_candidato
          WHERE s.id_solicitacao = $1 AND s.tipo = 'Reagendamento' AND c.id_estudo = $2
-         FOR UPDATE OF p, v, s`,
+         FOR UPDATE OF p`,
         [requestId, studyId],
       );
-      if (!request)
+      if (!target)
         throw new NotFoundException(
           'Pedido de reagendamento não encontrado no estudo.',
         );
+      const {
+        rows: [request],
+      } = await client.query(
+        `SELECT s.status, v.status AS visit_status, s.id_visita,
+                (v.data_agendada AT TIME ZONE 'America/Sao_Paulo')::date::text AS scheduled_date,
+                (s.data_sugerida AT TIME ZONE 'America/Sao_Paulo')::date::text AS suggested_date,
+                s.data_sugerida > clock_timestamp() AS future
+         FROM solicitacoes_visita s JOIN visitas v ON v.id_visita = s.id_visita
+         WHERE s.id_solicitacao = $1 FOR UPDATE OF v, s`,
+        [requestId],
+      );
+      if (!request)
+        throw new NotFoundException('Pedido de reagendamento não encontrado.');
       if (request.status !== decision) {
         if (request.status !== 'Pendente')
           throw new ConflictException('O pedido já foi decidido.');
@@ -467,7 +474,7 @@ export class ParticipantVisitsService {
         }
         if (decision === 'Aceita') {
           if (
-            request.participation_status !== 'Ativo' ||
+            target.status !== 'Ativo' ||
             request.visit_status !== 'Agendada' ||
             !request.future
           ) {
@@ -512,7 +519,8 @@ export class ParticipantVisitsService {
       const {
         rows: [result],
       } = await client.query(
-        `SELECT "requestId", "scheduledVisitId", "requestStatus", "scheduledDate", "suggestedDate", reason
+        `SELECT "requestId", "participationId", "scheduledVisitId", "participantName",
+                "visitName", "requestStatus", "scheduledDate", "suggestedDate", reason
          FROM pedidos_reagendamento_api WHERE "requestId" = $1`,
         [requestId],
       );

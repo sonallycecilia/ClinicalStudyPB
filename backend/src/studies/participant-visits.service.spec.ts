@@ -1096,11 +1096,14 @@ describe('ParticipantVisitsService — RF12, RF13 e RF16', () => {
           rowCount: 1,
         })
         .mockResolvedValueOnce({
+          rows: [{ status: 'Ativo' }],
+          rowCount: 1,
+        })
+        .mockResolvedValueOnce({
           rows: [{
             status: 'Aceita',
             id_visita: scheduledVisitId,
             visit_status: 'Agendada',
-            participation_status: 'Ativo',
             scheduled_date: '2026-12-04',
             suggested_date: '2026-12-07',
             future: true,
@@ -1127,6 +1130,8 @@ describe('ParticipantVisitsService — RF12, RF13 e RF16', () => {
       expect(database.query.mock.calls.some(([sql]) =>
         String(sql).includes('UPDATE visitas'),
       )).toBe(false);
+      expect(database.query.mock.calls[1]?.[0]).toContain('FOR UPDATE OF p');
+      expect(database.query.mock.calls[2]?.[0]).toContain('FOR UPDATE OF v, s');
     });
 
     it('lista retiradas pendentes ou efetivadas pelo filtro', async () => {

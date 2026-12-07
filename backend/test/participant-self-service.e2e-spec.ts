@@ -675,7 +675,6 @@ describe('Consultas autenticadas do participante (E2E)', () => {
     const { body: renewed } = await confirm().expect(200);
     expect(renewed.scheduledDate).toBe('2098-01-05');
     expect(renewed.attendanceConfirmed).toBe(true);
-
     const { body: contested } = await ask('2098-01-06').expect(201);
     const concurrentOppositeDecisions = await Promise.all([
       decide(contested.requestId, 'Aceita'),

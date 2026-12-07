@@ -340,8 +340,8 @@ export class CandidatesService {
       }
 
       const participationResult = await client.query<CandidateInclusionRow>(
-        `INSERT INTO participacoes_estudo (id_candidato)
-         VALUES ($1)
+        `INSERT INTO participacoes_estudo (id_candidato, data_inclusao)
+         VALUES ($1, (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date)
          RETURNING
            id_participacao::text AS "participationId",
            id_candidato::text AS "candidateId",

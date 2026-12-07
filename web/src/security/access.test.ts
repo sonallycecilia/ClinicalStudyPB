@@ -4,11 +4,19 @@ import { canAccessRoute, getHomeForRole, menuForRole } from './access';
 describe('permissões por perfil — tasks 3078, 3081 e 3094', () => {
   it('exibe somente os menus autorizados para cada perfil web', () => {
     expect(menuForRole('Administrador').map((item) => item.path)).toEqual(['/usuarios']);
-    expect(menuForRole('Pesquisador').map((item) => item.path)).toEqual(['/estudos']);
+    expect(menuForRole('Pesquisador').map((item) => item.path)).toEqual(['/estudos', '/pesquisador/relatorios']);
     expect(menuForRole('Coordenador').map((item) => item.path)).toEqual([
       '/coordenador/painel', '/coordenador/candidatos', '/coordenador/participantes', '/coordenador/visitas',
       '/coordenador/reagendamentos', '/coordenador/relatorios',
     ]);
+  });
+
+  it('libera o relatório por estudo somente ao Pesquisador e ao Coordenador (RF22)', () => {
+    expect(canAccessRoute('Pesquisador', '/pesquisador/relatorios')).toBe(true);
+    expect(canAccessRoute('Coordenador', '/coordenador/relatorios')).toBe(true);
+    expect(canAccessRoute('Coordenador', '/pesquisador/relatorios')).toBe(false);
+    expect(canAccessRoute('Administrador', '/pesquisador/relatorios')).toBe(false);
+    expect(canAccessRoute('Pesquisador', '/coordenador/relatorios')).toBe(false);
   });
 
   it('nega acesso cruzado entre os perfis', () => {

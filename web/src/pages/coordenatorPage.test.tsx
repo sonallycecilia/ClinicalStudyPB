@@ -126,6 +126,12 @@ describe('CoordinatorDashboardPage', () => {
       if (path === '/studies/study-1/participants?status=Ativo') return json(200, [activeParticipant('p1', 'study-1'), activeParticipant('p2', 'study-1')]);
       if (path === '/studies/study-2/participants?status=Ativo') return json(200, [activeParticipant('p3', 'study-2')]);
       if (path === '/studies/disponiveis-recrutamento') return json(200, dashboardStudies);
+      if (path === '/studies/acompanhamento') return json(200, dashboardStudies.map((study) => ({ ...study, status: 'recrutamento' })));
+      const dashboard = /^\/studies\/(study-\d)\/dashboard$/.exec(path);
+      if (dashboard) return json(200, dashboard[1] === 'study-1'
+        ? { studyId: 'study-1', candidateCount: 5, includedCount: 3, availableSlots: 7, completedVisitCount: 4, pendingVisitCount: 2, withdrawalRatePercent: 12.5 }
+        : { studyId: 'study-2', candidateCount: 0, includedCount: 0, availableSlots: 10, completedVisitCount: 0, pendingVisitCount: 0, withdrawalRatePercent: null });
+      if (/^\/studies\/study-\d\/(reschedule|withdrawal)-requests\?status=Pendente$/.test(path)) return json(200, []);
       throw new Error(`Requisição inesperada: ${path}`);
     });
   }
@@ -153,6 +159,34 @@ describe('CoordinatorDashboardPage', () => {
     expect(within(upcomingTable()).getAllByRole('row')).toHaveLength(2);
     fireEvent.change(screen.getByPlaceholderText('Buscar participante...'), { target: { value: 'nome inexistente' } });
     expect(screen.getByText('Nenhuma visita encontrada para os filtros selecionados.')).toBeTruthy();
+  });
+
+  it('exibe os seis indicadores do estudo e troca de estudo, inclusive estudo sem registros', async () => {
+    mockDashboardApi();
+    renderCoordinator(<CoordinatorDashboardPage />);
+    await screen.findByText('Lucas Martins');
+    const monitoring = screen.getByRole('region', { name: 'Acompanhamento do estudo' });
+    await within(monitoring).findByText('Taxa de retirada');
+    expect(within(monitoring).getAllByRole('article')).toHaveLength(6);
+    expect(indicator('Candidatos cadastrados')).toBe('05');
+    expect(indicator('Taxa de retirada')).toBe('12,5%');
+    fireEvent.change(within(monitoring).getByLabelText('Estudo'), { target: { value: 'study-2' } });
+    expect(await within(monitoring).findByText('Este estudo ainda não possui registros de candidatos, inclusões ou visitas.')).toBeTruthy();
+    expect(indicator('Vagas disponíveis')).toBe('10');
+    expect(indicator('Taxa de retirada')).toBe('Sem participantes incluídos');
+    expect(mockRequest).toHaveBeenCalledWith('/studies/study-2/dashboard', { signal: expect.any(AbortSignal) });
+  });
+
+  it('mostra erro recuperável dos indicadores sem inventar números', async () => {
+    let failing = true;
+    mockDashboardApi((path) => path === '/studies/study-1/dashboard' && failing ? json(500, null) : undefined);
+    renderCoordinator(<CoordinatorDashboardPage />);
+    const monitoring = screen.getByRole('region', { name: 'Acompanhamento do estudo' });
+    expect((await within(monitoring).findByRole('alert')).textContent).toContain('Não foi possível carregar os indicadores.');
+    expect(within(monitoring).queryAllByRole('article')).toHaveLength(0);
+    failing = false;
+    fireEvent.click(within(monitoring).getByRole('button', { name: 'Tentar novamente' }));
+    expect(await within(monitoring).findByText('Candidatos cadastrados')).toBeTruthy();
   });
 
   it('atualiza a situação pela API a partir do painel e consulta as próximas visitas de novo', async () => {
@@ -982,56 +1016,58 @@ describe('CoordinatorVisitsPage', () => {
 });
 
 describe('CoordinatorReschedulesPage', () => {
-  it('filtra solicitações e aprova uma após abrir análise', () => {
-    renderCoordinator(<CoordinatorReschedulesPage />);
-    fireEvent.change(screen.getByPlaceholderText('Buscar participante...'), {
-      target: { value: 'Bianca Oliveira' },
+  function mockRequests(onDecision: () => Response = () => json(200, { requestId: 81, scheduledVisitId: 42, requestStatus: 'Aceita', scheduledDate: '2026-12-07' })) {
+    mockRequest.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path === '/studies/acompanhamento') return json(200, [{ id: 'study-1', title: 'Sono', status: 'execução' }]);
+      if (path === '/studies/study-1/participants') return json(200, []);
+      if (path === '/studies/study-1/reschedule-requests?status=Pendente') return json(200, [{ requestId: 81, scheduledVisitId: 42, requestStatus: 'Pendente', scheduledDate: '2026-12-04', suggestedDate: '2026-12-07', reason: 'Conflito de horário', participantName: 'Bianca Oliveira', visitName: '3. Retorno' }]);
+      if (path === '/studies/study-1/withdrawal-requests?status=Pendente') return json(200, []);
+      if (path === '/studies/study-1/reschedule-requests/81' && init?.method === 'PATCH') return onDecision();
+      throw new Error(`Requisição inesperada: ${path}`);
     });
-    expect(screen.getByText('Bianca Oliveira')).toBeTruthy();
-    expect(screen.queryByText('João Pedro')).toBeNull();
+  }
 
-    fireEvent.click(screen.getByRole('button', { name: 'Analisar' }));
-    expect(screen.getByRole('dialog', { name: 'Analisar reagendamento' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Aprovar solicitação' }));
-    const approvedRow = screen.getByRole('row', { name: /Bianca Oliveira/ });
-    expect(within(approvedRow).getByText('Aprovada')).toBeTruthy();
+  it('lista os pedidos pendentes reais do estudo, sem dados fixos', async () => {
+    mockRequests();
+    renderCoordinator(<CoordinatorReschedulesPage />);
+    expect(screen.getByRole('heading', { name: 'Reagendamentos' })).toBeTruthy();
+    const table = await screen.findByRole('table', { name: 'Pedidos pendentes do estudo' });
+    expect(within(table).getByText('Bianca Oliveira')).toBeTruthy();
+    expect(within(table).getByText('07/12/2026')).toBeTruthy();
+    expect(screen.queryByText('João Pedro')).toBeNull();
   });
 
-  it('registra solicitação de reagendamento em estado pendente', () => {
+  it('envia a decisão ao servidor e mostra o resultado', async () => {
+    mockRequests();
     renderCoordinator(<CoordinatorReschedulesPage />);
-    fireEvent.click(screen.getByRole('button', { name: 'Registrar solicitação' }));
-    const dialog = screen.getByRole('dialog', { name: 'Registrar solicitação' });
-    fireEvent.change(screen.getByPlaceholderText('Nome do participante'), {
-      target: { value: 'Nova Solicitação' },
-    });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Registrar solicitação' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Aceitar reagendamento de Bianca Oliveira' }));
+    expect(await screen.findByText('Reagendamento de Bianca Oliveira aceito.')).toBeTruthy();
+    expect(mockRequest).toHaveBeenCalledWith('/studies/study-1/reschedule-requests/81', expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ status: 'Aceita' }) }));
+  });
 
-    const newRow = screen.getByRole('row', { name: /Nova Solicitação/ });
-    expect(within(newRow).getByText('Pendente')).toBeTruthy();
+  it('mostra o erro de permissão devolvido ao decidir', async () => {
+    mockRequests(() => json(403, { message: 'sem acesso' }));
+    renderCoordinator(<CoordinatorReschedulesPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Recusar reagendamento de Bianca Oliveira' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Você não tem permissão para acessar este estudo.');
   });
 });
 
 describe('CoordinatorReportsPage', () => {
-  it('apresenta os relatórios disponíveis e dispara a exportação CSV', () => {
-    const createObjectURL = vi.fn(() => 'blob:test');
-    const revokeObjectURL = vi.fn();
-    vi.stubGlobal('URL', { ...URL, createObjectURL, revokeObjectURL });
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+  it('apresenta o relatório por estudo e oferece a impressão', async () => {
+    mockRequest.mockImplementation(async (path: string) => {
+      if (path === '/studies/acompanhamento') return json(200, [{ id: 'study-1', title: 'Sono', status: 'execução' }]);
+      if (path === '/studies/study-1/report') return json(200, {
+        study: { id: 'study-1', title: 'Sono' }, generatedAt: '2026-12-05T11:00:00.000Z',
+        summary: { candidateCount: 3, includedCount: 1, availableSlots: 4, completedVisitCount: 1, pendingVisitCount: 0, withdrawalRatePercent: 0 },
+        recruitment: [{ status: 'Incluído', count: 1 }, { status: 'Novo', count: 2 }], visits: [{ status: 'Realizada', count: 1 }],
+      });
+      throw new Error(`Requisição inesperada: ${path}`);
+    });
     renderCoordinator(<CoordinatorReportsPage />);
-
     expect(screen.getByRole('heading', { name: 'Relatórios' })).toBeTruthy();
-    expect(screen.getByText('Resumo dos estudos')).toBeTruthy();
-    expect(screen.getByText('Histórico de visitas')).toBeTruthy();
-    expect(screen.getByText('Participantes e elegibilidade')).toBeTruthy();
-    const candidateReport = screen.getByText('Participantes e elegibilidade').closest('.coord-report-row') as HTMLElement;
-    expect((within(candidateReport).getByRole('button', { name: 'Gerar' }) as HTMLButtonElement).disabled).toBe(true);
-    expect(within(candidateReport).getByText('Relatório indisponível enquanto a consulta de candidatos não estiver integrada.')).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Exportar relatório' }));
-    expect(createObjectURL).toHaveBeenCalledOnce();
-    expect(click).toHaveBeenCalledOnce();
-    expect(revokeObjectURL).toHaveBeenCalledWith('blob:test');
-    click.mockRestore();
-    vi.unstubAllGlobals();
+    expect(await screen.findByRole('heading', { name: 'Relatório do estudo — Sono' })).toBeTruthy();
+    expect(within(screen.getByRole('table', { name: 'Recrutamento por situação' })).getByText('Novo')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Imprimir / salvar como PDF' }) as HTMLButtonElement).disabled).toBe(false);
   });
 });
