@@ -6,6 +6,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
   Req,
   UseGuards,
@@ -52,6 +53,18 @@ import {
 } from '../swagger/api.models.js';
 import { ParticipantVisitsService } from './participant-visits.service.js';
 
+import { WithdrawalRequestResponseDto } from './withdrawal-request.dto.js';
+
+import {
+  StudyIndicatorsResponseDto,
+  StudyReportResponseDto,
+} from './study-indicators.dto.js';
+
+import {
+  RescheduleDecisionDto,
+  RescheduleVisitResponseDto,
+} from './participant-visit-request.dto.js';
+
 const queryValidationPipe = new ValidationPipe({
   transform: true,
   whitelist: true,
@@ -77,6 +90,146 @@ export class ParticipantVisitsController {
   constructor(
     private readonly participantVisitsService: ParticipantVisitsService,
   ) {}
+
+  @Put('coordinators/:coordinatorId')
+  @Roles('Administrador')
+  @ApiOperation({ summary: 'Vincular um coordenador ativo ao estudo' })
+  @ApiOkResponse({ description: 'Vínculo registrado.' })
+  @ApiNotFoundResponse({
+    description: 'Estudo ou coordenador ativo não encontrado.',
+  })
+  assignCoordinator(
+    @Param('studyId', new ParseUUIDPipe()) studyId: string,
+    @Param('coordinatorId', new ParseUUIDPipe()) coordinatorId: string,
+  ) {
+    return this.participantVisitsService.assignCoordinator(
+      studyId,
+      coordinatorId,
+    );
+  }
+
+  @Get('report')
+  @ApiOperation({
+    summary: 'Consultar relatório de acompanhamento por estudo (RF22)',
+  })
+  @ApiOkResponse({ type: StudyReportResponseDto })
+  @ApiUnauthorizedResponse({ description: 'Sessão inválida.' })
+  @ApiForbiddenResponse({ description: 'Estudo fora do escopo da conta.' })
+  @ApiNotFoundResponse({ description: 'Estudo não encontrado.' })
+  getStudyReport(
+    @Param('studyId', new ParseUUIDPipe()) studyId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.participantVisitsService.getStudyReport(
+      studyId,
+      request.user!.sub,
+    );
+  }
+
+  @Get('dashboard')
+  @ApiOperation({ summary: 'Consultar os seis indicadores do estudo (RF21)' })
+  @ApiOkResponse({ type: StudyIndicatorsResponseDto })
+  @ApiUnauthorizedResponse({ description: 'Sessão inválida.' })
+  @ApiForbiddenResponse({
+    description: 'Perfil sem permissão ou estudo fora do escopo.',
+  })
+  @ApiNotFoundResponse({ description: 'Estudo não encontrado.' })
+  getStudyIndicators(
+    @Param('studyId', new ParseUUIDPipe()) studyId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.participantVisitsService.getStudyIndicators(
+      studyId,
+      request.user!.sub,
+    );
+  }
+
+  @Get('reschedule-requests')
+  @Roles('Coordenador')
+  @ApiOperation({ summary: 'Listar pedidos de reagendamento do estudo (RF19)' })
+  @ApiQuery({
+    name: 'status',
+    required: false,
+    enum: ['Pendente', 'Aceita', 'Recusada', 'Cancelada'],
+  })
+  @ApiOkResponse({ type: RescheduleVisitResponseDto, isArray: true })
+  listRescheduleRequests(
+    @Param('studyId', new ParseUUIDPipe()) studyId: string,
+    @Query('status') status: string | undefined,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.participantVisitsService.listRescheduleRequests(
+      studyId,
+      request.user!.sub,
+      status,
+    );
+  }
+
+  @Patch('reschedule-requests/:requestId')
+  @Roles('Coordenador')
+  @UsePipes(bodyValidationPipe)
+  @ApiOperation({ summary: 'Decidir um reagendamento do estudo (RF19)' })
+  @ApiOkResponse({ type: RescheduleVisitResponseDto })
+  @ApiConflictResponse({
+    description: 'Pedido encerrado ou visita indisponível.',
+  })
+  decideReschedule(
+    @Param('studyId', new ParseUUIDPipe()) studyId: string,
+    @Param('requestId', new ParseUUIDPipe()) requestId: string,
+    @Body() input: RescheduleDecisionDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.participantVisitsService.decideReschedule(
+      studyId,
+      requestId,
+      request.user!.sub,
+      input.status,
+    );
+  }
+
+  @Put('withdrawal-requests/:requestId/completion')
+  @Roles('Coordenador')
+  @ApiOperation({ summary: 'Efetivar pedido de retirada voluntária (RF20)' })
+  @ApiOkResponse({ type: WithdrawalRequestResponseDto })
+  @ApiUnauthorizedResponse({ description: 'Sessão inválida.' })
+  @ApiForbiddenResponse({
+    description: 'Coordenador sem acesso de escrita ao estudo.',
+  })
+  @ApiNotFoundResponse({ description: 'Pedido não encontrado no estudo.' })
+  @ApiConflictResponse({ description: 'Participação indisponível.' })
+  completeWithdrawal(
+    @Param('studyId', new ParseUUIDPipe()) studyId: string,
+    @Param('requestId', new ParseUUIDPipe()) requestId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.participantVisitsService.completeWithdrawal(
+      studyId,
+      requestId,
+      request.user!.sub,
+    );
+  }
+
+  @Get('withdrawal-requests')
+  @Roles('Coordenador')
+  @ApiQuery({ name: 'status', required: false, enum: ['Pendente'] })
+  @ApiOperation({
+    summary: 'Listar pedidos de retirada voluntária pendentes do estudo (RF20)',
+  })
+  @ApiOkResponse({ type: WithdrawalRequestResponseDto, isArray: true })
+  @ApiUnauthorizedResponse({ description: 'Sessão inválida.' })
+  @ApiForbiddenResponse({
+    description: 'Perfil sem permissão ou estudo fora do escopo.',
+  })
+  @ApiNotFoundResponse({ description: 'Estudo não encontrado.' })
+  listWithdrawalRequests(
+    @Param('studyId', new ParseUUIDPipe()) studyId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.participantVisitsService.listWithdrawalRequests(
+      studyId,
+      request.user!.sub,
+    );
+  }
 
   @Get('participants')
   @ApiOperation({ summary: 'Listar participantes incluídos no estudo' })
@@ -430,7 +583,8 @@ export class ParticipantVisitsController {
     format: 'uuid',
   })
   @ApiOkResponse({
-    description: 'Atividades da visita prevista e seus resultados, se registrados.',
+    description:
+      'Atividades da visita prevista e seus resultados, se registrados.',
     type: ScheduledVisitResultsResponseDto,
   })
   @ApiBadRequestResponse({
@@ -486,7 +640,8 @@ export class ParticipantVisitsController {
     type: ApiErrorResponseDto,
   })
   @ApiForbiddenResponse({
-    description: 'Somente Pesquisador proprietário ativo pode registrar resultados.',
+    description:
+      'Somente Pesquisador proprietário ativo pode registrar resultados.',
     type: ApiErrorResponseDto,
   })
   @ApiNotFoundResponse({
