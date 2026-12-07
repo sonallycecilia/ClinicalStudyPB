@@ -45,6 +45,13 @@ function routeApi(seed: { visits?: PlannedVisit[]; activities?: VisitActivity[] 
   mockRequest.mockImplementation(async (path: string, init?: RequestInit) => {
     const custom = override?.(path, init);
     if (custom) return custom;
+    const single = /^\/studies\/([^/]+)\/visits\/([^/]+)$/.exec(path);
+    if (single && init?.method === 'PATCH') {
+      const index = visits.findIndex((item) => item.studyId === single[1] && item.id === single[2]);
+      if (index === -1) return jsonResponse({ message: 'Visita prevista não encontrada neste estudo.' }, 404);
+      visits[index] = { ...visits[index], ...JSON.parse(String(init.body)) as Partial<PlannedVisit> };
+      return jsonResponse(visits[index]);
+    }
     const match = /^\/studies\/([^/]+)\/visits(?:\/([^/]+)\/activities)?$/.exec(path);
     if (!match) return jsonResponse({ message: 'Not Found' }, 404);
     const [, studyId, visitId] = match;
@@ -819,5 +826,185 @@ describe('StudyVisitsSection — adicionar atividade a visita existente (S3C-W1-
     await screen.findByRole('article', { name: /Visita 1 Consulta inicial/ });
     expect(screen.queryByRole('button', { name: /Adicionar atividade/ })).toBeNull();
     expect(mockRequest.mock.calls.some(([path]) => String(path).includes('scheduled-visits'))).toBe(false);
+  });
+});
+
+describe('StudyVisitsSection — editar visita e recarregar atividades (S3C-W1-03)', () => {
+  const scheduledBaseline: ScheduledVisit = {
+    id: 'sv1', studyId: 'study-one', participationId: 'p1', participantName: 'Participante Teste',
+    plannedVisitId: 'v1', plannedVisitName: 'Consulta inicial', plannedVisitOrder: 1,
+    scheduledAt: '2026-12-01T12:00:00.000Z', status: 'Agendada', realizedAt: null, observation: null, createdAt: '2026-11-20T12:00:00.000Z',
+  };
+
+  function withSchedule(schedule: ScheduledVisit[]): Override {
+    return (path) => path.startsWith('/studies/study-one/scheduled-visits') ? jsonResponse(schedule) : null;
+  }
+
+  const patches = () => mockRequest.mock.calls
+    .filter(([, init]) => init?.method === 'PATCH')
+    .map(([path, init]) => [path, JSON.parse(String(init.body))]);
+
+  async function openEdit(visitName: string) {
+    fireEvent.click(await screen.findByRole('button', { name: `Editar visita ${visitName}` }));
+    return screen.getByRole('dialog', { name: 'Editar visita prevista' });
+  }
+
+  const value = (dialog: HTMLElement, label: RegExp) => (within(dialog).getByLabelText(label) as HTMLInputElement).value;
+  const save = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar alterações' }));
+
+  it('preenche o formulário com os dados persistidos e mostra as atividades da visita', async () => {
+    routeApi({ visits: [baseline, followUp], activities: [vitals] }, withSchedule([]));
+    render(<StudyVisitsSection studyId="study-one" />);
+    const dialog = await openEdit('Consulta inicial');
+
+    expect(value(dialog, /Nome da visita/)).toBe('Consulta inicial');
+    expect(value(dialog, /^Ordem/)).toBe('1');
+    expect(value(dialog, /Intervalo/)).toBe('');
+    expect(value(dialog, /Descrição da visita/)).toBe('Realizada após a inclusão.');
+    expect(within(within(dialog).getByRole('list', { name: 'Atividades de Consulta inicial' })).getByText('Coleta de sinais vitais')).toBeTruthy();
+  });
+
+  it('envia somente os campos alterados, recarrega a lista e reabre com os dados salvos', async () => {
+    const store = routeApi({ visits: [baseline, followUp], activities: [vitals] }, withSchedule([]));
+    render(<StudyVisitsSection studyId="study-one" />);
+    const dialog = await openEdit('Consulta inicial');
+
+    fill(dialog, /Nome da visita/, '  Consulta de triagem ');
+    fill(dialog, /Intervalo/, '7');
+    save(dialog);
+
+    expect((await screen.findByRole('status')).textContent).toBe('Visita Consulta de triagem atualizada com sucesso.');
+    expect(patches()).toEqual([['/studies/study-one/visits/v1', { name: 'Consulta de triagem', intervalDays: 7 }]]);
+    expect(store.visits[0]).toMatchObject({ name: 'Consulta de triagem', intervalDays: 7, description: 'Realizada após a inclusão.' });
+    const article = await screen.findByRole('article', { name: /Visita 1 Consulta de triagem/ });
+    expect(within(article).getByText('7 dias após a visita anterior')).toBeTruthy();
+    expect(within(article).getByText('Coleta de sinais vitais')).toBeTruthy();
+
+    const reopened = await openEdit('Consulta de triagem');
+    expect(value(reopened, /Nome da visita/)).toBe('Consulta de triagem');
+    expect(value(reopened, /Intervalo/)).toBe('7');
+  });
+
+  it('limpa intervalo e descrição enviando null', async () => {
+    routeApi({ visits: [followUp] }, withSchedule([]));
+    render(<StudyVisitsSection studyId="study-one" />);
+    const dialog = await openEdit('Retorno');
+
+    fill(dialog, /Intervalo/, '');
+    save(dialog);
+
+    await screen.findByText('Visita Retorno atualizada com sucesso.');
+    expect(patches()).toEqual([['/studies/study-one/visits/v2', { intervalDays: null }]]);
+  });
+
+  it('não envia nada quando nenhum campo foi alterado', async () => {
+    routeApi({ visits: [baseline] }, withSchedule([]));
+    render(<StudyVisitsSection studyId="study-one" />);
+    const dialog = await openEdit('Consulta inicial');
+
+    save(dialog);
+
+    expect(within(dialog).getByText('Nenhum campo foi alterado.')).toBeTruthy();
+    expect(patches()).toEqual([]);
+  });
+
+  it('valida os campos sem enviar e sem perder o que foi digitado', async () => {
+    routeApi({ visits: [baseline, followUp] }, withSchedule([]));
+    render(<StudyVisitsSection studyId="study-one" />);
+    const dialog = await openEdit('Consulta inicial');
+
+    fill(dialog, /Nome da visita/, '   ');
+    fill(dialog, /^Ordem/, '2');
+    fill(dialog, /Descrição da visita/, 'Nova descrição');
+    save(dialog);
+
+    expect(within(dialog).getByText('Este campo é obrigatório.')).toBeTruthy();
+    expect(within(dialog).getByText('Já existe uma visita com essa ordem neste estudo.')).toBeTruthy();
+    expect(value(dialog, /Descrição da visita/)).toBe('Nova descrição');
+    expect(patches()).toEqual([]);
+  });
+
+  it('mantém a própria ordem como válida', async () => {
+    routeApi({ visits: [baseline, followUp] }, withSchedule([]));
+    render(<StudyVisitsSection studyId="study-one" />);
+    const dialog = await openEdit('Retorno');
+
+    fill(dialog, /^Ordem/, '3');
+    save(dialog);
+
+    await screen.findByText('Visita Retorno atualizada com sucesso.');
+    expect(patches()).toEqual([['/studies/study-one/visits/v2', { order: 3 }]]);
+  });
+
+  it('em visita com agendamento, bloqueia a ordem e permite alterar nome, intervalo e descrição (D09)', async () => {
+    routeApi({ visits: [baseline] }, withSchedule([scheduledBaseline]));
+    render(<StudyVisitsSection studyId="study-one" />);
+    await screen.findByText('Visita com agendamento: as atividades não podem ser alteradas.');
+    const dialog = await openEdit('Consulta inicial');
+
+    expect(within(dialog).getByLabelText(/^Ordem/)).toHaveProperty('disabled', true);
+    expect(within(dialog).getByText('Visita com agendamento: a ordem não pode ser alterada.')).toBeTruthy();
+    fill(dialog, /Descrição da visita/, 'Descrição revisada');
+    save(dialog);
+
+    await screen.findByText('Visita Consulta inicial atualizada com sucesso.');
+    expect(patches()).toEqual([['/studies/study-one/visits/v1', { description: 'Descrição revisada' }]]);
+  });
+
+  it('exibe a recusa 422 da ordem no campo, preserva os dados e atualiza a lista ao fechar', async () => {
+    let schedule: ScheduledVisit[] = [];
+    routeApi({ visits: [baseline] }, (path, init) => {
+      if (path.startsWith('/studies/study-one/scheduled-visits')) return jsonResponse(schedule);
+      return init?.method === 'PATCH'
+        ? jsonResponse({ statusCode: 422, code: 'VISIT_ORDER_LOCKED', message: 'A ordem não pode ser alterada porque a visita prevista já possui agendamentos.' }, 422)
+        : null;
+    });
+    render(<StudyVisitsSection studyId="study-one" />);
+    const dialog = await openEdit('Consulta inicial');
+    await waitFor(() => expect(within(dialog).getByLabelText(/^Ordem/)).toHaveProperty('disabled', false));
+
+    fill(dialog, /Nome da visita/, 'Consulta de triagem');
+    fill(dialog, /^Ordem/, '5');
+    save(dialog);
+
+    const message = 'A ordem não pode ser alterada porque a visita prevista já possui agendamentos.';
+    // A mensagem aparece no campo Ordem e no aviso do formulário.
+    expect(await within(dialog).findAllByText(message)).toHaveLength(2);
+    expect(within(dialog).getByLabelText(/^Ordem/)).toHaveProperty('ariaInvalid', 'true');
+    expect(value(dialog, /Nome da visita/)).toBe('Consulta de triagem');
+    expect(value(dialog, /^Ordem/)).toBe('5');
+
+    schedule = [scheduledBaseline];
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(await screen.findByText('Visita com agendamento: as atividades não podem ser alteradas.')).toBeTruthy();
+  });
+
+  it('após falha de conexão, mantém os dados e permite tentar novamente', async () => {
+    let fail = true;
+    routeApi({ visits: [baseline] }, (path, init) => {
+      if (path.startsWith('/studies/study-one/scheduled-visits')) return jsonResponse([]);
+      if (init?.method === 'PATCH' && fail) throw new TypeError('Failed to fetch');
+      return null;
+    });
+    render(<StudyVisitsSection studyId="study-one" />);
+    const dialog = await openEdit('Consulta inicial');
+
+    fill(dialog, /Nome da visita/, 'Consulta de triagem');
+    save(dialog);
+
+    expect((await within(dialog).findByRole('alert')).textContent).toBe('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
+    expect(value(dialog, /Nome da visita/)).toBe('Consulta de triagem');
+    fail = false;
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Tentar novamente' }));
+
+    expect((await screen.findByRole('status')).textContent).toBe('Visita Consulta de triagem atualizada com sucesso.');
+  });
+
+  it('em estudo encerrado, não oferece a edição', async () => {
+    routeApi({ visits: [baseline] }, withSchedule([]));
+    render(<StudyVisitsSection studyId="study-one" readOnly />);
+
+    await screen.findByRole('article', { name: /Visita 1 Consulta inicial/ });
+    expect(screen.queryByRole('button', { name: /Editar visita/ })).toBeNull();
   });
 });

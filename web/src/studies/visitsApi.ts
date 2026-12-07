@@ -23,7 +23,7 @@ export interface PlannedVisitWithActivities extends PlannedVisit {
 }
 
 export const UNEXPECTED_VISITS_LOAD_ERROR = 'Ocorreu um erro inesperado ao carregar as visitas. Tente novamente em alguns instantes.';
-const UNEXPECTED_VISITS_SAVE_ERROR = 'Ocorreu um erro inesperado ao salvar a visita. Tente novamente em alguns instantes.';
+export const UNEXPECTED_VISITS_SAVE_ERROR = 'Ocorreu um erro inesperado ao salvar a visita. Tente novamente em alguns instantes.';
 const CONNECTION_ERROR = 'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.';
 
 /**
@@ -55,33 +55,50 @@ interface ErrorTexts {
   invalid: string;
   notFound: string;
   unexpected: string;
+  /** Usado quando uma recusa 422 não traz mensagem. */
+  unprocessable: string;
 }
+
+// 422 (contrato S3C-PO-01, D09): atividade recusada, por exemplo em visita prevista que já possui agendamento.
+export const SCHEDULED_VISIT_LOCKED = 'Não é possível alterar as atividades de uma visita que já possui agendamentos.';
+export const UNPROCESSABLE_VISIT_UPDATE = 'Não foi possível salvar a alteração da visita. Revise os campos e tente novamente.';
 
 const LOAD_ERROR_TEXTS: ErrorTexts = {
   invalid: 'Não foi possível identificar o estudo. Volte à lista de estudos e tente novamente.',
   notFound: 'Estudo não encontrado. Volte à lista de estudos e tente novamente.',
   unexpected: UNEXPECTED_VISITS_LOAD_ERROR,
+  unprocessable: UNEXPECTED_VISITS_LOAD_ERROR,
 };
 
 const SAVE_ERROR_TEXTS: ErrorTexts = {
   invalid: 'Os dados da visita foram recusados pelo servidor. Revise os campos e tente novamente.',
   notFound: 'Estudo ou visita não encontrada. Volte à lista de estudos e tente novamente.',
   unexpected: UNEXPECTED_VISITS_SAVE_ERROR,
+  unprocessable: SCHEDULED_VISIT_LOCKED,
 };
 
-// O backend usa o formato padrão do NestJS: { statusCode, message, error }.
+const UPDATE_ERROR_TEXTS: ErrorTexts = { ...SAVE_ERROR_TEXTS, unprocessable: UNPROCESSABLE_VISIT_UPDATE };
+
+// Recusas da edição (S3C-BE-04) que dizem respeito ao campo ordem: repetida no estudo ou bloqueada por agendamento (D09).
+const ORDER_ERROR_CODES = new Set(['VISIT_ORDER_ALREADY_USED', 'VISIT_ORDER_LOCKED']);
+
+interface ErrorBody {
+  message?: unknown;
+  code?: unknown;
+}
+
+// O backend usa o formato padrão do NestJS: { statusCode, message, error }, com `code` nas recusas 422 da edição.
 // 401, 403 e 409 trazem texto escrito para o usuário; em 404 e 5xx, o texto pode ser do framework.
 // Em 400, o ValidationPipe responde uma lista técnica em inglês e o ParseUUIDPipe, "Validation failed...";
 // já as regras de negócio (ex.: "Não é possível alterar um estudo encerrado.") vêm como texto em português.
-// 422 (contrato S3C-PO-01, D09): atividade recusada, por exemplo em visita prevista que já possui agendamento.
-export const SCHEDULED_VISIT_LOCKED = 'Não é possível alterar as atividades de uma visita que já possui agendamentos.';
-
-function errorFromResponse(status: number, message: unknown, texts: ErrorTexts): VisitsApiError {
+function errorFromResponse(status: number, body: ErrorBody | null, texts: ErrorTexts): VisitsApiError {
+  const message = body?.message;
   if (status === 404) return new VisitsApiError(texts.notFound, false);
   if (status === 400 || status === 422) {
     if (Array.isArray(message)) return new VisitsApiError(texts.invalid, false, rejectedFields(message));
     const isUserFacing = typeof message === 'string' && message.length > 0 && !message.startsWith('Validation failed');
-    return new VisitsApiError(isUserFacing ? message : status === 422 ? SCHEDULED_VISIT_LOCKED : texts.invalid, false);
+    const text = isUserFacing ? message : status === 422 ? texts.unprocessable : texts.invalid;
+    return new VisitsApiError(text, false, typeof body?.code === 'string' && ORDER_ERROR_CODES.has(body.code) ? { order: text } : {});
   }
   const fallbacks: Record<number, string> = {
     401: 'Sua sessão expirou. Entre novamente para continuar.',
@@ -105,15 +122,20 @@ async function visitsRequest(request: AuthenticatedRequest, path: string, init: 
     throw new VisitsApiError(CONNECTION_ERROR, true);
   }
   if (!response.ok) {
-    const body = await response.json().catch(() => null) as { message?: unknown } | null;
-    throw errorFromResponse(response.status, body?.message, texts);
+    const body = await response.json().catch(() => null) as ErrorBody | null;
+    throw errorFromResponse(response.status, body, texts);
   }
   return await response.json().catch(() => null);
 }
 
 const visitsPath = (studyId: string) => `/studies/${encodeURIComponent(studyId)}/visits`;
-const activitiesPath = (studyId: string, visitId: string) => `${visitsPath(studyId)}/${encodeURIComponent(visitId)}/activities`;
-const jsonPost = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
+const visitPath = (studyId: string, visitId: string) => `${visitsPath(studyId)}/${encodeURIComponent(visitId)}`;
+const activitiesPath = (studyId: string, visitId: string) => `${visitPath(studyId, visitId)}/activities`;
+const jsonBody = (method: 'POST' | 'PATCH', body: unknown): RequestInit => ({ method, body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
+const jsonPost = (body: unknown): RequestInit => jsonBody('POST', body);
+
+/** Campos editáveis da visita prevista; somente os alterados são enviados. */
+export type PlannedVisitUpdate = Partial<PlannedVisitInput>;
 
 function asArray<T>(body: unknown): T[] {
   if (!Array.isArray(body)) throw new VisitsApiError(UNEXPECTED_VISITS_LOAD_ERROR, true);
@@ -135,6 +157,14 @@ export const visitsApi = {
     asCreated<PlannedVisit>(await visitsRequest(request, visitsPath(studyId), jsonPost({
       name: input.name, order: input.order, intervalDays: input.intervalDays, description: input.description,
     }), SAVE_ERROR_TEXTS)),
+  /**
+   * S3C-BE-04 — PATCH parcial. O backend recusa `order` em visita com agendamentos mesmo quando o valor
+   * não muda (D09), por isso o corpo leva somente os campos informados. A repetição é segura (idempotente).
+   */
+  update: async (request: AuthenticatedRequest, studyId: string, visitId: string, input: PlannedVisitUpdate): Promise<PlannedVisit> =>
+    asCreated<PlannedVisit>(await visitsRequest(request, visitPath(studyId, visitId), jsonBody('PATCH', {
+      name: input.name, order: input.order, intervalDays: input.intervalDays, description: input.description,
+    }), UPDATE_ERROR_TEXTS)),
   createActivity: async (request: AuthenticatedRequest, studyId: string, visitId: string, input: VisitActivityInput): Promise<VisitActivity> =>
     asCreated<VisitActivity>(await visitsRequest(request, activitiesPath(studyId, visitId), jsonPost({
       name: input.name, type: input.type, description: input.description || null,
