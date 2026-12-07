@@ -146,13 +146,26 @@ export class ParticipantVisitsController {
 
   @Get('reschedule-requests')
   @Roles('Coordenador')
-  @ApiOperation({ summary: 'Listar pedidos de reagendamento do estudo (RF19)' })
+  @ApiOperation({
+    summary: 'Listar pedidos de reagendamento do estudo (RF19)',
+    description:
+      'Exige Coordenador ativo vinculado ao estudo. Consulta pedidos do estudo nas fases permitidas pela política de acesso vigente.',
+  })
+  @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
   @ApiQuery({
     name: 'status',
     required: false,
     enum: ['Pendente', 'Aceita', 'Recusada', 'Cancelada'],
   })
-  @ApiOkResponse({ type: RescheduleVisitResponseDto, isArray: true })
+  @ApiOkResponse({
+    description: 'Pedidos do estudo em ordem determinística; lista vazia quando não houver resultados.',
+    type: RescheduleVisitResponseDto,
+    isArray: true,
+  })
+  @ApiBadRequestResponse({ description: 'Filtro ou identificador inválido.' })
+  @ApiUnauthorizedResponse({ description: 'Sessão inválida.' })
+  @ApiForbiddenResponse({ description: 'Perfil, vínculo ou fase sem permissão.' })
+  @ApiNotFoundResponse({ description: 'Estudo não encontrado.' })
   listRescheduleRequests(
     @Param('studyId', new ParseUUIDPipe()) studyId: string,
     @Query('status') status: string | undefined,
@@ -168,8 +181,21 @@ export class ParticipantVisitsController {
   @Patch('reschedule-requests/:requestId')
   @Roles('Coordenador')
   @UsePipes(bodyValidationPipe)
-  @ApiOperation({ summary: 'Decidir um reagendamento do estudo (RF19)' })
-  @ApiOkResponse({ type: RescheduleVisitResponseDto })
+  @ApiOperation({
+    summary: 'Decidir um reagendamento do estudo (RF19)',
+    description:
+      'Exige Coordenador ativo vinculado ao estudo nas fases de escrita permitidas. Aceita Aceita ou Recusada, idempotentemente para a mesma decisão; decisões encerradas não podem ser invertidas.',
+  })
+  @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
+  @ApiParam({ name: 'requestId', description: 'UUID do pedido.', format: 'uuid' })
+  @ApiOkResponse({
+    description: 'Decisão persistida e estado atualizado da visita.',
+    type: RescheduleVisitResponseDto,
+  })
+  @ApiBadRequestResponse({ description: 'Corpo ou identificador inválido.' })
+  @ApiUnauthorizedResponse({ description: 'Sessão inválida.' })
+  @ApiForbiddenResponse({ description: 'Perfil, vínculo ou fase sem permissão.' })
+  @ApiNotFoundResponse({ description: 'Pedido não encontrado no estudo.' })
   @ApiConflictResponse({
     description: 'Pedido encerrado ou visita indisponível.',
   })
@@ -189,8 +215,18 @@ export class ParticipantVisitsController {
 
   @Put('withdrawal-requests/:requestId/completion')
   @Roles('Coordenador')
-  @ApiOperation({ summary: 'Efetivar pedido de retirada voluntária (RF20)' })
-  @ApiOkResponse({ type: WithdrawalRequestResponseDto })
+  @ApiOperation({
+    summary: 'Efetivar pedido de retirada voluntária (RF20)',
+    description:
+      'Exige Coordenador ativo vinculado ao estudo em fase de escrita permitida. Reutiliza RF16 na mesma transação; reenvio devolve o resultado original.',
+  })
+  @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
+  @ApiParam({ name: 'requestId', description: 'UUID do pedido.', format: 'uuid' })
+  @ApiOkResponse({
+    description: 'Retirada efetivada uma única vez; participação passa a Retirado.',
+    type: WithdrawalRequestResponseDto,
+  })
+  @ApiBadRequestResponse({ description: 'Identificador inválido.' })
   @ApiUnauthorizedResponse({ description: 'Sessão inválida.' })
   @ApiForbiddenResponse({
     description: 'Coordenador sem acesso de escrita ao estudo.',
@@ -211,11 +247,19 @@ export class ParticipantVisitsController {
 
   @Get('withdrawal-requests')
   @Roles('Coordenador')
-  @ApiQuery({ name: 'status', required: false, enum: ['Pendente'] })
+  @ApiQuery({ name: 'status', required: false, enum: ['Pendente', 'Efetivada'] })
   @ApiOperation({
-    summary: 'Listar pedidos de retirada voluntária pendentes do estudo (RF20)',
+    summary: 'Listar pedidos de retirada voluntária do estudo (RF20)',
+    description:
+      'Exige Coordenador ativo vinculado ao estudo. O filtro aceita Pendente ou Efetivada e, por padrão, retorna pedidos pendentes.',
   })
-  @ApiOkResponse({ type: WithdrawalRequestResponseDto, isArray: true })
+  @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
+  @ApiOkResponse({
+    description: 'Pedidos em ordem determinística; lista vazia quando não houver resultados.',
+    type: WithdrawalRequestResponseDto,
+    isArray: true,
+  })
+  @ApiBadRequestResponse({ description: 'Filtro ou identificador inválido.' })
   @ApiUnauthorizedResponse({ description: 'Sessão inválida.' })
   @ApiForbiddenResponse({
     description: 'Perfil sem permissão ou estudo fora do escopo.',
@@ -223,11 +267,13 @@ export class ParticipantVisitsController {
   @ApiNotFoundResponse({ description: 'Estudo não encontrado.' })
   listWithdrawalRequests(
     @Param('studyId', new ParseUUIDPipe()) studyId: string,
+    @Query('status') status: string | undefined,
     @Req() request: AuthenticatedRequest,
   ) {
     return this.participantVisitsService.listWithdrawalRequests(
       studyId,
       request.user!.sub,
+      status,
     );
   }
 

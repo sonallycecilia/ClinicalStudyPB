@@ -370,16 +370,23 @@ export class ParticipantVisitsService {
     });
   }
 
-  async listWithdrawalRequests(studyId: string, userId: string) {
+  async listWithdrawalRequests(
+    studyId: string,
+    userId: string,
+    status = 'Pendente',
+  ) {
     await this.studiesService.assertAssignedTeamStudyReadAccess(
       studyId,
       userId,
     );
+    if (!['Pendente', 'Efetivada'].includes(status)) {
+      throw new BadRequestException('Situação de pedido inválida.');
+    }
     const { rows } = await this.database.query(
       `SELECT * FROM pedidos_retirada_api
-       WHERE "studyId" = $1 AND "requestStatus" = 'Pendente'
+       WHERE "studyId" = $1 AND "requestStatus" = $2
        ORDER BY "requestedAt", "requestId"`,
-      [studyId],
+      [studyId, status],
     );
     return rows;
   }
@@ -397,7 +404,8 @@ export class ParticipantVisitsService {
       throw new BadRequestException('Situação de pedido inválida.');
     }
     const { rows } = await this.database.query(
-      `SELECT "requestId", "scheduledVisitId", "requestStatus", "scheduledDate", "suggestedDate", reason
+      `SELECT "requestId", "participationId", "scheduledVisitId", "participantName", "visitName",
+              "requestStatus", "scheduledDate", "suggestedDate", reason
        FROM pedidos_reagendamento_api WHERE "studyId" = $1 AND "requestStatus" = $2
        ORDER BY "requestedAt", "requestId"`,
       [studyId, status],
@@ -447,6 +455,8 @@ export class ParticipantVisitsService {
         rows: [request],
       } = await client.query(
         `SELECT s.status, v.status AS visit_status, s.id_visita,
+                (v.data_agendada AT TIME ZONE 'America/Sao_Paulo')::date::text AS scheduled_date,
+                (s.data_sugerida AT TIME ZONE 'America/Sao_Paulo')::date::text AS suggested_date,
                 s.data_sugerida > clock_timestamp() AS future
          FROM solicitacoes_visita s JOIN visitas v ON v.id_visita = s.id_visita
          WHERE s.id_solicitacao = $1 FOR UPDATE OF v, s`,
@@ -487,11 +497,30 @@ export class ParticipantVisitsService {
           'UPDATE solicitacoes_visita SET status = $2 WHERE id_solicitacao = $1',
           [requestId, decision],
         );
+        await client.query(
+          `INSERT INTO auditoria
+             (id_usuario, acao, entidade, entidade_id, detalhes)
+           VALUES ($1, 'DECIDIR_REAGENDAMENTO', 'solicitacoes_visita', $2, $3)`,
+          [
+            userId,
+            requestId,
+            JSON.stringify({
+              estado_anterior: 'Pendente',
+              estado_novo: decision,
+              data_anterior: request.scheduled_date,
+              data_nova:
+                decision === 'Aceita'
+                  ? request.suggested_date
+                  : request.scheduled_date,
+            }),
+          ],
+        );
       }
       const {
         rows: [result],
       } = await client.query(
-        `SELECT "requestId", "scheduledVisitId", "requestStatus", "scheduledDate", "suggestedDate", reason
+        `SELECT "requestId", "participationId", "scheduledVisitId", "participantName",
+                "visitName", "requestStatus", "scheduledDate", "suggestedDate", reason
          FROM pedidos_reagendamento_api WHERE "requestId" = $1`,
         [requestId],
       );

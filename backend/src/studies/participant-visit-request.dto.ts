@@ -63,7 +63,13 @@ export class RescheduleVisitResponseDto {
   @ApiProperty({ format: 'uuid' })
   requestId!: string;
   @ApiProperty({ format: 'uuid' })
+  participationId!: string;
+  @ApiProperty({ format: 'uuid' })
   scheduledVisitId!: string;
+  @ApiProperty({ example: 'Bianca Oliveira' })
+  participantName!: string;
+  @ApiProperty({ example: 'Consulta inicial' })
+  visitName!: string;
   @ApiProperty({ enum: ['Pendente', 'Aceita', 'Recusada', 'Cancelada'] })
   requestStatus!: string;
   @ApiProperty({ format: 'date' })
