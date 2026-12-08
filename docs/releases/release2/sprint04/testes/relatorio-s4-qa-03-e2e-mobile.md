@@ -323,7 +323,7 @@ No Windows, a saída do `maestro.bat` sai com a codificação do console, e por 
 | Consulta do termo aprovada | Atendido |
 | Aceite registrado pela interface | Atendido |
 | API confirmou o aceite | Atendido |
-| Consulta de visitas aprovada | **Não atendido** (B1). Atualizado em 07/12, noite: atendido (seção 27) |
+| Consulta de visitas aprovada | Não atendido (B1). Atualizado em 07/12, noite: atendido (seção 27) |
 | Aplicativo encerrado e reaberto | Atendido |
 | Dados internos preservados | Atendido |
 | Sessão restaurada pelo SecureStore | Atendido |

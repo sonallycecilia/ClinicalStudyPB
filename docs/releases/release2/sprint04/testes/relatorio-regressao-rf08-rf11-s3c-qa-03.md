@@ -320,9 +320,9 @@ Nenhuma suíte ficou bloqueada, e esta task não tem pendências. Os cenários d
 
 Pontos que estavam nesta seção e mudaram:
 
-- **Jornada D03 pelo navegador (B-46 da matriz).** Não fazia parte da descrição da task. Hoje ela é coberta pela spec Cypress da S4-QA-02, que cria a conta na tela do Administrador e escolhe a conta no seletor do Coordenador, com a API real. A spec passou nas duas rodadas de 07/12.
-- **Atualização de B-30, B-32, B-48 e DF-01 na matriz S3C-QA-02.** Feita em 07/12 ([matriz, seção 15](./matriz-requisitos-evidencias-s3c-qa-02.md#15-atualização-de-07122026)).
-- **Vínculo Coordenador–estudo (DF-05).** O vínculo passou a existir em `67d637a`, mas as rotas de candidatos (`assertCandidateStudyAccess`) não exigem esse vínculo. A suíte desta task continua usando um único Coordenador sem vínculo e passou sem alteração.
+- Jornada D03 pelo navegador (B-46 da matriz). Não fazia parte da descrição da task. Hoje ela é coberta pela spec Cypress da S4-QA-02, que cria a conta na tela do Administrador e escolhe a conta no seletor do Coordenador, com a API real. A spec passou nas duas rodadas de 07/12.
+- Atualização de B-30, B-32, B-48 e DF-01 na matriz S3C-QA-02: feita em 07/12 ([matriz, seção 15](./matriz-requisitos-evidencias-s3c-qa-02.md#15-atualização-de-07122026)).
+- Vínculo entre Coordenador e estudo (DF-05). O vínculo passou a existir em `67d637a`, mas as rotas de candidatos (`assertCandidateStudyAccess`) não exigem esse vínculo. A suíte desta task continua usando um único Coordenador sem vínculo e passou sem alteração.
 
 Observações registradas para outras pessoas (não são pendências desta task):
 

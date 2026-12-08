@@ -142,9 +142,9 @@ Na linha da agenda, "Atualizar situação": Realizada, com data e hora de realiz
 
 ## 15. Verificações de persistência
 
-**Pela interface, depois de `cy.reload()`:** conta Ativa na lista de usuários; critérios, visita e atividade nos detalhes do estudo; candidato "Em avaliação" e depois "Incluído"; visita "Realizada" na agenda.
+Pela interface, depois de `cy.reload()`: conta Ativa na lista de usuários; critérios, visita e atividade nos detalhes do estudo; candidato "Em avaliação" e depois "Incluído"; visita "Realizada" na agenda.
 
-**Pela API, só com GET, no fim do teste:**
+Pela API, só com GET, no fim do teste:
 
 | Perfil | Consulta | O que é conferido |
 |---|---|---|
@@ -219,13 +219,13 @@ Comparação com a linha de base: antes eram 57 testes, com 1 falha por causa do
 
 ### 20.1 Data de inclusão gravada no fuso do banco (defeito existente, fora da S4-QA-02)
 
-- **Sintoma:** entre 21h e meia-noite (horário de Brasília), o agendamento é recusado no formulário Web com "A data não pode ser anterior à inclusão do participante (06/12/2026)", mesmo para um participante incluído minutos antes. O `cy.wait('@scheduleVisit')` da rf12-rf13 expira porque a requisição nunca chega a ser enviada.
-- **Causa:** a inclusão (`INSERT INTO participacoes_estudo` em `candidates.service.ts`) grava `data_inclusao` pelo `DEFAULT CURRENT_DATE` ([011_participacoes_estudo.sql:4](../../../../../backend/migrations/011_participacoes_estudo.sql)), que usa o fuso da sessão do banco. O container PostgreSQL roda em UTC, onde às 21h de Brasília já é o dia seguinte. Já o formulário ([ScheduleVisitForm.tsx:73](../../../../../web/src/visits/ScheduleVisitForm.tsx)) e a API (`participant-visits.service.ts`, no agendamento e na realização) comparam essa data com o dia civil de `America/Sao_Paulo`, como pede o contrato (`contratos-api-rf12-rf18.md`). Nessa faixa de horário, qualquer data não futura fica "antes" da inclusão. Por isso a situação Realizada também não pode ser registrada, já que ela não aceita data futura.
-- **Efeito na S4-QA-02:** a linha de base falhou na rf12-rf13 por esse motivo, e a spec nova falharia do mesmo jeito no mesmo horário.
-- **O que fiz:** só no banco temporário, `ALTER DATABASE clinicalstudypb_s4qa02 SET timezone TO 'America/Sao_Paulo'` e reinício da API. Com isso, a rf12-rf13 passou sem nenhuma mudança no arquivo. Iniciar o Cypress com `TZ=UTC` não resolveu, porque o Electron no Windows não respeitou a variável. Não alterei migration, serviço nem componente.
-- **Na CI:** a falha também acontece. Na primeira versão deste relatório escrevi que não, porque o runner roda em UTC, mas a comparação usa o dia de São Paulo e não o fuso da máquina. O `web-ci` executado depois do push de 05/12, por volta das 23h de Brasília (02h UTC de 06/12), falhou nas duas specs (`rf12-rf13-agendamento-situacao.cy.ts` e `s4-qa-02-fluxo-completo.cy.ts`) com o mesmo erro: `cy.wait()` esperando o agendamento e "No request ever occurred". As outras 56 passaram. Fora da faixa de 00h a 03h UTC, as duas specs devem passar na CI.
-- **Recomendação:** registrar como defeito para o responsável pelo backend de participações. A correção provável é gravar a data de inclusão no dia civil de `America/Sao_Paulo`, como o contrato prevê.
-- **Evidência:** `01-cypress-suite-antes-log.txt`, `02-rf12-banco-utc-log.txt` e `03-rf12-banco-sao-paulo-log.txt`.
+- Sintoma: entre 21h e meia-noite (horário de Brasília), o agendamento é recusado no formulário Web com "A data não pode ser anterior à inclusão do participante (06/12/2026)", mesmo para um participante incluído minutos antes. O `cy.wait('@scheduleVisit')` da rf12-rf13 expira porque a requisição nunca chega a ser enviada.
+- Causa: a inclusão (`INSERT INTO participacoes_estudo` em `candidates.service.ts`) grava `data_inclusao` pelo `DEFAULT CURRENT_DATE` ([011_participacoes_estudo.sql:4](../../../../../backend/migrations/011_participacoes_estudo.sql)), que usa o fuso da sessão do banco. O container PostgreSQL roda em UTC, onde às 21h de Brasília já é o dia seguinte. Já o formulário ([ScheduleVisitForm.tsx:73](../../../../../web/src/visits/ScheduleVisitForm.tsx)) e a API (`participant-visits.service.ts`, no agendamento e na realização) comparam essa data com o dia civil de `America/Sao_Paulo`, como pede o contrato (`contratos-api-rf12-rf18.md`). Nessa faixa de horário, qualquer data não futura fica "antes" da inclusão. Por isso a situação Realizada também não pode ser registrada, já que ela não aceita data futura.
+- Efeito na S4-QA-02: a linha de base falhou na rf12-rf13 por esse motivo, e a spec nova falharia do mesmo jeito no mesmo horário.
+- O que fiz: só no banco temporário, `ALTER DATABASE clinicalstudypb_s4qa02 SET timezone TO 'America/Sao_Paulo'` e reinício da API. Com isso, a rf12-rf13 passou sem nenhuma mudança no arquivo. Iniciar o Cypress com `TZ=UTC` não resolveu, porque o Electron no Windows não respeitou a variável. Não alterei migration, serviço nem componente.
+- Na CI: a falha também acontece. Na primeira versão deste relatório escrevi que não, porque o runner roda em UTC, mas a comparação usa o dia de São Paulo e não o fuso da máquina. O `web-ci` executado depois do push de 05/12, por volta das 23h de Brasília (02h UTC de 06/12), falhou nas duas specs (`rf12-rf13-agendamento-situacao.cy.ts` e `s4-qa-02-fluxo-completo.cy.ts`) com o mesmo erro: `cy.wait()` esperando o agendamento e "No request ever occurred". As outras 56 passaram. Fora da faixa de 00h a 03h UTC, as duas specs devem passar na CI.
+- Recomendação: registrar como defeito para o responsável pelo backend de participações. A correção provável é gravar a data de inclusão no dia civil de `America/Sao_Paulo`, como o contrato prevê.
+- Evidência: `01-cypress-suite-antes-log.txt`, `02-rf12-banco-utc-log.txt` e `03-rf12-banco-sao-paulo-log.txt`.
 
 ### 20.2 Falha intermitente em `fluxo-acesso-usuarios.cy.ts` (spec existente)
 

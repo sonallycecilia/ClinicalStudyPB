@@ -1,6 +1,6 @@
 # S4-QA-04 — Cobertura global do backend
 
-**Release 2 · Sprint 4 · responsável: Zeton (QA/DevOps)**
+Release 2 · Sprint 4 · responsável: Zeton (QA/DevOps)
 
 | Campo | Valor |
 |---|---|
@@ -16,7 +16,7 @@
 
 | Item | Resultado |
 |---|---|
-| Cobertura global de linhas | **96,03%** (1.404 de 1.462 linhas), meta de 80% atendida |
+| Cobertura global de linhas | 96,03% (1.404 de 1.462 linhas), meta de 80% atendida |
 | Denominador | 41 arquivos de todos os módulos de negócio, inclusive os sem teste |
 | Suíte consolidada | 39/39 suítes (25 unitárias e 14 E2E) e 453/453 testes |
 | Threshold de 80% | Configurado e comprovado: abaixo da meta o comando sai com erro |
@@ -52,7 +52,7 @@ O último percentual registrado no repositório é da Sprint 3 (22/11, `6af58f6`
 
 ## 3. Módulos de negócio e denominador
 
-São 73 arquivos `.ts` em `backend/src/`. Depois das exclusões, **41 entram no denominador**.
+São 73 arquivos `.ts` em `backend/src/`. Depois das exclusões, 41 entram no denominador.
 
 | Módulo | Diretório | Arquivos no denominador | Sem `.spec.ts` próprio |
 |---|---|---:|---:|
@@ -63,13 +63,13 @@ São 73 arquivos `.ts` em `backend/src/`. Depois das exclusões, **41 entram no 
 | Modelos e validações da API | `src/swagger/` | 1 | 1 |
 | Usuários | `src/users/` | 3 | 1 |
 
-**Critério do denominador:** todo `.ts` de `src/`, por glob, menos as exclusões da seção 4. Ter ou não ter teste não entra no critério, e nenhum módulo ficou numa lista manual. Um diretório novo em `src/` entra sozinho na medição e aparece como grupo próprio no relatório.
+O denominador é todo `.ts` de `src/`, por glob, menos as exclusões da seção 4. Ter ou não ter teste não entra no critério, e nenhum módulo ficou numa lista manual. Um diretório novo em `src/` entra sozinho na medição e aparece como grupo próprio no relatório.
 
-**Prova de que arquivo sem teste entra no denominador:** a seção 9 descreve uma execução com uma suíte só. Nela o denominador continuou com os mesmos 41 arquivos e 1.462 linhas, e 32 arquivos apareceram com 0 linhas cobertas.
+Arquivo sem teste entra no denominador. A seção 9 descreve uma execução com uma suíte só, e nela o denominador continuou com os mesmos 41 arquivos e 1.462 linhas, e 32 arquivos apareceram com 0 linhas cobertas.
 
-**`src/swagger/api.models.ts` continua medido.** O arquivo tem 1.309 linhas e 116 decorators de validação, e é importado pelo `auth.controller`, pelos controllers de `studies` e pelo `criteria.service`. É código ativo, apesar do nome da pasta.
+O `src/swagger/api.models.ts` continua medido. O arquivo tem 1.309 linhas e 116 decorators de validação, e é importado pelo `auth.controller`, pelos controllers de `studies` e pelo `criteria.service`. É código ativo, apesar do nome da pasta.
 
-**Os `*.types.ts` continuam no denominador.** Dez arquivos declaram tipos. Três deles (`candidates.types.ts`, `study.types.ts` e `user.types.ts`) têm constantes em runtime e aparecem no relatório do Jest normalmente. Os outros sete só têm tipos e interfaces e não deixam nenhum código depois da compilação. O Jest não lista arquivo sem statement, então eles não aparecem no `coverage-final.json`. O script de relatório confere cada um compilando com o TypeScript do projeto e lista os sete à parte, como 0/0. Se um arquivo ausente tiver código executável, a medição reprova por falha de integridade.
+Os `*.types.ts` continuam no denominador. Dez arquivos declaram tipos. Três deles (`candidates.types.ts`, `study.types.ts` e `user.types.ts`) têm constantes em runtime e aparecem no relatório do Jest normalmente. Os outros sete só têm tipos e interfaces e não deixam nenhum código depois da compilação. O Jest não lista arquivo sem statement, então eles não aparecem no `coverage-final.json`. O script de relatório confere cada um compilando com o TypeScript do projeto e lista os sete à parte, como 0/0. Se um arquivo ausente tiver código executável, a medição reprova por falha de integridade.
 
 ## 4. Exclusões efetivas
 
@@ -78,7 +78,7 @@ São 73 arquivos `.ts` em `backend/src/`. Depois das exclusões, **41 entram no 
 | `!src/**/*.spec.ts` | 25 | Testes | Testes unitários do Jest |
 | `!src/main.ts` | 1 | Bootstrap | Carrega o `.env`, cria a aplicação Nest, monta o Swagger e chama `listen`. Nenhum teste sobe esse arquivo |
 | `!src/**/*.module.ts` | 5 | Composição do NestJS | Os cinco (`app`, `auth`, `database`, `studies` e `users`) só têm `@Module` com `imports`, `controllers`, `providers` e `exports` |
-| `!src/cors.config.ts` | 1 | Configuração | Origens, métodos e headers de CORS lidos do ambiente. **Exclusão nova desta task** |
+| `!src/cors.config.ts` | 1 | Configuração | Origens, métodos e headers de CORS lidos do ambiente. Exclusão nova desta task |
 
 Não há código gerado em `src/`: nenhum arquivo tem cabeçalho de geração automática, e `dist/` fica fora de `src/`. Nenhum padrão genérico (`*.dto.ts`, `*.types.ts`, `*.service.ts`, `*.controller.ts` ou diretório inteiro) foi usado.
 
@@ -101,15 +101,15 @@ coverageReporters: ['text', 'text-summary', 'json', 'json-summary', 'lcov'],   /
 coverageThreshold: { global: { lines: 80 } },                                   // novo
 ```
 
-- **Limite:** só para linhas, como pede o plano. Statements, branches e functions aparecem no relatório apenas como informação.
-- **Reporters:** `json-summary` e `json` alimentam o script, e `lcov` gera o `lcov.info` e o HTML em `coverage/lcov-report/`.
-- **O que não mudou:** a `jest.config.cjs`, usada por `npm test`, `test:cov` e `test:e2e`. Nenhum teste foi alterado.
+- O limite vale só para linhas, como pede o plano. Statements, branches e functions aparecem no relatório apenas como informação.
+- Os reporters `json-summary` e `json` alimentam o script, e `lcov` gera o `lcov.info` e o HTML em `coverage/lcov-report/`.
+- A `jest.config.cjs`, usada por `npm test`, `test:cov` e `test:e2e`, ficou como estava. Nenhum teste foi alterado.
 
 ## 6. Relatório ligado ao SHA
 
 O script novo é [`backend/scripts/generate-global-coverage-report.mjs`](../../../../../backend/scripts/generate-global-coverage-report.mjs). Ele usa só Node e o TypeScript que o backend já tem, sem dependência nova.
 
-**O que ele faz:**
+O que ele faz:
 - Lê os arquivos que o Jest acabou de gravar (`coverage-summary.json` e `coverage-final.json`) e as regras de `collectCoverageFrom` da própria config. Ele não roda testes.
 - Monta o inventário de `src/` a cada execução e compara com o que o Jest mediu:
   - arquivo elegível ausente com código executável é falha;
@@ -127,7 +127,7 @@ O script novo é [`backend/scripts/generate-global-coverage-report.mjs`](../../.
 - Grava `coverage/relatorio-cobertura-global.md` e `coverage/execucao-cobertura.json`. Na CI, também escreve o relatório no resumo da execução.
 - Sai com código 1 quando falta resultado do Jest, quando a integridade falha ou quando a cobertura fica abaixo da meta.
 
-**Conteúdo do relatório:**
+O relatório traz:
 - identificação da execução;
 - resultado global com numerador, denominador e percentual;
 - outras métricas, só informativas;
@@ -145,7 +145,7 @@ A pasta `coverage/` continua fora do Git. Os relatórios de cada execução são
 
 Alterações em `.github/workflows/backend-ci.yml`:
 
-1. **Filtros de paths.** `backend/**` foi trocado pelos arquivos que o job realmente usa:
+1. Filtros de paths. `backend/**` foi trocado pelos arquivos que o job realmente usa:
    - `src/**`, `test/**`, `migrations/**` e `scripts/**`;
    - `package.json` e `package-lock.json`;
    - `jest.config.cjs` e `jest-coverage.config.cjs`;
@@ -154,21 +154,21 @@ Alterações em `.github/workflows/backend-ci.yml`:
    - o próprio workflow.
 
    Ficaram de fora `README.md`, `Dockerfile`, `.dockerignore`, `.env.example`, `.nvmrc` e `.prettierrc`, que o job não lê. As branches de push (`test/**`, `main` e `feat/banco-de-dados`) não mudaram.
-2. **Step "Global coverage report (S4-QA-04)"**, com `if: always()`. Roda o script sobre a cobertura do step anterior e recebe `PR_HEAD_SHA` e `PR_BASE_SHA` do evento.
-3. **Step "Publish coverage artifacts (S4-QA-04)"**, com `if: always()` e `actions/upload-artifact@v4`. O artefato se chama `backend-cobertura-global-<sha>-<run_id>-<tentativa>`, com retenção de 14 dias. Leva:
+2. Step "Global coverage report (S4-QA-04)", com `if: always()`. Roda o script sobre a cobertura do step anterior e recebe `PR_HEAD_SHA` e `PR_BASE_SHA` do evento.
+3. Step "Publish coverage artifacts (S4-QA-04)", com `if: always()` e `actions/upload-artifact@v4`. O artefato se chama `backend-cobertura-global-<sha>-<run_id>-<tentativa>`, com retenção de 14 dias. Leva:
    - `relatorio-cobertura-global.md` e `execucao-cobertura.json`;
    - `coverage-summary.json` e `coverage-final.json`;
    - `lcov.info` e `lcov-report/`.
 
-**O que não mudou:** o checkout, o Node, o `npm ci`, o PostgreSQL, o lint, o build e o `npm run test:coverage:all`. A suíte roda uma vez só, e o relatório usa o resultado dela.
+O checkout, o Node, o `npm ci`, o PostgreSQL, o lint, o build e o `npm run test:coverage:all` ficaram como estavam. A suíte roda uma vez só, e o relatório usa o resultado dela.
 
-**Comportamento em falha:** se o threshold ou um teste falhar, o step de testes sai com erro e o job fica reprovado. Os dois steps novos rodam mesmo assim e publicam as evidências, mas o upload não muda o resultado do job. Se os testes quebrarem antes de gravar a cobertura, o relatório diz que não há percentual, e o upload publica o que existir (`if-no-files-found: warn`).
+Se o threshold ou um teste falhar, o step de testes sai com erro e o job fica reprovado. Os dois steps novos rodam mesmo assim e publicam as evidências, mas o upload não muda o resultado do job. Se os testes quebrarem antes de gravar a cobertura, o relatório diz que não há percentual, e o upload publica o que existir (`if-no-files-found: warn`).
 
-**Segurança:** o upload lista só arquivos de `backend/coverage/`, sem `.env` nem credenciais. A senha do PostgreSQL de teste não vai para nenhum arquivo de cobertura.
+O upload lista só arquivos de `backend/coverage/`, sem `.env` nem credenciais. A senha do PostgreSQL de teste não vai para nenhum arquivo de cobertura.
 
 ## 8. Gatilhos dos outros workflows
 
-Só os filtros de paths foram mexidos. Jobs, comandos, permissões, concorrência e `workflow_dispatch` continuam iguais. **As branches dos eventos `push` do `web-ci.yml` e do `mobile-ci.yml` não foram alteradas, e o `mobile-ci.yml` não foi modificado.**
+Só os filtros de paths foram mexidos. Jobs, comandos, permissões, concorrência e `workflow_dispatch` continuam iguais. As branches dos eventos `push` do `web-ci.yml` e do `mobile-ci.yml` são as mesmas, e o `mobile-ci.yml` não foi modificado.
 
 | Workflow | Antes | Depois | Dependências que justificam os paths |
 |---|---|---|---|
@@ -176,7 +176,7 @@ Só os filtros de paths foram mexidos. Jobs, comandos, permissões, concorrênci
 | `s4-qa-01.yml` (Zeton) | sem paths | `mobile/**`, `backend/migrations/**`, `backend/scripts/migrate.mjs`, `backend/scripts/seed-demo.mjs`, `backend/package*.json`, `backend/.gitattributes`, `.github/scripts/s4-qa-01-*`, workflow | O job de banco aplica migrations e seed pelos scripts do backend. Build e smoke usam só `mobile/` e os scripts `s4-qa-01-*`. O código da API não é usado |
 | `s4-qa-03-mobile-e2e.yml` (Zeton) | sem paths | `mobile/**`, `backend/src/**`, `backend/migrations/**`, os dois scripts, `backend/package*.json`, `backend/tsconfig*.json`, `backend/nest-cli.json`, `backend/.gitattributes`, `.maestro/**`, `.github/scripts/s4-qa-03-*`, workflow | Sobe a API real (build e `start:prod`), aplica migrations e seed. A fixture lê as contas do `seed-demo.mjs`, e o verify usa o `pg` do backend |
 
-**Simulação local dos filtros (PR para a `main`):**
+Simulação local dos filtros, para um PR na `main`:
 
 | Mudança no PR | Workflows acionados |
 |---|---|
@@ -191,9 +191,9 @@ Só os filtros de paths foram mexidos. Jobs, comandos, permissões, concorrênci
 | Fluxo Maestro ou script `s4-qa-03-*` | s4-qa-03 |
 | Script `s4-qa-01-*` | s4-qa-01 |
 
-**Status checks obrigatórios.** A API pública do GitHub mostra a `main` com `"protected": false`, sem `required_status_checks` e sem rulesets. Por isso, um workflow que deixa de rodar por causa de paths não fica pendente e não trava PR. Essa consulta foi feita sem autenticação. Se algum desses workflows virar obrigatório no futuro, vai ser preciso um job leve de conclusão.
+A API pública do GitHub mostra a `main` com `"protected": false`, sem `required_status_checks` e sem rulesets. Por isso, um workflow que deixa de rodar por causa de paths não fica pendente e não trava PR. Essa consulta foi feita sem autenticação. Se algum desses workflows virar obrigatório no futuro, vai ser preciso um job leve de conclusão.
 
-**Limite conhecido.** O GitHub aplica os paths ao workflow inteiro. No `web-ci.yml`, o job `web` (Vitest e build) ainda roda quando muda só o código da API, porque o job `cypress` precisa rodar nesse caso. Separar os dois exigiria condição por job, o que vai além de mexer em filtros.
+Há um limite: o GitHub aplica os paths ao workflow inteiro. No `web-ci.yml`, o job `web` (Vitest e build) ainda roda quando muda só o código da API, porque o job `cypress` precisa rodar nesse caso. Separar os dois exigiria condição por job, o que vai além de mexer em filtros.
 
 ## 9. Execução e resultados (local)
 
@@ -221,7 +221,7 @@ Ambiente:
 |---|---|---|
 | Lint | `npm run lint` | Aprovado (exit 0) |
 | Build | `npm run build` | Aprovado (exit 0) |
-| Testes e cobertura | `npm run test:coverage:all` | **39/39 suítes** (25 unitárias e 14 E2E) e **453/453 testes** aprovados, em 89 s. Threshold atendido (exit 0) |
+| Testes e cobertura | `npm run test:coverage:all` | 39/39 suítes (25 unitárias e 14 E2E) e 453/453 testes aprovados, em 89 s. Threshold atendido (exit 0) |
 | Relatório | `node scripts/generate-global-coverage-report.mjs` | APROVADO, com integridade conferida (exit 0) |
 | Threshold reprovando | Mesma config, rodando só `src/app.controller.spec.ts` | O Jest sai com 1: `Coverage for lines (0.41%) does not meet "global" threshold (80%)`. O script também reprova. O denominador continua com 41 arquivos e 1.462 linhas, e 32 arquivos aparecem com 0 linhas cobertas |
 | Sem resultados do Jest | Script rodado com `coverage/` vazia | "REPROVADO: o Jest não gerou os resultados de cobertura." (exit 1) |
@@ -235,9 +235,9 @@ O teste de threshold e o de ausência de resultados não alteraram nenhum arquiv
 |---|---:|
 | Linhas cobertas | 1.404 |
 | Linhas instrumentadas | 1.462 |
-| Cobertura global de linhas | **96,03%** |
+| Cobertura global de linhas | 96,03% |
 | Meta mínima | 80% |
-| Resultado da meta | **Aprovado** |
+| Resultado da meta | Aprovado |
 | Arquivos no denominador | 41 (34 com código e 7 só de tipos) |
 
 Métricas informativas: statements 94,25% (1.474/1.564), branches 84,81% (1.033/1.218) e functions 99,27% (271/273).
@@ -279,15 +279,15 @@ A lista completa, com o número de cada linha descoberta, fica no relatório ger
 | Configuração do Jest documentada | Atendido (seção 5) |
 | Testes unitários e E2E na mesma cobertura | Atendido (25 unitárias e 14 E2E na mesma execução) |
 | Limite global de linhas em 80% | Atendido |
-| CI falha abaixo do limite | Comprovado localmente (o Jest sai com 1). **Falta confirmar no GitHub Actions** |
+| CI falha abaixo do limite | Comprovado localmente (o Jest sai com 1). Falta confirmar no GitHub Actions |
 | Numerador e denominador no relatório | Atendido |
 | Cobertura por módulo | Atendido |
 | Arquivos sem cobertura identificados | Atendido |
-| SHA testado registrado | Atendido no script. **Falta a execução no GitHub com o SHA final** |
-| Relatório publicado como artefato | Configurado. **Falta confirmar no GitHub Actions** |
+| SHA testado registrado | Atendido no script. Falta a execução no GitHub com o SHA final |
+| Relatório publicado como artefato | Configurado. Falta confirmar no GitHub Actions |
 | Backend CI reaproveita a suíte existente | Atendido (nenhuma instalação, banco ou suíte repetida) |
 | Gatilhos compatíveis com as dependências | Atendido (seção 8) |
-| Mudanças sem relação não acionam testes pesados | Atendido na simulação. **Falta observar no GitHub** |
+| Mudanças sem relação não acionam testes pesados | Atendido na simulação. Falta observar no GitHub |
 | Gatilhos manuais preservados | Atendido (`s4-qa-01` e `s4-qa-03` mantêm `workflow_dispatch`) |
 | Nenhum status check obrigatório pendente | Atendido (a `main` não tem checks obrigatórios) |
 | Documentação criada | Atendido (este relatório) |
@@ -295,16 +295,16 @@ A lista completa, com o número de cada linha descoberta, fica no relatório ger
 
 ## 11. Pendências desta task
 
-1. **Rodar o Backend CI no GitHub Actions** e conferir três coisas:
+1. Rodar o Backend CI no GitHub Actions e conferir três coisas:
    - o artefato `backend-cobertura-global-<sha>-<run_id>-<tentativa>`;
    - o relatório no resumo da execução;
    - num PR, a diferença entre o SHA testado (merge) e o SHA de origem.
 
    Até lá, a publicação está configurada, mas não foi validada.
-2. **Medir no SHA final da entrega.** O resultado da seção 9 vale para a árvore local sobre `867f408`, com as alterações desta task ainda não commitadas.
+2. Medir no SHA final da entrega. O resultado da seção 9 vale para a árvore local sobre `867f408`, com as alterações desta task ainda não commitadas.
 
    O Backend CI só roda quando muda algum path do backend, e ele não tem `workflow_dispatch`. Acrescentar esse gatilho não estava na autorização. Se o último commit da entrega não mexer no backend, a última medição publicada vai estar num SHA anterior, embora com o mesmo código do backend. Para medir exatamente no SHA final, uma opção é acrescentar `workflow_dispatch` ao `backend-ci.yml`, o que depende de autorização.
-3. **Lint do script.** O `npm run lint` cobre só `src/` e `test/`, então o script novo, que fica em `scripts/`, não passa pelo oxlint. Ele foi conferido pelas execuções da seção 9.
+3. Lint do script. O `npm run lint` cobre só `src/` e `test/`, então o script novo, que fica em `scripts/`, não passa pelo oxlint. Ele foi conferido pelas execuções da seção 9.
 
 ## 12. Arquivos da task
 

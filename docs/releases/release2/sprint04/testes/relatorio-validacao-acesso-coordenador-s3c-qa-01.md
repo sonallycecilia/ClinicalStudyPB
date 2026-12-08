@@ -5,11 +5,11 @@
 | Item | Resultado |
 |---|---|
 | Última execução | 07/12/2026, 21:05 (horário de Brasília), commit `867f408` da `feature/QA-zeton` |
-| Cenários HTTP | **54 executados, 54 aprovados**, 0 reprovados, 0 bloqueados |
+| Cenários HTTP | 54 executados, 54 aprovados, 0 reprovados, 0 bloqueados |
 | Suítes automatizadas | Unitárias de visitas 19/19 e E2E de estudos, acesso e visitas 64/64 |
 | Acesso do Coordenador ao próprio estudo | Atende ao contrato da Sprint 4. O Coordenador vinculado ao estudo lê visitas previstas e atividades (200). Em estudo de outro coordenador, ou sem vínculo, recebe 403 |
 | Escrita no protocolo | O Coordenador recebe 403 ao criar visita, criar atividade e editar visita. Os dados ficam iguais depois das tentativas |
-| DF-05 | **Corrigido e verificado** nas rotas desta task |
+| DF-05 | Corrigido e verificado nas rotas desta task |
 | Aceite do P06 | Atendido nas rotas de visitas previstas e atividades |
 
 A execução de 07/12 repetiu todos os cenários da task (T01 a T05) e acrescentou os casos do vínculo entre Coordenador e estudo, que entrou no backend depois da reexecução de 06/12. O histórico das execuções anteriores está na seção 10.
@@ -31,7 +31,7 @@ A execução de 07/12 repetiu todos os cenários da task (T01 a T05) e acrescent
 |---|---|---|---|
 | Original | 30/11/2026 | `958a006` | 35 aprovados, 2 divergências documentais, 2 bloqueados |
 | Reexecução da edição de visita | 06/12/2026 | `43996ef` | 44 aprovados, 2 divergências documentais; depois, com o contrato da Sprint 4 como referência, 2 reprovados (DF-05) |
-| **Reexecução completa** | **07/12/2026** | **`867f408`** | **54 aprovados** |
+| Reexecução completa | 07/12/2026 | `867f408` | 54 aprovados |
 
 A task tem código S3C por ter vindo da Sprint 3, mas foi planejada e executada na Sprint 4, como está no [plano da Sprint 4](../plano-sprint4-release2.md).
 
@@ -241,7 +241,7 @@ As evidências das execuções de 30/11 e 06/12 continuam nas versões anteriore
 |---|---|---|
 | DV-01 | Divergência documental sobre o acesso do Coordenador a estudo alheio | Fechada em 06/12 pelo contrato da Sprint 4 |
 | DV-02 | Rota `PATCH` de visita inexistente | Resolvida em 06/12 (`c329308`) |
-| DF-05 | A API não restringia a leitura do Coordenador ao próprio estudo | **Corrigido** em `67d637a` e verificado em 07/12 (T02, T02-C3, T03-B e T03-C3 com 403; T01, T02-C2 e T03-A com 200) |
+| DF-05 | A API não restringia a leitura do Coordenador ao próprio estudo | Corrigido em `67d637a` e verificado em 07/12 (T02, T02-C3, T03-B e T03-C3 com 403; T01, T02-C2 e T03-A com 200) |
 | DV-03 | A matriz da Sprint 3 se contradiz sobre a leitura do Coordenador e ainda traz a regra D-10/L-02, substituída pelo contrato da Sprint 4 | Observação para os donos da documentação da Sprint 3. Não afeta os resultados desta task |
 | DV-04 | As decisões D01–D10 (ata da Sprint 4) e D-01–D-13 (matriz da Sprint 3) têm numeração parecida | Observação. Este relatório cita sempre o documento junto com a decisão |
 | O-01 | `GET /studies/:id/visits/:visitId` (uma visita só) é exclusivo do Pesquisador dono; o Coordenador lê a visita pela lista | Comportamento coerente com o controller e com X02/X03. Não afeta o P06 |
@@ -258,4 +258,4 @@ Nas rotas de visitas previstas e atividades, a API respeita o perfil, o dono do 
 | A alteração da visita prevista é bloqueada? | Sim: criar visita, criar atividade e editar visita devolvem 403, sem mudar os dados |
 | E os outros perfis? | O Pesquisador dono tem acesso completo. Pesquisador de outro estudo, Administrador e Participante recebem 403. Sem login ou com token inválido, 401 |
 
-**Pendências desta task:** nenhuma. Os cenários pedidos no planejamento foram executados no código atual e aprovados, com os resultados separados por perfil. A repetição na regressão final da release fica com a S4-QA-05, como já previa o plano.
+Esta task não tem pendências. Os cenários pedidos no planejamento foram executados no código atual e aprovados, com os resultados separados por perfil. A repetição na regressão final da release fica com a S4-QA-05, como já previa o plano.

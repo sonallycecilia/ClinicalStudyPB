@@ -1,9 +1,11 @@
 # S4-QA-06 — Ensaio de instalação e demonstração
 
-- **Data do ensaio:** 08/12/2026, das 16:00 às 16:16 (horário de Brasília)
-- **Responsável:** QA
-- **Commit usado:** `dd701be23f6c568868c8a66fe75159e528adb306` (`feature/QA-zeton`, árvore de trabalho limpa)
-- **Evidências:** [`evidencias-s4-qa-06/`](evidencias-s4-qa-06/)
+| Item | Valor |
+|---|---|
+| Data do ensaio | 08/12/2026, das 16:00 às 16:16 (horário de Brasília) |
+| Responsável | QA |
+| Commit usado | `dd701be23f6c568868c8a66fe75159e528adb306` (`feature/QA-zeton`, árvore de trabalho limpa) |
+| Evidências | [`evidencias-s4-qa-06/`](evidencias-s4-qa-06/) |
 
 ## 1. Objetivo
 
@@ -72,7 +74,7 @@ Na auditoria feita antes do primeiro ensaio, a máquina estava com o Node 24.13.
 
 Observações:
 - O log do backend mostra as 25 migrations aplicadas, `Banco atualizado.`, a mensagem do seed e `Nest application successfully started` ([`logs/backend-inicial.log`](evidencias-s4-qa-06/logs/backend-inicial.log)).
-- O serviço `web` não tem healthcheck no `compose.yaml`. Para ele, o `--wait` só garante que o container está rodando, por isso a Web foi conferida por HTTP ([`logs/http.txt`](evidencias-s4-qa-06/logs/http.txt)).
+- O serviço `web` não tem healthcheck no `compose.yaml`. Para ele, o `--wait` só espera o container estar rodando, por isso a Web foi conferida por HTTP ([`logs/http.txt`](evidencias-s4-qa-06/logs/http.txt)).
 
 ## 5. Migrations
 
@@ -146,7 +148,7 @@ Em todos os casos a mensagem foi: `Seed fictício exige ALLOW_DEMO_SEED=true e a
 | `npm ci --prefix backend` | Ok, 150 s |
 | `npm ci --prefix web` | Ok, 34 s |
 | `npm ci --prefix mobile` | Ok, 123 s |
-| `backend/.env` copiado do exemplo, **sem** ajustar a porta | A conexão foi para o PostgreSQL 18 nativo do Windows na 5432 e falhou com `28P01` (autenticação). Houve só a tentativa de conexão; nenhuma migration rodou nesse banco. |
+| `backend/.env` copiado do exemplo, sem ajustar a porta | A conexão foi para o PostgreSQL 18 nativo do Windows na 5432 e falhou com `28P01` (autenticação). Houve só a tentativa de conexão; nenhuma migration rodou nesse banco. |
 | `backend/.env` com a porta do PostgreSQL do Compose | `db:migrate` ok, nada reaplicado. |
 | Bloco do seed em PowerShell, literal do guia | Ok; a variável foi removida ao final. |
 | `npm run dev:backend` | API local ok, com 4 de 4 contas autenticadas. |
@@ -242,7 +244,9 @@ Pontos só registrados, sem proposta de mudança nesta task:
 
 As propostas abaixo foram autorizadas e aplicadas em 08/12/2026, com o texto exato apresentado aqui. A seção 14 registra o que foi alterado em cada arquivo.
 
-**P1 — `README.md` (L6).** Nova seção antes de "Documentação":
+### P1: `README.md` (L6)
+
+Nova seção antes de "Documentação":
 
 ````markdown
 ## Início rápido
@@ -256,7 +260,8 @@ docker compose up --build -d --wait
 A web fica em `http://localhost:5173` e a API em `http://localhost:3000`. O Compose aplica as migrations e cria as contas fictícias acima. O aplicativo mobile não é iniciado pelo Compose; veja o [README do mobile](mobile/README.md). O passo a passo completo está no [guia de instalação](docs/releases/release1/README.md#5-instalação-e-execução).
 ````
 
-**P2 — `docs/releases/release1/README.md` (L1 e L3).**
+### P2: `docs/releases/release1/README.md` (L1 e L3)
+
 - §4, em "Pré-requisitos": trocar "Node.js 24 para os comandos locais do backend e npm" por "Node.js 24.15.0 ou superior na linha 24 (confira com `node --version`) para os comandos locais do backend e npm". Trocar "Expo Go em dispositivo físico ou um emulador Android" por "Expo Go compatível com o SDK 58 em dispositivo físico, ou Android SDK com um emulador (AVD) configurado".
 - §5.1, depois do primeiro bloco:
 
@@ -271,7 +276,8 @@ docker compose logs backend
 No log do backend, `Banco atualizado.` indica as migrations aplicadas, e a mensagem do seed aparece em seguida.
 ````
 
-**P3 — `backend/README.md` (L1 e L2).**
+### P3: `backend/README.md` (L1 e L2)
+
 - Em "Pré-requisitos": trocar "Node.js 24 LTS (indicado também em `.nvmrc`)" por "Node.js 24.15.0 ou superior na linha 24 (`.nvmrc` indica a linha 24)".
 - Depois de "O arquivo `.env` é opcional e não deve ser versionado.", acrescentar:
 
@@ -279,13 +285,17 @@ No log do backend, `Banco atualizado.` indica as migrations aplicadas, e a mensa
 Com o PostgreSQL do Docker Compose, troque a porta de `DATABASE_URL` no `.env` para `5433`; a `5432` do exemplo pode pertencer a outro PostgreSQL instalado na máquina. Antes do primeiro `start:dev`, aplique as migrations com `npm run db:migrate`. O seed fictício está descrito no [README do banco](../docs/releases/release1/sprint01/banco_de_dados/README-BD.md#seed-de-demonstração).
 ```
 
-**P4 — `mobile/README.md` (L4).** Em "Conta de demonstração", trocar "A autenticação continua usando o backend; depois do login, o modo local disponibiliza o estudo fictício sem exigir vínculo real." por:
+### P4: `mobile/README.md` (L4)
+
+Em "Conta de demonstração", trocar "A autenticação continua usando o backend; depois do login, o modo local disponibiliza o estudo fictício sem exigir vínculo real." por:
 
 ```markdown
 A autenticação usa o backend. Como o seed não cria participação nem visitas, Estudos e Visitas ficam vazios para essa conta; o modo descrito em [Demonstração local do consentimento por estudo](#demonstração-local-do-consentimento-por-estudo) disponibiliza um estudo fictício.
 ```
 
-**P5 — `README-BD.md` (L5).** Proposta separada, por estar fora do caminho de instalação:
+### P5: `README-BD.md` (L5)
+
+Proposta separada, por estar fora do caminho de instalação:
 - Completar a tabela da §3 com:
 
 ```markdown
