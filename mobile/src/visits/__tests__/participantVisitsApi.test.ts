@@ -14,6 +14,21 @@ describe('RF18 — contrato e isolamento', () => {
     const client = { get: jest.fn<() => Promise<unknown>>().mockResolvedValue([unconfirmed, confirmed]), post: async () => ({}) };
     await expect(participantVisitsService.listForAuthenticatedParticipant('upcoming', client)).resolves.toEqual([unconfirmed, confirmed]);
   });
+  it.each(['Pendente', 'Aceita', 'Recusada'] as const)(
+    'preserva o pedido mais recente do reagendamento com estado %s',
+    async requestStatus => {
+      const visit = {
+        ...visits[0],
+        latestRescheduleRequest: {
+          requestId: 'request-real',
+          requestStatus,
+          suggestedDate: '2026-12-07',
+        },
+      };
+      const client = { get: jest.fn<() => Promise<unknown>>().mockResolvedValue([visit]), post: async () => ({}) };
+      await expect(participantVisitsService.listForAuthenticatedParticipant('upcoming', client)).resolves.toEqual([visit]);
+    },
+  );
   it('aceita o contrato RF18 sem metadados de confirmação fora do escopo', async () => {
     const apiVisit = {
       id: 'api-visit-1',
@@ -29,11 +44,21 @@ describe('RF18 — contrato e isolamento', () => {
     const client = { get: async () => [apiVisit], post: async () => ({}) };
     await expect(participantVisitsService.listForAuthenticatedParticipant('upcoming', client)).resolves.toEqual([apiVisit]);
   });
-  it('não gera sucesso HTTP nesta task e mantém a operação preparada para mocks', async () => {
+  it('confirma presença pela rota real e mantém o instante retornado', async () => {
+    const response = {
+      scheduledVisitId: '1',
+      scheduledDate: '2026-11-29',
+      status: 'Agendada',
+      attendanceConfirmed: true,
+      confirmedAt: '2026-11-22T12:30:00.000Z',
+    };
+    const put = jest.fn<(path: string, body?: object) => Promise<unknown>>(async () => response);
     await expect(participantVisitsService.confirmAttendance({
       get: async () => null,
       post: async () => ({}),
-    }, '1')).rejects.toThrow('A confirmação real ainda não está disponível');
+      put,
+    }, '1')).resolves.toEqual(response);
+    expect(put).toHaveBeenCalledWith('/me/visits/1/confirmation');
   });
   it.each(['upcoming', 'history'] as const)('consulta apenas E10 com scope=%s, sem identificadores de terceiros', async scope => {
     const data = visitsForScope(visits, scope).map(({ code, location, preparation, ...visit }) => visit);

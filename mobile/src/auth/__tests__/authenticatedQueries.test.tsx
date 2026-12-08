@@ -81,7 +81,7 @@ describe('Consultas com a sessão real do AuthContext', () => {
     }
     expect(SecureStore.getItemAsync).toHaveBeenCalledTimes(1);
     expect(SecureStore.setItemAsync).toHaveBeenCalledTimes(1);
-    expect(Object.keys(client)).toEqual(['get', 'post']);
+    expect(Object.keys(client)).toEqual(['get', 'post', 'put']);
     expect(result.current).not.toHaveProperty('accessToken');
   });
 
@@ -101,8 +101,7 @@ describe('Consultas com a sessão real do AuthContext', () => {
 
   it.each([
     ['/me/studies', 401], ['/me/visits?scope=upcoming', 401],
-    ['/me/studies', 403], ['/me/visits?scope=history', 403],
-  ] as const)('limpa a sessão de %s em %s conforme a matriz de acesso', async (path, status) => {
+  ] as const)('limpa a sessão em 401 de %s conforme a matriz de acesso', async (path, status) => {
     const { result } = await loggedIn();
     const client = result.current.client!;
     fetchMock.mockResolvedValueOnce(response(status, { message: 'sensitive detail' }));
@@ -110,12 +109,25 @@ describe('Consultas com a sessão real do AuthContext', () => {
     expect(result.current.status).toBe('unauthenticated');
     expect(result.current.user).toBeNull();
     expect(result.current.client).toBeNull();
-    expect(result.current.message).toContain(status === 401 ? 'Entre novamente' : 'Acesso não autorizado');
+    expect(result.current.message).toContain('Entre novamente');
     expect(result.current.message).not.toContain('sensitive');
     expect(SecureStore.deleteItemAsync).toHaveBeenCalledTimes(1);
     const calls = fetchMock.mock.calls.length;
     await expect(client.get(path)).rejects.toBeInstanceOf(SessionChangedError);
     expect(fetchMock).toHaveBeenCalledTimes(calls);
+  });
+
+  it.each([
+    ['/me/studies', 403], ['/me/visits?scope=history', 403],
+  ] as const)('preserva a sessão em 403 de %s e informa ausência de autorização', async (path, status) => {
+    const { result } = await loggedIn();
+    const client = result.current.client!;
+    fetchMock.mockResolvedValueOnce(response(status, { message: 'sensitive detail' }));
+    await act(async () => { await expect(client.get(path)).rejects.toMatchObject({ status }); });
+    expect(result.current.status).toBe('authenticated');
+    expect(result.current.client).toBe(client);
+    expect(result.current.message).toBeNull();
+    expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
   });
 
   it.each([404, 500, 503, 'rede'] as const)('preserva sessão em %s, oculta detalhes do servidor e permite repetir a consulta', async failure => {

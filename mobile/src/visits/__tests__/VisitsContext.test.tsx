@@ -7,9 +7,7 @@ import { type Visit, type VisitScope } from '../participantVisitsApi';
 import { visits } from '../../../tests/fixtures/visits';
 
 let mockAuth: ReturnType<typeof useAuth>;
-let mockDemoEnabled = false;
 const mockList = jest.fn<(scope: VisitScope) => Promise<Visit[]>>();
-const mockDemoList = jest.fn<(scope: VisitScope) => Promise<Visit[]>>();
 const mockConfirm = jest.fn<(client: unknown, visitId: string) => Promise<unknown>>();
 const mockGetConsent = jest.fn<(client: unknown, studyId: string) => Promise<{
   estudo_id: string; versao: string; texto: string; estado: 'aceito' | 'pendente'; aceito_em: string | null;
@@ -19,15 +17,6 @@ jest.mock('../participantVisitsApi', () => ({
   ...jest.requireActual<typeof import('../participantVisitsApi')>('../participantVisitsApi'),
   participantVisitsService: {
     listForAuthenticatedParticipant: (scope: VisitScope) => mockList(scope),
-    confirmAttendance: (client: unknown, visitId: string) => mockConfirm(client, visitId),
-  },
-}));
-jest.mock('../participantVisitsDemoApi', () => ({
-  ...jest.requireActual<typeof import('../participantVisitsDemoApi')>('../participantVisitsDemoApi'),
-  isParticipantVisitsDemoEnabled: () => mockDemoEnabled,
-  isDemoVisit: (visit: Visit) => visit.id === 'demo-mob-confirmation-001' && visit.studyId === 'demo-mob-study-001',
-  participantVisitsDemoService: {
-    listForAuthenticatedParticipant: (scope: VisitScope) => mockDemoList(scope),
     confirmAttendance: (client: unknown, visitId: string) => mockConfirm(client, visitId),
   },
 }));
@@ -60,8 +49,6 @@ beforeEach(() => {
   jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-22T12:00:00Z'));
   mockAuth = { status: 'authenticated', user, client: { get: async () => [], post: async () => ({}) }, message: null, login: async () => {}, logout: async () => {}, retry: async () => {} };
   mockList.mockReset();
-  mockDemoEnabled = false;
-  mockDemoList.mockReset();
   mockConfirm.mockReset();
   mockGetConsent.mockReset().mockImplementation(async (_client, studyId) => ({
     estudo_id: studyId,
@@ -269,23 +256,6 @@ it('usa confirmação válida devolvida pela nova sessão sem apagar seus dados'
   expect(await screen.findByText('Confirmada|Agendada|2026-11-22T12:30:00.000Z')).toBeTruthy();
 });
 
-it('exibe visita demo sem consultar o consentimento fictício', async () => {
-  mockDemoEnabled = true;
-  mockDemoList.mockResolvedValue([{
-    ...visits[0],
-    id: 'demo-mob-confirmation-001',
-    studyId: 'demo-mob-study-001',
-    studyTitle: 'Estudo Demonstrativo de Teste Mobile',
-    plannedVisitName: 'Visita prevista de demonstração',
-  }]);
-
-  await render(<VisitsProvider><Probe /></VisitsProvider>);
-
-  expect(await screen.findByText('Visita prevista de demonstração')).toBeTruthy();
-  expect(mockGetConsent).not.toHaveBeenCalled();
-  expect(mockList).not.toHaveBeenCalled();
-});
-
 it('continua consultando consentimento real e filtra estudo sem aceite', async () => {
   const acceptedVisit = { ...visits[0], studyId: 'real-study-accepted', plannedVisitName: 'Visita aceita' };
   const pendingVisit = { ...visits[1], studyId: 'real-study-pending', plannedVisitName: 'Visita pendente' };
@@ -321,21 +291,3 @@ it('mantém o bloqueio e conta falha de consentimento real como não verificada'
   expect(screen.getByTestId('blocked-studies').props.children).toBe('0|1');
 });
 
-it('com demo desabilitada usa apenas a lista real', async () => {
-  mockDemoEnabled = false;
-  mockDemoList.mockResolvedValue([{
-    ...visits[0],
-    id: 'demo-mob-confirmation-001',
-    studyId: 'demo-mob-study-001',
-    plannedVisitName: 'Visita prevista de demonstração',
-  }]);
-  mockList.mockResolvedValue([{ ...visits[0], plannedVisitName: 'Visita real' }]);
-
-  await render(<VisitsProvider><Probe /></VisitsProvider>);
-
-  expect(await screen.findByText('Visita real')).toBeTruthy();
-  expect(screen.queryByText('Visita prevista de demonstração')).toBeNull();
-  expect(mockList).toHaveBeenCalledTimes(1);
-  expect(mockDemoList).not.toHaveBeenCalled();
-  expect(mockGetConsent).toHaveBeenCalledTimes(1);
-});

@@ -57,7 +57,7 @@ export default function VisitDetailsScreen() {
           <Icon name="check" size={18} color={colors.success} />
           <Text style={[styles.confirmedText, type.extraBold]}>Presença confirmada</Text>
         </View> : <Pressable accessibilityRole="button" onPress={() => router.push(visitActionPath(visit.id, 'confirmar'))} style={[styles.button, styles.confirm]}><Text style={[styles.buttonText, type.extraBold]}>Confirmar presença</Text></Pressable>}
-        {!pendingRequest && <Pressable accessibilityRole="button" onPress={() => router.push(visitActionPath(visit.id, 'reagendar'))} style={[styles.button, styles.reschedule]}><Text style={[styles.buttonText, { color: colors.brand }, type.extraBold]}>Solicitar reagendamento</Text></Pressable>}
+        {(!pendingRequest || pendingRequest.response.requestStatus !== 'Pendente') && <Pressable accessibilityRole="button" onPress={() => router.push(visitActionPath(visit.id, 'reagendar'))} style={[styles.button, styles.reschedule]}><Text style={[styles.buttonText, { color: colors.brand }, type.extraBold]}>Solicitar reagendamento</Text></Pressable>}
         {!visit.attendanceConfirmed && <Text style={[styles.development, type.medium]}>Funcionalidade em desenvolvimento</Text>}
       </View>}
     </>}

@@ -1,5 +1,6 @@
 import type { AuthenticatedHttpClient } from '../api/http';
 import { hasStrings, invalidListResponse, isDate, isRecord } from '../api/validation';
+import { isDateKey } from './dateOnly';
 
 export type VisitStatus = 'Agendada' | 'Realizada' | 'Ausente' | 'Cancelada';
 export type VisitScope = 'upcoming' | 'history';
@@ -17,6 +18,11 @@ export interface ParticipantVisit {
   realizedAt: string | null;
   attendanceConfirmed?: boolean;
   confirmedAt?: string | null;
+  latestRescheduleRequest?: {
+    requestId: number | string;
+    requestStatus: 'Pendente' | 'Aceita' | 'Recusada' | 'Cancelada';
+    suggestedDate: string | null;
+  } | null;
 }
 
 // Optional presentation metadata: never manufacture these fields for API data.
@@ -40,6 +46,14 @@ export interface VisitConfirmationResponse {
   confirmedAt: string;
 }
 
+function isLatestRescheduleRequest(value: unknown): boolean {
+  if (value === null) return true;
+  return isRecord(value)
+    && (typeof value.requestId === 'string' || typeof value.requestId === 'number')
+    && ['Pendente', 'Aceita', 'Recusada', 'Cancelada'].includes(value.requestStatus as string)
+    && (value.suggestedDate === null || isDateKey(value.suggestedDate));
+}
+
 function isParticipantVisit(value: unknown): value is ParticipantVisit {
   const hasConfirmationMetadata =
     value !== null
@@ -55,7 +69,8 @@ function isParticipantVisit(value: unknown): value is ParticipantVisit {
       typeof value.attendanceConfirmed === 'boolean'
       && (value.confirmedAt === null || isDate(value.confirmedAt))
       && (!value.attendanceConfirmed || isDate(value.confirmedAt))
-    ));
+    ))
+    && (!('latestRescheduleRequest' in value) || isLatestRescheduleRequest(value.latestRescheduleRequest));
 }
 
 export function isVisitConfirmationResponse(value: unknown): value is VisitConfirmationResponse {
@@ -74,8 +89,14 @@ export const participantVisitsService: ParticipantVisitsService = {
     if (!Array.isArray(data) || !data.every(isParticipantVisit)) throw invalidListResponse();
     return data;
   },
-  async confirmAttendance() {
-    throw new Error('A confirmação real ainda não está disponível nesta versão.');
+  async confirmAttendance(client, scheduledVisitId) {
+    if (!client.put) throw new Error('Este cliente não permite confirmar presença.');
+    const data = await client.put(`/me/visits/${encodeURIComponent(scheduledVisitId)}/confirmation`);
+    if (!isVisitConfirmationResponse(data)
+      || String(data.scheduledVisitId) !== String(scheduledVisitId)) {
+      throw new Error('O servidor retornou dados em formato inválido. Tente novamente.');
+    }
+    return data;
   },
 };
 
