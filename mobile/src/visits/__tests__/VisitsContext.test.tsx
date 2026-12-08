@@ -110,6 +110,7 @@ it('confirma presença sem alterar o status e bloqueia duplo disparo', async () 
     fireEvent.press(screen.getByRole('button', { name: 'Confirmar visita' }));
   });
   expect(mockConfirm).toHaveBeenCalledTimes(1);
+  expect(screen.getByTestId('confirmation-state').props.children).toBe('sending');
   await act(async () => { resolve({
     scheduledVisitId: 1,
     scheduledDate: '2026-11-29',
