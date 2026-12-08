@@ -656,7 +656,7 @@ As versões abaixo foram conferidas nos arquivos de configuração e nos lockfil
 | Banco de dados | PostgreSQL 17 (`postgres:17-bookworm` no Compose); migrations SQL e driver `pg`. |
 | Execução e integração contínua | `concurrently` 10.0.6, Docker Compose e GitHub Actions; Azure Boards/DevOps para organização do trabalho. |
 
-**Pré-requisitos:** Docker Desktop com Docker Compose para a execução integrada; Node.js 24 para os comandos locais do backend e npm; PostgreSQL 17 se o banco não for executado pelo Compose; e Expo Go em dispositivo físico ou um emulador Android para abrir o aplicativo mobile. Para desenvolver ou executar o cliente mobile, instale também as dependências da pasta `mobile/`.
+**Pré-requisitos:** Docker Desktop com Docker Compose para a execução integrada; Node.js 24.15.0 ou superior na linha 24 (confira com `node --version`) para os comandos locais do backend e npm; PostgreSQL 17 se o banco não for executado pelo Compose; e Expo Go compatível com o SDK 58 em dispositivo físico, ou Android SDK com um emulador (AVD) configurado, para abrir o aplicativo mobile. Para desenvolver ou executar o cliente mobile, instale também as dependências da pasta `mobile/`.
 
 ## 5. Instalação e execução
 
@@ -667,6 +667,15 @@ Na raiz do repositório, execute:
 ```powershell
 docker compose up --build
 ```
+
+Para subir em segundo plano e aguardar o banco e a API ficarem prontos:
+
+```powershell
+docker compose up --build -d --wait
+docker compose logs backend
+```
+
+No log do backend, `Banco atualizado.` indica as migrations aplicadas, e a mensagem do seed aparece em seguida.
 
 As alterações nos arquivos de código disponibilizados por volumes no Compose são refletidas durante o desenvolvimento. Quando houver alterações nas dependências ou nos arquivos de configuração das imagens, reconstrua os serviços com:
 

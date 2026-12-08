@@ -1,0 +1,48 @@
+                                                           version                                                            
+------------------------------------------------------------------------------------------------------------------------------
+ PostgreSQL 17.11 (Debian 17.11-1.pgdg12+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit
+
+ migrations_registradas |        primeira         |              ultima               
+------------------------+-------------------------+-----------------------------------
+                     25 | 001_create_usuarios.sql | 025_pedidos_decisoes_contrato.sql
+
+                                                                                                                                                           tabelas                                                                                                                                                           | total 
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------
+ aceites_participante, atividades_visita, auditoria, avaliacoes_elegibilidade, candidatos, consentimentos, criterios_elegibilidade, estudos, estudos_coordenadores, participacoes_estudo, resultados_avaliacao, schema_migrations, sessoes, solicitacoes_retirada, solicitacoes_visita, usuarios, visitas, visitas_previstas |    18
+
+ usuarios 
+----------
+        4
+
+    perfil     | contas | situacoes 
+---------------+--------+-----------
+ Administrador |      1 | Ativo
+ Coordenador   |      1 | Ativo
+ Participante  |      1 | Ativo
+ Pesquisador   |      1 | Ativo
+
+      nome       |                email                 |    perfil     | status 
+-----------------+--------------------------------------+---------------+--------
+ Ana Souza       | ana.souza@clinicalstudypb.test       | Administrador | Ativo
+ Rafael Lima     | rafael.lima@clinicalstudypb.test     | Coordenador   | Ativo
+ Bianca Oliveira | bianca.oliveira@clinicalstudypb.test | Participante  | Ativo
+ Marina Costa    | marina.costa@clinicalstudypb.test    | Pesquisador   | Ativo
+
+ codigo  |           titulo            | pesquisador  | data_inicio |  data_fim  |    status    | limite_participantes | participantes_vinculados 
+---------+-----------------------------+--------------+-------------+------------+--------------+----------------------+--------------------------
+ EST-001 | Qualidade do sono           | Marina Costa | 2026-04-01  | 2026-11-28 | planejamento |                   30 |                       18
+ EST-002 | Acomp. da pressão arterial  | Marina Costa | 2026-05-06  | 2026-12-30 | planejamento |                   25 |                       11
+ EST-003 | Hábitos de atividade física | Marina Costa | 2027-01-11  | 2027-06-30 | planejamento |                   20 |                        0
+
+ candidatos | participacoes | visitas | vinculos_coordenacao | sessoes 
+------------+---------------+---------+----------------------+---------
+          0 |             0 |       0 |                    0 |       0
+
+           md5_usuarios           
+----------------------------------
+ d08cf9fc78df847a3ca00519b33e657b
+
+           md5_estudos            
+----------------------------------
+ ae230a74ba91d0ae72aea3801615365e
+

@@ -1,0 +1,10 @@
+SHA: dd701be23f6c568868c8a66fe75159e528adb306
+Arvore: b97c5eab39a54c32dc186b0d081ec49686adae64 (identica a de 005e925)
+Branch de origem: feature/QA-zeton (working tree limpa)
+Copia: C:\s4qa06\ensaio-202612081600 (git archive HEAD, 714 arquivos)
+Zip sha256: 4fe0568e89d0be165d70a7fca1cf1e4f31c54dc040554609a2402209e5083b83
+Projeto Compose: clinicalstudy-s4-qa-06-202612081600
+Portas: postgres 127.0.0.1:5443->5432, api 127.0.0.1:3010->3000, web 127.0.0.1:5183->5173
+Motivo: 5433/3000/5173 ocupadas pelo projeto clinicalstudypb de desenvolvimento; 5432 pelo servico postgresql-x64-18
+Inicio: 2026-12-08T16:00:51-03:00
+Fim dos testes: 2026-12-08T16:16:00-03:00

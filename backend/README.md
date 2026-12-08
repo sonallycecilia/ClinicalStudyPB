@@ -10,7 +10,7 @@ As rotas protegidas usam autenticação HTTP Bearer com o token JWT retornado po
 
 ## Pré-requisitos
 
-- Node.js 24 LTS (indicado também em `.nvmrc`).
+- Node.js 24.15.0 ou superior na linha 24 (`.nvmrc` indica a linha 24).
 - npm, incluído com o Node.js.
 - PostgreSQL para execução local da API.
 
@@ -26,6 +26,8 @@ npm run start:dev
 
 Em Linux/macOS, use `cp .env.example .env`.
 O arquivo `.env` é opcional e não deve ser versionado.
+
+Com o PostgreSQL do Docker Compose, troque a porta de `DATABASE_URL` no `.env` para `5433`; a `5432` do exemplo pode pertencer a outro PostgreSQL instalado na máquina. Antes do primeiro `start:dev`, aplique as migrations com `npm run db:migrate`. O seed fictício está descrito no [README do banco](../docs/releases/release1/sprint01/banco_de_dados/README-BD.md#seed-de-demonstração).
 
 A rota `GET /` em `http://localhost:3000` retorna `Hello World!`.
 A variável `PORT` permite alterar a porta; o valor padrão é `3000`.

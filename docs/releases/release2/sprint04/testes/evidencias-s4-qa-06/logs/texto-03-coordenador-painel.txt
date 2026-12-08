@@ -1,0 +1,31 @@
+ClinicalStudyPB
+Sair
+RL
+Rafael Lima
+Coordenador
+Painel do coordenador
+Candidatos e participantes
+Participantes incluídos
+Visitas e avaliações
+Reagendamentos
+Relatórios
+Coordenar Estudos Clínicos
+Novo registro
+Estudo
+Nenhum estudo disponível
+Nenhum estudo em andamento para consultar.
+
+Selecione um estudo para ver os indicadores.
+
+Participantes ativos
+00
+Visitas nos próximos 7 dias
+00
+Próximas visitas
+Filtrar por estudo
+Todos os estudos
+
+Visitas agendadas a partir de agora nos estudos em recrutamento. A consulta dos estudos em execução ainda não está disponível para o coordenador.
+
+PARTICIPANTE	ESTUDO	DATA / HORÁRIO	SITUAÇÃO	AÇÕES
+Nenhum estudo em recrutamento disponível para consultar visitas.

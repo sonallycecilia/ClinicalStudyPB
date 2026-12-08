@@ -245,7 +245,7 @@ Após executar o seed, utilize a conta do perfil Participante:
 | E-mail | `bianca.oliveira@clinicalstudypb.test` |
 | Senha | `Demo123!` |
 
-Contas de Administrador, Pesquisador e Coordenador são recusadas pelo mobile. A autenticação continua usando o backend; depois do login, o modo local disponibiliza o estudo fictício sem exigir vínculo real.
+Contas de Administrador, Pesquisador e Coordenador são recusadas pelo mobile. A autenticação usa o backend. Como o seed não cria participação nem visitas, Estudos e Visitas ficam vazios para essa conta; o modo descrito em [Demonstração local do consentimento por estudo](#demonstração-local-do-consentimento-por-estudo) disponibiliza um estudo fictício.
 
 ### Demonstração local do consentimento por estudo
 

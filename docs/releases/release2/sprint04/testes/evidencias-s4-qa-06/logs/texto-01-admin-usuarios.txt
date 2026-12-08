@@ -1,0 +1,67 @@
+ClinicalStudyPB
+Sair
+AS
+Ana Souza
+Administrador
+Administração de usuários
+
+CLINICALSTUDYPB / ADMINISTRAÇÃO
+
+Administração de usuários
+
+Gerencie as contas e os perfis de acesso ao sistema.
+
+Novo usuário
+
+Contas cadastradas
+
+04
+
+Contas ativas
+
+04
+Contas do sistema
+
+Consulte e atualize os usuários cadastrados.
+
+Buscar por nome ou e-mail
+Filtrar por perfil
+Todos os perfis
+Administrador
+Pesquisador
+Coordenador
+Participante
+USUÁRIO	E-MAIL	PERFIL	SITUAÇÃO	AÇÕES
+
+RL
+Rafael Lima
+	rafael.lima@clinicalstudypb.test	Coordenador	
+Ativo	
+Editar
+Excluir
+
+
+MC
+Marina Costa
+	marina.costa@clinicalstudypb.test	Pesquisador	
+Ativo	
+Editar
+Excluir
+
+
+BO
+Bianca Oliveira
+	bianca.oliveira@clinicalstudypb.test	Participante	
+Ativo	
+Editar
+Excluir
+
+
+AS
+Ana Souza
+	ana.souza@clinicalstudypb.test	Administrador	
+Ativo	
+Editar
+Excluir
+Exibindo 4 de 4 contas
+Os perfis determinam os menus e as rotas disponíveis.

@@ -42,6 +42,16 @@ O projeto é organizado em quatro componentes principais:
 
 A comunicação entre as interfaces e o backend ocorre por meio de uma API REST, responsável pela autenticação, autorização, validações e regras de negócio. Os dados são armazenados no PostgreSQL.
 
+## Início rápido
+
+Pré-requisitos: Docker Desktop em execução e, para os comandos locais, Node.js 24.15.0 ou superior na linha 24.
+
+```powershell
+docker compose up --build -d --wait
+```
+
+A web fica em `http://localhost:5173` e a API em `http://localhost:3000`. O Compose aplica as migrations e cria as contas fictícias acima. O aplicativo mobile não é iniciado pelo Compose; veja o [README do mobile](mobile/README.md). O passo a passo completo está no [guia de instalação](docs/releases/release1/README.md#5-instalação-e-execução).
+
 ## Documentação
 
 Para mais informações sobre arquitetura, diagramas, requisitos funcionais, funcionalidades implementadas, instalação e execução, banco de dados, testes, documentação da API e processo de desenvolvimento, consulte o **[README da Release 1](docs/releases/release1/README.md)**.
