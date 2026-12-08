@@ -112,13 +112,26 @@ jobs:
           } > "$EVIDENCE_DIR/execucao.txt"
 
       - name: Upload database evidence
+        id: upload_banco
         if: always()
+        # Falha de rede no envio (ex.: ECONNRESET) não reprova aqui; o passo seguinte tenta de novo.
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: s4-qa-01-banco-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/s4-qa-01/banco
           retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
           if-no-files-found: warn
+
+      - name: Upload database evidence (nova tentativa)
+        if: always() && steps.upload_banco.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: s4-qa-01-banco-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/s4-qa-01/banco
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+          if-no-files-found: warn
+          overwrite: true
 
   android-build:
     name: Build Android (APK x86_64)
@@ -193,6 +206,9 @@ jobs:
           } > execucao.txt
 
       - name: Upload APK
+        id: upload_apk
+        # Falha de rede no envio (ex.: ECONNRESET) não reprova aqui; o passo seguinte tenta de novo.
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: s4-qa-01-apk-x86_64-${{ github.run_id }}-${{ github.run_attempt }}
@@ -203,8 +219,24 @@ jobs:
           retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
           if-no-files-found: error
 
+      - name: Upload APK (nova tentativa)
+        if: steps.upload_apk.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: s4-qa-01-apk-x86_64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/s4-qa-01/build/*.apk
+            ${{ runner.temp }}/s4-qa-01/build/apk-sha256.txt
+            ${{ runner.temp }}/s4-qa-01/build/execucao.txt
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+          if-no-files-found: error
+          overwrite: true
+
       - name: Upload build logs
+        id: upload_build_logs
         if: always()
+        # Falha de rede no envio (ex.: ECONNRESET) não reprova aqui; o passo seguinte tenta de novo.
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: s4-qa-01-build-logs-${{ github.run_id }}-${{ github.run_attempt }}
@@ -213,6 +245,18 @@ jobs:
             ${{ runner.temp }}/s4-qa-01/build/*.txt
           retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
           if-no-files-found: warn
+
+      - name: Upload build logs (nova tentativa)
+        if: always() && steps.upload_build_logs.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: s4-qa-01-build-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/s4-qa-01/build/*.log
+            ${{ runner.temp }}/s4-qa-01/build/*.txt
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+          if-no-files-found: warn
+          overwrite: true
 
   android-smoke:
     name: Emulador Android e smoke test
@@ -271,13 +315,26 @@ jobs:
           } > "$EVIDENCE_DIR/execucao.txt"
 
       - name: Upload emulator logs and smoke evidence
+        id: upload_smoke
         if: always()
+        # Falha de rede no envio (ex.: ECONNRESET) não reprova aqui; o passo seguinte tenta de novo.
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: s4-qa-01-smoke-android-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/s4-qa-01/smoke
           retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
           if-no-files-found: warn
+
+      - name: Upload emulator logs and smoke evidence (nova tentativa)
+        if: always() && steps.upload_smoke.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: s4-qa-01-smoke-android-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/s4-qa-01/smoke
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+          if-no-files-found: warn
+          overwrite: true
 
   result:
     name: S4-QA-01 resultado
