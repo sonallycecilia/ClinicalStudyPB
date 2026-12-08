@@ -14,6 +14,21 @@ describe('RF18 — contrato e isolamento', () => {
     const client = { get: jest.fn<() => Promise<unknown>>().mockResolvedValue([unconfirmed, confirmed]), post: async () => ({}) };
     await expect(participantVisitsService.listForAuthenticatedParticipant('upcoming', client)).resolves.toEqual([unconfirmed, confirmed]);
   });
+  it('aceita o contrato RF18 sem metadados de confirmação fora do escopo', async () => {
+    const apiVisit = {
+      id: 'api-visit-1',
+      participationId: 'participation-1',
+      studyId: 'study-1',
+      studyTitle: 'Estudo de teste',
+      plannedVisitName: 'Visita de teste',
+      plannedVisitOrder: 1,
+      scheduledAt: '2026-11-23T12:00:00.000Z',
+      status: 'Agendada',
+      realizedAt: null,
+    };
+    const client = { get: async () => [apiVisit], post: async () => ({}) };
+    await expect(participantVisitsService.listForAuthenticatedParticipant('upcoming', client)).resolves.toEqual([apiVisit]);
+  });
   it('não gera sucesso HTTP nesta task e mantém a operação preparada para mocks', async () => {
     await expect(participantVisitsService.confirmAttendance({
       get: async () => null,
