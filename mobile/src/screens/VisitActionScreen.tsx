@@ -31,6 +31,7 @@ export default function VisitActionScreen() {
   const visit = state.kind === 'success' ? state.visits.find(item => item.id === id) : undefined;
   const pendingRequest = visit ? requestsByVisitId[visit.id] : undefined;
   const displayedRequest = pendingRequest ?? successfulRequest;
+  const pendingDisplayedRequest = displayedRequest?.response.requestStatus === 'Pendente' ? displayedRequest : undefined;
   const isReschedule = action === 'reagendar';
   const valid = visit?.status === 'Agendada'
     && (isReschedule || action === 'confirmar');
@@ -58,7 +59,7 @@ export default function VisitActionScreen() {
     }
   }
   async function submitReschedule() {
-    if (!visit || submitting.current || sending || displayedRequest) return;
+    if (!visit || submitting.current || sending || pendingDisplayedRequest) return;
     const errors = validateRescheduleRequestForm({ reason, suggestedDate: date, scheduledAt: visit.scheduledAt, today: new Date() });
     if (Object.keys(errors).length) {
       setServerFieldErrors(errors);
@@ -124,7 +125,8 @@ export default function VisitActionScreen() {
       </View>
       <Text style={[styles.explanation, type.regular]}>{isReschedule ? 'A equipe avaliará a solicitação. A visita atual permanece válida até a confirmação de uma nova data.' : 'A confirmação indica sua intenção de comparecer a esta visita.'}</Text>
       {isReschedule && displayedRequest && <PendingRescheduleRequestCard request={displayedRequest} />}
-      {isReschedule && !displayedRequest && <View style={styles.fields}>
+      {isReschedule && !pendingDisplayedRequest
+        && (!displayedRequest || displayedRequest.response.requestStatus === 'Recusada') && <View style={styles.fields}>
         <View style={styles.fieldGroup}>
           <Text style={[styles.label, type.bold]}>Nova data sugerida</Text>
           <VisitDatePicker value={date} onChange={updateDate} minimumDate={minimumDate}
@@ -156,9 +158,9 @@ export default function VisitActionScreen() {
           style={({ pressed }) => [styles.submit, pressed && !sending && { opacity: 0.8 }, sending && styles.disabled]}>
           <Text style={[styles.submitText, type.extraBold]}>{sending ? 'Confirmando...' : 'Confirmar presença'}</Text>
         </Pressable>}
-      </> : displayedRequest ? <>
+      </> : pendingDisplayedRequest ? <>
         {submission === 'success' && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.success, type.bold]}>Solicitação enviada.</Text>}
-      </> : <>
+      </> : displayedRequest?.response.requestStatus === 'Aceita' ? <></> : <>
         {sending && <View accessibilityLiveRegion="polite" accessibilityRole="progressbar" style={styles.sending}>
           <Text style={[styles.sendingText, type.extraBold]}>Enviando solicitação...</Text>
         </View>}

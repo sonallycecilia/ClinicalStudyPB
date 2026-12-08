@@ -1,9 +1,7 @@
 import { isRecord } from '../api/validation';
 import type { Visit } from './participantVisitsApi';
 import { isDateKey, localDateKey } from './dateOnly';
-import { isDemoVisit } from './participantVisitsDemoApi';
-
-let nextDemoRequestId = 81;
+import type { AuthenticatedHttpClient } from '../api/http';
 
 export interface CreateRescheduleRequest {
   scheduledVisitId: string;
@@ -12,9 +10,9 @@ export interface CreateRescheduleRequest {
 }
 
 export interface RescheduleRequestResponse {
-  requestId: number;
+  requestId: number | string;
   scheduledVisitId: string | number;
-  requestStatus: 'Pendente';
+  requestStatus: 'Pendente' | 'Aceita' | 'Recusada' | 'Cancelada';
   scheduledDate: string;
   suggestedDate: string;
 }
@@ -74,19 +72,23 @@ export function validateRescheduleRequestForm(input: {
 
 export function isRescheduleRequestResponse(value: unknown): value is RescheduleRequestResponse {
   return isRecord(value)
-    && Number.isInteger(value.requestId)
-    && Number(value.requestId) > 0
+    && ((typeof value.requestId === 'string' && value.requestId.trim().length > 0)
+      || (typeof value.requestId === 'number' && Number.isInteger(value.requestId) && value.requestId > 0))
     && ((typeof value.scheduledVisitId === 'string' && value.scheduledVisitId.trim().length > 0)
       || (typeof value.scheduledVisitId === 'number' && Number.isInteger(value.scheduledVisitId) && value.scheduledVisitId > 0))
-    && value.requestStatus === 'Pendente'
+    && ['Pendente', 'Aceita', 'Recusada', 'Cancelada'].includes(value.requestStatus as string)
     && isDateKey(value.scheduledDate)
     && isDateKey(value.suggestedDate);
 }
 
 export function rescheduleErrorDetails(error: unknown): { message: string; field?: RescheduleFormField } {
-  const candidate = error instanceof Error
-    ? error as Error & { campo?: unknown; field?: unknown; mensagem?: unknown }
-    : isRecord(error) ? error : {};
+  const candidate = isRecord(error)
+    ? error
+    : error instanceof Error && 'data' in error && isRecord((error as Error & { data?: unknown }).data)
+      ? (error as Error & { data: Record<string, unknown> }).data
+      : error instanceof Error
+        ? error as unknown as Record<string, unknown>
+        : {};
   const fieldValue = candidate.campo ?? candidate.field;
   const field = fieldValue === 'reason' || fieldValue === 'suggestedDate' ? fieldValue : undefined;
   const message = typeof candidate.mensagem === 'string' ? candidate.mensagem
@@ -97,38 +99,17 @@ export function rescheduleErrorDetails(error: unknown): { message: string; field
 
 export function createParticipantRescheduleService(options: {
   demoEnabled: boolean;
+  client?: AuthenticatedHttpClient;
   findVisit: (scheduledVisitId: string) => Visit | undefined;
 }): RescheduleRequestsService {
-  const pending = new Map<string, { input: CreateRescheduleRequest; response: RescheduleRequestResponse }>();
-  const inFlight = new Map<string, { input: CreateRescheduleRequest; promise: Promise<RescheduleRequestResponse> }>();
-  const simulated = __DEV__ && options.demoEnabled;
+  const simulated = false;
 
   return {
     simulated,
     async createRequest(input) {
-      if (!simulated) throw new Error('A solicitação de reagendamento local está desabilitada.');
-
       const visit = options.findVisit(input.scheduledVisitId);
-      if (!visit || !isDemoVisit(visit)) {
-        throw new Error('A simulação está disponível somente para a visita demonstrativa.');
-      }
-
-      const existing = pending.get(input.scheduledVisitId);
-      if (existing) {
-        if (existing.input.reason === input.reason && existing.input.suggestedDate === input.suggestedDate) {
-          return existing.response;
-        }
-        throw new RescheduleRequestConflictError();
-      }
-
-      const current = inFlight.get(input.scheduledVisitId);
-      if (current) {
-        if (current.input.reason === input.reason && current.input.suggestedDate === input.suggestedDate) {
-          return current.promise;
-        }
-        throw new RescheduleRequestConflictError('Já existe um pedido de reagendamento sendo enviado para esta visita.');
-      }
-
+      if (!options.client) throw new Error('A sessão do participante não está disponível.');
+      if (!visit) throw new Error('Esta visita não está disponível para reagendamento.');
       const validationErrors = validateRescheduleRequestForm({
         reason: input.reason,
         suggestedDate: input.suggestedDate,
@@ -136,27 +117,16 @@ export function createParticipantRescheduleService(options: {
       });
       if (validationErrors.reason) throw new RescheduleRequestFieldError('reason', validationErrors.reason);
       if (validationErrors.suggestedDate) throw new RescheduleRequestFieldError('suggestedDate', validationErrors.suggestedDate);
-
-      const requestInput = { ...input, reason: input.reason.trim() };
-      const promise = (async () => {
-        await new Promise(resolve => setTimeout(resolve, 350));
-        const response: RescheduleRequestResponse = {
-          requestId: nextDemoRequestId++,
-          scheduledVisitId: visit.id,
-          requestStatus: 'Pendente',
-          scheduledDate: localDateKey(new Date(visit.scheduledAt)),
-          suggestedDate: requestInput.suggestedDate,
-        };
-        pending.set(visit.id, { input: requestInput, response });
-        return response;
-      })();
-      const entry = { input: requestInput, promise };
-      inFlight.set(visit.id, entry);
-      try {
-        return await promise;
-      } finally {
-        if (inFlight.get(visit.id) === entry) inFlight.delete(visit.id);
+      const data = await options.client.post(
+        `/me/visits/${encodeURIComponent(input.scheduledVisitId)}/reschedule-requests`,
+        { reason: input.reason.trim(), suggestedDate: input.suggestedDate },
+      );
+      if (!isRescheduleRequestResponse(data)
+        || String(data.scheduledVisitId) !== String(input.scheduledVisitId)
+        || data.suggestedDate !== input.suggestedDate) {
+        throw new Error('O serviço retornou dados inválidos para o pedido. Tente novamente.');
       }
+      return data;
     },
   };
 }

@@ -45,13 +45,6 @@ export default function WithdrawalRequestScreen({ participation, onBack }: {
         <Text accessibilityRole="alert" style={[styles.error, type.medium]}>
           Não é possível identificar o estudo e a participação selecionados. Nenhuma solicitação foi enviada.
         </Text>
-      ) : withdrawal.state.kind === 'disabled' ? (
-        <View style={styles.notice}>
-          <Text style={[styles.sectionTitle, type.extraBold]}>Simulação local indisponível</Text>
-          <Text style={[styles.body, type.regular]}>
-            Nenhum pedido foi enviado. Ative o modo de demonstração local para testar este fluxo. A integração real está prevista para S4-MOB-05.
-          </Text>
-        </View>
       ) : request ? (
         <RequestStatus request={request} refreshing={withdrawal.refreshing} onRefresh={() => void withdrawal.refresh()}
           error={withdrawal.state.kind === 'error' ? withdrawal.state.message : null} type={type} />
@@ -136,8 +129,8 @@ function RequestStatus({ request, refreshing, onRefresh, error, type }: {
       <Text style={[styles.statusValue, type.extraBold]}>{request.requestStatus}</Text>
       <Text style={[styles.body, type.regular]}>
         {effective
-          ? 'O coordenador efetivou a retirada desta participação.'
-          : 'No modo de demonstração, o pedido está pendente de decisão do coordenador. Nenhuma informação foi enviada ao backend.'}
+        ? 'O coordenador efetivou a retirada desta participação.'
+        : 'O pedido está pendente de decisão do coordenador. Sua participação continua ativa.'}
       </Text>
       <Text style={[styles.participationStatus, type.bold]}>
         Situação da participação: {request.participationStatus}

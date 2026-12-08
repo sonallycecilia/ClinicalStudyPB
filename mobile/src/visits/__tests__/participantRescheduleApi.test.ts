@@ -1,9 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { DEMO_STUDY_ID, DEMO_VISIT_ID } from '../participantVisitsDemoApi';
 import {
   createParticipantRescheduleService,
   isRescheduleRequestResponse,
-  RescheduleRequestConflictError,
   validateRescheduleRequestForm,
 } from '../participantRescheduleApi';
 import type { Visit } from '../participantVisitsApi';
@@ -13,9 +11,9 @@ const now = new Date(2026, 11, 3, 12);
 const originalDate = new Date(2026, 11, 15, 9, 30);
 const suggestedDate = localDateKey(new Date(2026, 11, 20, 12));
 const visit: Visit = {
-  id: DEMO_VISIT_ID,
+  id: 'visit-real',
   participationId: 'demo-participation',
-  studyId: DEMO_STUDY_ID,
+  studyId: 'study-real',
   studyTitle: 'Estudo demonstrativo',
   plannedVisitName: 'Visita demonstrativa',
   plannedVisitOrder: 1,
@@ -26,7 +24,7 @@ const visit: Visit = {
   confirmedAt: '2026-12-01T10:00:00.000Z',
 };
 const input = {
-  scheduledVisitId: DEMO_VISIT_ID,
+  scheduledVisitId: 'visit-real',
   reason: 'Compromisso acadêmico.',
   suggestedDate,
 };
@@ -71,25 +69,32 @@ describe('validação do pedido de reagendamento', () => {
   });
 });
 
-describe('serviço de demonstração de reagendamento', () => {
-  it('devolve protocolo pendente simulado, idempotente e sem alterar a visita original', async () => {
-    jest.useFakeTimers();
-    const service = createParticipantRescheduleService({
-      demoEnabled: true,
-      findVisit: id => id === visit.id ? visit : undefined,
-    });
-    const firstPromise = service.createRequest(input);
-    await jest.advanceTimersByTimeAsync(350);
-    const first = await firstPromise;
-    await expect(service.createRequest(input)).resolves.toEqual(first);
-    expect(service.simulated).toBe(__DEV__);
-    expect(first).toEqual(expect.objectContaining({
-      requestId: 81,
-      scheduledVisitId: DEMO_VISIT_ID,
+describe('serviço real de reagendamento', () => {
+  it('envia motivo e data pela API e preserva a data vigente', async () => {
+    const post = jest.fn<(path: string, body: object) => Promise<unknown>>(async () => ({
+      requestId: 'request-real',
+      scheduledVisitId: 'visit-real',
       requestStatus: 'Pendente',
       scheduledDate: localDateKey(originalDate),
       suggestedDate,
     }));
+    const client = { get: async () => null, post };
+    const service = createParticipantRescheduleService({
+      demoEnabled: false,
+      client,
+      findVisit: id => id === visit.id ? visit : undefined,
+    });
+    await expect(service.createRequest(input)).resolves.toEqual(expect.objectContaining({
+      requestId: 'request-real',
+      scheduledVisitId: 'visit-real',
+      requestStatus: 'Pendente',
+      scheduledDate: localDateKey(originalDate),
+      suggestedDate,
+    }));
+    expect(post).toHaveBeenCalledWith('/me/visits/visit-real/reschedule-requests', {
+      reason: 'Compromisso acadêmico.',
+      suggestedDate,
+    });
     expect(visit).toEqual(expect.objectContaining({
       scheduledAt: originalDate.toISOString(),
       status: 'Agendada',
@@ -97,40 +102,27 @@ describe('serviço de demonstração de reagendamento', () => {
     }));
   });
 
-  it('retorna conflito para dados diferentes durante um pedido pendente', async () => {
-    jest.useFakeTimers();
-    const service = createParticipantRescheduleService({
-      demoEnabled: true,
-      findVisit: id => id === visit.id ? visit : undefined,
-    });
-    const firstPromise = service.createRequest(input);
-    await jest.advanceTimersByTimeAsync(350);
-    await firstPromise;
-    await expect(service.createRequest({ ...input, reason: 'Outro motivo' }))
-      .rejects.toBeInstanceOf(RescheduleRequestConflictError);
+  it('exige sessão autenticada', async () => {
+    const service = createParticipantRescheduleService({ demoEnabled: false, findVisit: () => visit });
+    await expect(service.createRequest(input)).rejects.toThrow('sessão do participante');
   });
 
-  it('não gera sucesso quando a simulação está desabilitada ou o identificador não é demonstrativo', async () => {
-    const disabled = createParticipantRescheduleService({ demoEnabled: false, findVisit: () => visit });
-    await expect(disabled.createRequest(input)).rejects.toThrow('desabilitada');
-
-    const regularVisitService = createParticipantRescheduleService({
-      demoEnabled: true,
-      findVisit: () => ({ ...visit, id: 'real-visit', studyId: 'real-study' }),
-    });
-    await expect(regularVisitService.createRequest({ ...input, scheduledVisitId: 'real-visit' }))
-      .rejects.toThrow('somente para a visita demonstrativa');
-  });
-
-  it('recusa resposta incompleta ou com estado não pendente', () => {
+  it('aceita estados persistidos de aprovação e recusa e recusa respostas incompletas', () => {
     expect(isRescheduleRequestResponse({ ...input, requestId: 81 })).toBe(false);
     expect(isRescheduleRequestResponse({
       requestId: 81,
-      scheduledVisitId: DEMO_VISIT_ID,
+      scheduledVisitId: 'visit-real',
       requestStatus: 'Aceita',
       scheduledDate: localDateKey(originalDate),
       suggestedDate,
-    })).toBe(false);
+    })).toBe(true);
+    expect(isRescheduleRequestResponse({
+      requestId: 'request-recusada',
+      scheduledVisitId: 'visit-real',
+      requestStatus: 'Recusada',
+      scheduledDate: localDateKey(originalDate),
+      suggestedDate,
+    })).toBe(true);
     expect(isRescheduleRequestResponse({
       requestId: 81,
       scheduledVisitId: '',

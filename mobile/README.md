@@ -26,17 +26,17 @@ A tabela distingue recursos integrados à API, comportamentos locais e interface
 | --- | --- | --- |
 | Acesso | Login com e-mail e senha | Integrado à API; exclusivo para contas ativas com perfil Participante. |
 | Sessão | Restauração, validação e encerramento | Integrado à API; token persistido no armazenamento seguro em Android/iOS. |
-| Consentimento por estudo | Consulta e aceite individual da versão vigente | Interface e serviço Mobile preparados para `/me/consents`; persistência e integração real aguardam a S3C-BE-05. Sem confirmação do servidor, o estudo e suas visitas permanecem bloqueados. |
+| Consentimento por estudo | Consulta e aceite individual da versão vigente | Integrado à API `/me/consents`; sem confirmação do servidor, o estudo permanece bloqueado. |
 | Estudos | Listagem e detalhes das próprias participações | Integrados à API, com carregamento, estado vazio e recuperação de erros. |
 | Visitas | Próximas visitas, histórico e detalhes | Integrados à API, com filtros por situação e data. |
 | Perfil | Consulta dos dados da conta e logout | Implementados; sem edição de cadastro. |
-| Presença | Tela de confirmação | Prévia de interface; não envia confirmação nem altera a visita. |
-| Reagendamento | Calendário, período e motivo | Prévia de interface; não envia solicitação nem altera o agendamento. |
-| Retirada voluntária | Confirmação, solicitação pendente e acompanhamento da decisão no estudo selecionado | Simulação local opt-in em desenvolvimento; não chama nem persiste no Backend. |
+| Presença | Tela de confirmação | Integrada à API `PUT /me/visits/{scheduledVisitId}/confirmation`. |
+| Reagendamento | Calendário, período e motivo | Integrada à API `POST /me/visits/{scheduledVisitId}/reschedule-requests`. |
+| Retirada voluntária | Confirmação, solicitação pendente e acompanhamento da decisão no estudo selecionado | Integrada à API `/me/participations/{participationId}/withdrawal-requests` e atualização por `/me/studies`. |
 | Notificações | Sino no cabeçalho | Aviso local; sem consulta ou recebimento de notificações. |
 | Recuperação de senha e suporte | Ações na tela de login | Aviso local; sem envio de e-mail, atendimento ou fluxo adicional. |
 
-Fora do modo de demonstração, estudos e visitas usam as respostas do backend. O modo explicitamente habilitado substitui a lista de estudos e o serviço de consentimento por dados fictícios locais e habilita a simulação de retirada para o estudo demonstrativo; não combina respostas simuladas com as reais. Os dados em `tests/fixtures/` continuam exclusivos dos testes.
+Estudos, termos, visitas, confirmação, reagendamento e retirada usam as respostas do backend real. Os dados em `tests/fixtures/` continuam exclusivos dos testes automatizados.
 
 ## Funcionalidades em detalhe
 
@@ -85,7 +85,7 @@ A tela **Meus Estudos Clínicos** consulta as participações da conta autentica
 
 Os detalhes são resolvidos a partir das próprias participações. Um identificador ausente dessa lista apresenta **Estudo não encontrado entre as suas participações.**, sem consultar rotas administrativas.
 
-A lista e os detalhes tratam carregamento, ausência de dados e falhas de consulta, com opção de nova tentativa. **Solicitar retirada do estudo** aparece para participações ativas e exibe apenas o aviso de que nenhuma solicitação foi enviada.
+A lista e os detalhes tratam carregamento, ausência de dados e falhas de consulta, com opção de nova tentativa. **Solicitar retirada do estudo** aparece para participações ativas e inicia a confirmação explícita antes do envio pela API.
 
 ### Agenda, histórico e detalhes das visitas
 
@@ -102,20 +102,18 @@ Os cartões e detalhes apresentam estudo, nome da visita prevista, situação, d
 
 O contrato atual da API não fornece código da visita, local, endereço ou instruções de preparo. A interface utiliza **Visita NN** e **Local a informar** como alternativas e só exibe o bloco de preparo quando esse dado estiver disponível.
 
-Em desenvolvimento, as visitas **S3M05 Bianca — visita futura** e **S3M05 Bianca — visita realizada**, da conta `bianca.oliveira@clinicalstudypb.test`, exibem o local fictício **Centro de Pesquisa ClinicalStudyPB — João Pessoa/PB** na lista e nos detalhes. A visita futura também exibe esse local nas prévias de ações. Esse exemplo é aplicado somente quando a visita não possui local informado e não é gravado no backend. As demais visitas mantêm os dados recebidos ou a indicação **Local a informar**.
+Para visitas agendadas, estão disponíveis as seguintes ações integradas:
 
-Para visitas agendadas, estão disponíveis as seguintes prévias:
+- **Confirmar presença:** exibe os dados reais da visita e confirma pela API. A interface desabilita reenvios enquanto aguarda e mantém o instante persistido ao reabrir.
+- **Solicitar reagendamento:** permite selecionar uma data futura diferente da vigente e preencher o motivo. A API recebe os campos e devolve o pedido pendente ou a decisão persistida.
 
-- **Confirmar presença:** exibe os dados da visita e a ação de confirmação.
-- **Solicitar reagendamento:** permite selecionar uma preferência de data em calendário, escolher **Manhã** ou **Tarde** e preencher um motivo opcional. O calendário permite navegar entre meses, destaca a seleção e impede selecionar datas anteriores ao dia atual.
-
-Essas ações exibem **Funcionalidade em desenvolvimento. Nenhuma solicitação foi enviada.** Não há gravação, confirmação de sucesso, mudança de situação ou alteração da data da visita.
+Enquanto o pedido estiver pendente, a data vigente e a confirmação anterior são preservadas. Após aprovação pela Web, a consulta atualizada mostra a nova data e exige nova confirmação; após recusa, conserva a data original.
 
 ### Retirada voluntária
 
 O acesso à retirada parte dos detalhes da participação selecionada. A tela identifica o estudo, permite informar um motivo opcional e exige uma revisão explícita antes de confirmar. O pedido pendente é apresentado separadamente da situação da participação; somente uma resposta `Efetivada` altera a situação exibida para `Retirado`. A tela permite consultar o estado novamente e mantém a solicitação existente sem oferecer outro envio.
 
-O fluxo local só fica habilitado com `EXPO_PUBLIC_DEMO_STUDY=1` em desenvolvimento. Ele aceita somente o estudo e a participação fictícios fornecidos pelo adaptador de estudos, mantém o pedido em memória durante a sessão do app e não envia POST, não persiste no Backend ou no dispositivo e não simula uma decisão do coordenador. Sem o modo de demonstração, a tela informa que o envio real está reservado à S4-MOB-05. A camada de serviço separa o fluxo de interface da fonte local para permitir substituir o adaptador pela API RF20.
+O pedido é criado pela API para a participação ativa da sessão. Reenvios seguem a idempotência do backend e a tela consulta `/me/studies` para atualizar o estado pendente ou efetivado após ação pela Web.
 
 ### Perfil e navegação
 
@@ -245,38 +243,11 @@ Após executar o seed, utilize a conta do perfil Participante:
 | E-mail | `bianca.oliveira@clinicalstudypb.test` |
 | Senha | `Demo123!` |
 
-Contas de Administrador, Pesquisador e Coordenador são recusadas pelo mobile. A autenticação usa o backend. Como o seed não cria participação nem visitas, Estudos e Visitas ficam vazios para essa conta; o modo descrito em [Demonstração local do consentimento por estudo](#demonstração-local-do-consentimento-por-estudo) disponibiliza um estudo fictício.
+Contas de Administrador, Pesquisador e Coordenador são recusadas pelo mobile. Os fluxos de termo, visita, reagendamento e retirada exigem dados vinculados à conta Participante retornados pela API.
 
-### Demonstração local do consentimento por estudo
+### Dados de demonstração
 
-Na raiz do repositório, habilite a variável somente no terminal de desenvolvimento e inicie o Expo:
-
-```powershell
-$env:EXPO_PUBLIC_DEMO_STUDY = '1'
-npm.cmd --prefix mobile run start
-```
-
-Entre com uma conta ativa do perfil Participante. A lista exibirá apenas **Estudo Demonstrativo de Teste Mobile** (`DEMO-MOB-001`). O termo contém cinco seções fictícias, sem procedimentos ou benefícios médicos. **Agora não** volta à lista e mantém o termo pendente; **Li e aceito** mostra a confirmação local e libera os detalhes do estudo.
-
-O adaptador substitui `/me/studies` e as consultas/envios de `/me/consents`; nesses fluxos, não chama a API nem grava dados no banco. O modo habilita também a simulação de retirada para o estudo demonstrativo. O aceite e o pedido de retirada ficam em memória, vinculados à sessão, e não sobrevivem à saída ou reinicialização do app. A autenticação permanece real e requer a API configurada.
-
-Para desabilitar, pare o Metro, remova a variável no mesmo PowerShell e reinicie:
-
-```powershell
-Remove-Item Env:EXPO_PUBLIC_DEMO_STUDY -ErrorAction SilentlyContinue
-npm.cmd --prefix mobile run start
-```
-
-A simulação exige simultaneamente `EXPO_PUBLIC_DEMO_STUDY=1` e `__DEV__`. Builds de produção não habilitam o adaptador, mesmo que a variável seja definida. Não há controles de demonstração nas telas normais.
-
-O modo de demonstração de visitas e confirmação também habilita o adaptador local de reagendamento. Na pasta `mobile/`, habilite-o antes de iniciar o Metro:
-
-```powershell
-$env:EXPO_PUBLIC_DEMO_CONFIRMATION = '1'
-npm.cmd start
-```
-
-Esse modo usa somente a visita demonstrativa, rotula o protocolo como simulado e mantém o pedido apenas em memória durante a sessão do app. Não grava no Backend nem em armazenamento local. Para desabilitar, remova a variável (`Remove-Item Env:EXPO_PUBLIC_DEMO_CONFIRMATION`) e reinicie o Metro. Sem o modo de demonstração, o Mobile não envia um pedido: a integração real está reservada à S4-MOB-05. O adaptador também verifica `__DEV__`, portanto não produz sucesso simulado em builds de produção.
+Os adaptadores locais dos fluxos mobile foram removidos da integração normal. Os dados em `tests/fixtures/` são usados somente pelos testes automatizados.
 
 ## Configuração da conexão com a API
 
@@ -322,10 +293,15 @@ Para acesso pelo celular, a porta da API precisa estar acessível pela rede e pe
 | `GET` | `/me/studies` | Consultar os estudos vinculados ao participante. |
 | `GET` | `/me/visits?scope=upcoming` | Consultar próximas visitas. |
 | `GET` | `/me/visits?scope=history` | Consultar o histórico de visitas. |
+| `GET` | `/me/consents?estudo_id={id}` | Consultar o termo e o estado do aceite. |
+| `POST` | `/me/consents` | Persistir o aceite da versão vigente. |
+| `PUT` | `/me/visits/{scheduledVisitId}/confirmation` | Confirmar presença na data vigente. |
+| `POST` | `/me/visits/{scheduledVisitId}/reschedule-requests` | Solicitar reagendamento. |
+| `POST` | `/me/participations/{participationId}/withdrawal-requests` | Solicitar retirada da participação. |
 
 As requisições protegidas enviam `Authorization: Bearer <token>`. O transporte HTTP compartilhado aplica timeout de **15 segundos**, trata falhas de conexão e os serviços validam o formato das respostas antes da exibição.
 
-O aplicativo não usa rotas administrativas como alternativa às consultas `/me/*`. Também não envia operações para aceite do termo, confirmação de presença, reagendamento ou retirada fora das simulações locais explicitamente habilitadas. As permissões e os vínculos de dados reais são verificados pelo backend; a proteção da interface complementa esse controle.
+O aplicativo não usa rotas administrativas como alternativa às consultas `/me/*`. Todas as operações mobile descritas acima usam a sessão autenticada e são validadas pelo backend.
 
 ## Estrutura do projeto e rotas
 
@@ -338,7 +314,6 @@ mobile/
 │   ├── auth/                # Autenticação, sessão e armazenamento do token
 │   ├── components/          # Campos, cartões, calendário e estrutura do dashboard
 │   ├── consent/             # Conteúdo do termo e estado local do aceite
-│   ├── demo/                # Adaptadores fictícios locais, desabilitados por padrão
 │   ├── routes/              # Componentes de rota e testes de navegação
 │   ├── screens/             # Implementação das telas
 │   ├── studies/             # Serviço e consulta dos estudos do participante
@@ -358,7 +333,7 @@ mobile/
 | `/estudos/[id]` | Termo pendente ou detalhes do estudo | Participante autenticado; os detalhes exigem aceite confirmado pelo servidor. |
 | `/visitas` | Próximas visitas e histórico | Participante autenticado; visitas sem aceite confirmado ficam bloqueadas. |
 | `/visitas/[id]` | Detalhes da visita | Mesmo controle de acesso; dados da agenda carregada. |
-| `/visitas/[id]/[action]` | Prévia de confirmação ou reagendamento | Ações `confirmar` e `reagendar` para visitas agendadas. |
+| `/visitas/[id]/[action]` | Confirmação ou reagendamento | Ações reais `confirmar` e `reagendar` para visitas agendadas. |
 | `/perfil` | Minha conta | Participante autenticado. |
 
 ## Interface e acessibilidade
@@ -379,7 +354,7 @@ npm.cmd run lint
 npm.cmd test -- --runInBand
 ```
 
-A suíte cobre autenticação, restrição de perfil, restauração e encerramento da sessão, falhas do armazenamento, mudanças de conta, validação dos contratos de estudos e visitas, estados de carregamento e erro, filtros e datas, calendário, primeiro acesso, aceite e navegação protegida. As prévias de ações são verificadas para não enviarem operações ao backend.
+A suíte cobre autenticação, restrição de perfil, restauração e encerramento da sessão, falhas do armazenamento, mudanças de conta, validação dos contratos de estudos e visitas, estados de carregamento e erro, filtros e datas, calendário, primeiro acesso, aceite e navegação protegida. As operações de confirmação, reagendamento e retirada são verificadas em seus adaptadores e fluxos de navegação.
 
 O workflow [`Mobile CI`](../.github/workflows/mobile-ci.yml) instala as dependências, executa testes, lint e verificação de tipos e exporta os bundles de Android, iOS e web. Para conferir a exportação localmente:
 
@@ -391,13 +366,13 @@ A exportação gera os bundles; não instala o aplicativo no dispositivo nem pub
 
 ### Roteiro de validação manual
 
-1. Autentique a conta de demonstração e verifique o bloqueio de **Continuar** antes do aceite.
-2. Abra o termo, role o conteúdo e volte sem aceitar. Depois marque a concordância, confirme, reabra o termo para consulta e continue para os estudos.
-3. Confira lista, contador, dados e detalhes dos estudos vinculados, incluindo o estado vazio quando não houver participação.
-4. Abra os detalhes do estudo demonstrativo, inicie retirada, revise e cancele; confirme que não foi criado pedido.
-5. Repita e confirme. Verifique estado `Pendente`, participação ainda `Ativo`, ausência de POST e opção **Atualizar estado da solicitação**. Reabra a tela e confirme que o pedido fica disponível apenas durante a sessão.
-6. Navegue entre próximas visitas, histórico e detalhes. Nas prévias de confirmação e reagendamento, confirme que a interface informa que nenhuma solicitação foi enviada.
-7. Abra o calendário, tente selecionar uma data anterior ao dia atual e preencha período e motivo. Verifique os campos com o teclado aberto.
+1. Autentique uma conta Participante com vínculo real e verifique o bloqueio do estudo até o aceite do termo.
+2. Abra o termo, role o conteúdo e volte sem aceitar. Depois marque a concordância, confirme, reabra o app e confira que a mesma versão não reaparece.
+3. Confira lista, dados e detalhes dos estudos vinculados.
+4. Abra confirmação de presença e confirme que o estado persistido reaparece ao reabrir.
+5. Solicite reagendamento com motivo e data sugerida; confira a data vigente preservada enquanto o pedido estiver pendente e o reflexo da decisão da Web.
+6. Solicite retirada, revise e confirme. Confira `Pendente` com participação `Ativo`; atualize após a efetivação pela Web e confira `Efetivada`/`Retirado`.
+7. Navegue entre próximas visitas, histórico e detalhes, teste sessão expirada e falha de rede.
 8. Abra o perfil e saia da conta. Confirme que rotas protegidas ficam indisponíveis e exigem autenticação novamente.
 9. Em Android/iOS, autentique, encerre o processo e reabra: a sessão deve ser validada antes de liberar o acesso; o termo será exigido novamente porque o aceite não é persistido.
 10. Com token salvo, desligue a API e reabra o app. Verifique **Tentar novamente** e **Sair da conta**; restabeleça a API para testar a recuperação.

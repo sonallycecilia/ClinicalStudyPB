@@ -92,12 +92,11 @@ describe('Solicitação de retirada voluntária', () => {
     expect(await screen.findByRole('button', { name: 'Revisar solicitação' })).toBeTruthy();
   });
 
-  it('informa quando a simulação está desabilitada e não apresenta confirmação de envio', async () => {
+  it('consulta o estado real antes de oferecer confirmação', async () => {
     mockWithdrawalEnabled = false;
-    await render(<WithdrawalRequestScreen participation={participation} onBack={jest.fn()} />);
-    expect(await screen.findByText('Simulação local indisponível')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Revisar solicitação' })).toBeNull();
-    expect(mockGet).not.toHaveBeenCalled();
+    await openScreen();
+    expect(await screen.findByRole('button', { name: 'Revisar solicitação' })).toBeTruthy();
+    expect(mockGet).toHaveBeenCalledWith(client, participation);
     expect(mockRequest).not.toHaveBeenCalled();
   });
 
@@ -139,7 +138,7 @@ describe('Solicitação de retirada voluntária', () => {
     expect(await screen.findByText('Retirada solicitada')).toBeTruthy();
     expect(screen.getByText('Pendente')).toBeTruthy();
     expect(screen.getByText('Situação da participação: Ativo')).toBeTruthy();
-    expect(screen.getByText(/Nenhuma informação foi enviada ao backend/)).toBeTruthy();
+    expect(screen.getByText(/pedido está pendente de decisão/)).toBeTruthy();
   });
 
   it('mantém a pendência quando a atualização ainda não traz decisão', async () => {
