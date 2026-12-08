@@ -1,0 +1,517 @@
+{
+  "executadoEm": "2026-12-08T00:05:30.055Z",
+  "api": "http://127.0.0.1:3100",
+  "estudos": {
+    "A": "a6ac",
+    "B": "2c5f"
+  },
+  "resumo": {
+    "APROVADO": 54
+  },
+  "t01": [
+    {
+      "id": "499c6d0d-32c7-43c1-b44e-c521f15f008e",
+      "studyId": "f4c7a21e-1751-4f4b-a922-e4236339a6ac",
+      "name": "Visita A1",
+      "order": 1,
+      "intervalDays": 0,
+      "description": "Visita prevista do Estudo A"
+    }
+  ],
+  "t04PatchP": {
+    "id": "499c6d0d-32c7-43c1-b44e-c521f15f008e",
+    "studyId": "f4c7a21e-1751-4f4b-a922-e4236339a6ac",
+    "name": "Alterada pela Pesquisadora",
+    "order": 1,
+    "intervalDays": 0,
+    "description": "Visita prevista do Estudo A"
+  },
+  "resultados": [
+    {
+      "id": "VINC-01",
+      "perfil": "Administrador",
+      "req": "PUT /studies/{A}/coordinators/{C1}",
+      "esperado": 200,
+      "recebido": 200,
+      "situacao": "APROVADO",
+      "observado": ""
+    },
+    {
+      "id": "VINC-02",
+      "perfil": "Administrador",
+      "req": "PUT /studies/{B}/coordinators/{C2}",
+      "esperado": 200,
+      "recebido": 200,
+      "situacao": "APROVADO",
+      "observado": ""
+    },
+    {
+      "id": "VINC-03",
+      "perfil": "Pesquisadora A (dona do estudo)",
+      "req": "PUT /studies/{A}/coordinators/{C3}",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Seu perfil não tem permissão para este recurso."
+    },
+    {
+      "id": "VINC-04",
+      "perfil": "Coordenador C1",
+      "req": "PUT /studies/{A}/coordinators/{C3}",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Seu perfil não tem permissão para este recurso."
+    },
+    {
+      "id": "VINC-05",
+      "perfil": "Administrador",
+      "req": "PUT /studies/{A}/coordinators/{PA} (id de Pesquisador)",
+      "esperado": 404,
+      "recebido": 404,
+      "situacao": "APROVADO",
+      "observado": "Estudo ou coordenador ativo não encontrado."
+    },
+    {
+      "id": "VINC-06",
+      "perfil": "Sem login",
+      "req": "PUT /studies/{A}/coordinators/{C3}",
+      "esperado": 401,
+      "recebido": 401,
+      "situacao": "APROVADO",
+      "observado": "Faça login para acessar este recurso."
+    },
+    {
+      "id": "T02-F",
+      "perfil": "Coordenador C1 (vinculado ao A)",
+      "req": "GET /studies/{A}/visits com A em planejamento",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "O Coordenador só pode consultar visitas previstas de estudos em recrutamento, execução ou encerrados."
+    },
+    {
+      "id": "T01",
+      "perfil": "Coordenador C1 (vinculado ao A)",
+      "req": "GET /studies/{A}/visits",
+      "esperado": 200,
+      "recebido": 200,
+      "situacao": "APROVADO",
+      "observado": "1 item(ns): Visita A1"
+    },
+    {
+      "id": "T02",
+      "perfil": "Coordenador C1 (vinculado ao A)",
+      "req": "GET /studies/{B}/visits",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Estudo fora do escopo da conta."
+    },
+    {
+      "id": "T02-C2",
+      "perfil": "Coordenador C2 (vinculado ao B, controle)",
+      "req": "GET /studies/{B}/visits",
+      "esperado": 200,
+      "recebido": 200,
+      "situacao": "APROVADO",
+      "observado": "1 item(ns): Visita B1"
+    },
+    {
+      "id": "T02-C3",
+      "perfil": "Coordenador C3 (sem vínculo)",
+      "req": "GET /studies/{A}/visits",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Estudo fora do escopo da conta."
+    },
+    {
+      "id": "T03-A",
+      "perfil": "Coordenador C1",
+      "req": "GET /studies/{A}/visits/{visitA}/activities",
+      "esperado": 200,
+      "recebido": 200,
+      "situacao": "APROVADO",
+      "observado": "1 item(ns): Atividade A1"
+    },
+    {
+      "id": "T03-B",
+      "perfil": "Coordenador C1",
+      "req": "GET /studies/{B}/visits/{visitB}/activities",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Estudo fora do escopo da conta."
+    },
+    {
+      "id": "T03-C3",
+      "perfil": "Coordenador C3 (sem vínculo)",
+      "req": "GET /studies/{A}/visits/{visitA}/activities",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Estudo fora do escopo da conta."
+    },
+    {
+      "id": "T03-X",
+      "perfil": "Coordenador C1",
+      "req": "GET /studies/{A}/visits/{visitB}/activities",
+      "esperado": 404,
+      "recebido": 404,
+      "situacao": "APROVADO",
+      "observado": "Visita prevista não encontrada neste estudo."
+    },
+    {
+      "id": "T04-POST-V",
+      "perfil": "Coordenador C1",
+      "req": "POST /studies/{A}/visits",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Seu perfil não tem permissão para este recurso."
+    },
+    {
+      "id": "T04-POST-A",
+      "perfil": "Coordenador C1",
+      "req": "POST /studies/{A}/visits/{visitA}/activities",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Seu perfil não tem permissão para este recurso."
+    },
+    {
+      "id": "T04-GET-1",
+      "perfil": "Coordenador C1",
+      "req": "GET /studies/{A}/visits/{visitA}",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Seu perfil não tem permissão para este recurso."
+    },
+    {
+      "id": "T04-PATCH",
+      "perfil": "Coordenador C1",
+      "req": "PATCH /studies/{A}/visits/{visitA}",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Seu perfil não tem permissão para este recurso."
+    },
+    {
+      "id": "T04-PATCH-PB",
+      "perfil": "Pesquisador B",
+      "req": "PATCH /studies/{A}/visits/{visitA}",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Você não tem permissão para alterar este estudo."
+    },
+    {
+      "id": "T04-PATCH-ADM",
+      "perfil": "Administrador",
+      "req": "PATCH /studies/{A}/visits/{visitA}",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Seu perfil não tem permissão para este recurso."
+    },
+    {
+      "id": "T04-PATCH-PART",
+      "perfil": "Participante",
+      "req": "PATCH /studies/{A}/visits/{visitA}",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Seu perfil não tem permissão para este recurso."
+    },
+    {
+      "id": "T04-PATCH-ANON",
+      "perfil": "Sem login",
+      "req": "PATCH /studies/{A}/visits/{visitA}",
+      "esperado": 401,
+      "recebido": 401,
+      "situacao": "APROVADO",
+      "observado": "Faça login para acessar este recurso."
+    },
+    {
+      "id": "T04-PATCH-X",
+      "perfil": "Pesquisadora A",
+      "req": "PATCH /studies/{A}/visits/{visitB}",
+      "esperado": 404,
+      "recebido": 404,
+      "situacao": "APROVADO",
+      "observado": "Visita prevista não encontrada neste estudo."
+    },
+    {
+      "id": "T04-INT",
+      "perfil": "Pesquisadores A e B",
+      "req": "Visitas e atividades dos dois estudos antes e depois das tentativas negadas",
+      "esperado": "sem alteração",
+      "recebido": "sem alteração",
+      "situacao": "APROVADO",
+      "observado": "comparação do JSON inteiro: true"
+    },
+    {
+      "id": "T04-PATCH-P",
+      "perfil": "Pesquisadora A (dona, controle)",
+      "req": "PATCH /studies/{A}/visits/{visitA}",
+      "esperado": 200,
+      "recebido": 200,
+      "situacao": "APROVADO",
+      "observado": ""
+    },
+    {
+      "id": "T04-PATCH-P2",
+      "perfil": "Coordenador C1",
+      "req": "GET /studies/{A}/visits depois da edição",
+      "esperado": 200,
+      "recebido": 200,
+      "situacao": "APROVADO",
+      "observado": "1 item(ns): Alterada pela Pesquisadora"
+    },
+    {
+      "id": "T05-PA-1",
+      "perfil": "Pesquisadora A (dona)",
+      "req": "GET lista",
+      "esperado": 200,
+      "recebido": 200,
+      "situacao": "APROVADO",
+      "observado": "1 item(ns): Alterada pela Pesquisadora"
+    },
+    {
+      "id": "T05-PA-2",
+      "perfil": "Pesquisadora A (dona)",
+      "req": "GET atividades",
+      "esperado": 200,
+      "recebido": 200,
+      "situacao": "APROVADO",
+      "observado": "1 item(ns): Atividade A1"
+    },
+    {
+      "id": "T05-PA-3",
+      "perfil": "Pesquisadora A (dona)",
+      "req": "POST POST visita",
+      "esperado": 201,
+      "recebido": 201,
+      "situacao": "APROVADO",
+      "observado": ""
+    },
+    {
+      "id": "T05-PA-4",
+      "perfil": "Pesquisadora A (dona)",
+      "req": "POST POST atividade",
+      "esperado": 201,
+      "recebido": 201,
+      "situacao": "APROVADO",
+      "observado": ""
+    },
+    {
+      "id": "T05-PA-5",
+      "perfil": "Pesquisadora A (dona)",
+      "req": "GET GET uma visita",
+      "esperado": 200,
+      "recebido": 200,
+      "situacao": "APROVADO",
+      "observado": ""
+    },
+    {
+      "id": "T05-PB-1",
+      "perfil": "Pesquisador B (outro estudo)",
+      "req": "GET lista",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Você não tem permissão para acessar este estudo."
+    },
+    {
+      "id": "T05-PB-2",
+      "perfil": "Pesquisador B (outro estudo)",
+      "req": "GET atividades",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Você não tem permissão para acessar este estudo."
+    },
+    {
+      "id": "T05-PB-3",
+      "perfil": "Pesquisador B (outro estudo)",
+      "req": "POST POST visita",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Você não tem permissão para alterar este estudo."
+    },
+    {
+      "id": "T05-PB-4",
+      "perfil": "Pesquisador B (outro estudo)",
+      "req": "POST POST atividade",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Você não tem permissão para alterar este estudo."
+    },
+    {
+      "id": "T05-PB-5",
+      "perfil": "Pesquisador B (outro estudo)",
+      "req": "GET GET uma visita",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Você não tem permissão para acessar este estudo."
+    },
+    {
+      "id": "T05-ADM-1",
+      "perfil": "Administrador",
+      "req": "GET lista",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Seu perfil não tem permissão para este recurso."
+    },
+    {
+      "id": "T05-ADM-2",
+      "perfil": "Administrador",
+      "req": "GET atividades",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Seu perfil não tem permissão para este recurso."
+    },
+    {
+      "id": "T05-ADM-3",
+      "perfil": "Administrador",
+      "req": "POST POST visita",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Seu perfil não tem permissão para este recurso."
+    },
+    {
+      "id": "T05-ADM-4",
+      "perfil": "Administrador",
+      "req": "POST POST atividade",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Seu perfil não tem permissão para este recurso."
+    },
+    {
+      "id": "T05-ADM-5",
+      "perfil": "Administrador",
+      "req": "GET GET uma visita",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Seu perfil não tem permissão para este recurso."
+    },
+    {
+      "id": "T05-PART-1",
+      "perfil": "Participante",
+      "req": "GET lista",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Seu perfil não tem permissão para este recurso."
+    },
+    {
+      "id": "T05-PART-2",
+      "perfil": "Participante",
+      "req": "GET atividades",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Seu perfil não tem permissão para este recurso."
+    },
+    {
+      "id": "T05-PART-3",
+      "perfil": "Participante",
+      "req": "POST POST visita",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Seu perfil não tem permissão para este recurso."
+    },
+    {
+      "id": "T05-PART-4",
+      "perfil": "Participante",
+      "req": "POST POST atividade",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Seu perfil não tem permissão para este recurso."
+    },
+    {
+      "id": "T05-PART-5",
+      "perfil": "Participante",
+      "req": "GET GET uma visita",
+      "esperado": 403,
+      "recebido": 403,
+      "situacao": "APROVADO",
+      "observado": "Seu perfil não tem permissão para este recurso."
+    },
+    {
+      "id": "T05-ANON-1",
+      "perfil": "Sem login",
+      "req": "GET lista",
+      "esperado": 401,
+      "recebido": 401,
+      "situacao": "APROVADO",
+      "observado": "Faça login para acessar este recurso."
+    },
+    {
+      "id": "T05-ANON-2",
+      "perfil": "Sem login",
+      "req": "GET atividades",
+      "esperado": 401,
+      "recebido": 401,
+      "situacao": "APROVADO",
+      "observado": "Faça login para acessar este recurso."
+    },
+    {
+      "id": "T05-ANON-3",
+      "perfil": "Sem login",
+      "req": "POST POST visita",
+      "esperado": 401,
+      "recebido": 401,
+      "situacao": "APROVADO",
+      "observado": "Faça login para acessar este recurso."
+    },
+    {
+      "id": "T05-ANON-4",
+      "perfil": "Sem login",
+      "req": "POST POST atividade",
+      "esperado": 401,
+      "recebido": 401,
+      "situacao": "APROVADO",
+      "observado": "Faça login para acessar este recurso."
+    },
+    {
+      "id": "T05-ANON-5",
+      "perfil": "Sem login",
+      "req": "GET GET uma visita",
+      "esperado": 401,
+      "recebido": 401,
+      "situacao": "APROVADO",
+      "observado": "Faça login para acessar este recurso."
+    },
+    {
+      "id": "T05-TOKEN",
+      "perfil": "Token inválido",
+      "req": "GET /studies/{A}/visits",
+      "esperado": 401,
+      "recebido": 401,
+      "situacao": "APROVADO",
+      "observado": "Token inválido ou expirado. Entre novamente."
+    },
+    {
+      "id": "T05-PB-B",
+      "perfil": "Pesquisador B no Estudo B (controle)",
+      "req": "GET /studies/{B}/visits",
+      "esperado": 200,
+      "recebido": 200,
+      "situacao": "APROVADO",
+      "observado": "1 item(ns): Visita B1"
+    }
+  ]
+}

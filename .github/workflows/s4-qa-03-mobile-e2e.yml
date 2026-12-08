@@ -6,12 +6,42 @@
 name: S4-QA-03 E2E Mobile
 
 on:
+  # S4-QA-04: roda só quando muda o app, a API usada pelo E2E (código, build, migrations, seed e
+  # dependências), os fluxos Maestro, os scripts ou o próprio workflow. Execução manual continua disponível.
   pull_request:
     branches:
       - main
+    paths:
+      - "mobile/**"
+      - "backend/src/**"
+      - "backend/migrations/**"
+      - "backend/scripts/migrate.mjs"
+      - "backend/scripts/seed-demo.mjs"
+      - "backend/package.json"
+      - "backend/package-lock.json"
+      - "backend/tsconfig*.json"
+      - "backend/nest-cli.json"
+      - "backend/.gitattributes"
+      - ".maestro/**"
+      - ".github/scripts/s4-qa-03-*"
+      - ".github/workflows/s4-qa-03-mobile-e2e.yml"
   push:
     branches:
       - main
+    paths:
+      - "mobile/**"
+      - "backend/src/**"
+      - "backend/migrations/**"
+      - "backend/scripts/migrate.mjs"
+      - "backend/scripts/seed-demo.mjs"
+      - "backend/package.json"
+      - "backend/package-lock.json"
+      - "backend/tsconfig*.json"
+      - "backend/nest-cli.json"
+      - "backend/.gitattributes"
+      - ".maestro/**"
+      - ".github/scripts/s4-qa-03-*"
+      - ".github/workflows/s4-qa-03-mobile-e2e.yml"
   workflow_dispatch:
 
 permissions:

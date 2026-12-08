@@ -1,6 +1,20 @@
 # Relatório S4-QA-01: pipeline e emulador
 
-A task cria um workflow novo para o banco descartável, o APK Android, o emulador e o smoke test, sem mexer nos workflows existentes. O banco e o mobile foram validados nesta máquina em 05/12/2026. O build do APK, o emulador e o smoke test só rodam no GitHub Actions e ainda não foram executados lá. Por isso a task não está concluída.
+## Situação atual (07/12/2026)
+
+| Item | Resultado |
+|---|---|
+| Workflow `s4-qa-01.yml` no GitHub Actions | 20 execuções até 07/12, 23:31 UTC: 13 aprovadas, 4 com falha, 2 canceladas por um push mais novo e 1 na fila |
+| Última execução na `main` | Run 47920467338, commit `4140ffc`, 07/12: os quatro jobs aprovados (banco 37 s, build 659 s, emulador e smoke 146 s, resultado 4 s) |
+| Banco descartável, reexecução local em `867f408` | 25/25 migrations; a 2ª execução não aplicou nada; seed idempotente (4 contas, 3 estudos); recusa sem `ALLOW_DEMO_SEED` |
+| Mobile, reexecução local em `867f408` | Jest 22/22 suítes e 214/214 testes; lint e typecheck sem erros |
+| DF-04 (export Expo no CI mobile) | Resolvido: o build do APK e o Mobile CI passam no GitHub Actions |
+| Publicação da cobertura do backend | Implementada pela S4-QA-04 no `backend-ci.yml` (alteração local, ainda sem commit) |
+| Pendências da task | Seção 19 |
+
+A reexecução de 07/12 e as execuções na CI estão na [seção 21](#21-reexecução-e-execuções-na-ci-07122026). As seções 1 a 20 registram a entrega de 05/12/2026, quando o build, o emulador e o smoke ainda não tinham rodado no GitHub Actions.
+
+A task cria um workflow novo para o banco descartável, o APK Android, o emulador e o smoke test, sem mexer nos workflows existentes.
 
 ## 1. Objetivo
 
@@ -190,7 +204,7 @@ Ao final, com aprovação ou não, o script salva:
 
 Navegação, login, estudos e visitas ficam para a S4-QA-03.
 
-Resultado: não executado. O smoke test depende do runner do GitHub Actions (seção 18).
+Resultado em 05/12: não executado, porque o smoke test dependia do runner do GitHub Actions. Atualizado em 07/12: aprovado em 13 execuções na CI, inclusive na `main` (run 47920467338). Falhou no step do smoke em duas execuções (seção 21).
 
 ## 13. Configuração dos jobs
 
@@ -213,6 +227,8 @@ Resultado: não executado. O smoke test depende do runner do GitHub Actions (se�
 
 O build e o emulador levam alguns minutos a cada PR. Se a equipe preferir, dá para limitar o `pull_request` a mudanças em `mobile/**`, `backend/**` e no próprio workflow.
 
+Atualizado em 07/12: a S4-QA-04 acrescentou filtros de caminho ao `pull_request` e ao `push` deste workflow (`mobile/**`, migrations, `migrate.mjs`, `seed-demo.mjs`, `backend/package*.json`, `backend/.gitattributes`, `.github/scripts/s4-qa-01-*` e o próprio workflow). A alteração está na `feature/QA-zeton` e ainda não foi commitada. Detalhes no [relatório S4-QA-04](./relatorio-s4-qa-04-cobertura-global-backend.md).
+
 ## 15. Publicação dos artefatos
 
 | Artefato | Conteúdo | Quando |
@@ -225,6 +241,8 @@ O build e o emulador levam alguns minutos a cada PR. Se a equipe preferir, dá p
 Todos os artefatos têm retenção de 14 dias e um `execucao.txt` com run, tentativa, evento, ref e SHA. Nenhum inclui `.env`, URL de conexão ou credencial: os uploads apontam só para as pastas de evidência criadas pelos scripts.
 
 Ainda não são publicados os relatórios de teste e cobertura do backend, da Web e do mobile. As suítes rodam nos workflows dos colegas, que não têm step de upload. Para publicar sem rodar tudo de novo, seria preciso alterar `backend-ci.yml`, `web-ci.yml` e `mobile-ci.yml`. Isso está pendente da autorização do responsável pela task (seção 19).
+
+Atualizado em 07/12: a publicação do backend foi autorizada e implementada na S4-QA-04 (artefato `backend-cobertura-global-<sha>-<run>-<tentativa>` no `backend-ci.yml`). Web e mobile continuam sem publicação.
 
 ## 16. Comandos executados na validação local
 
@@ -286,8 +304,19 @@ python -c "import yaml; yaml.safe_load(open('.github/workflows/s4-qa-01.yml'))" 
 
 ## 19. Pendências
 
-1. Rodar o workflow no GitHub Actions (push da branch e PR para a `main`). Depois, anotar neste relatório o número da execução, o tempo de cada job e o resultado do smoke test.
-2. Decidir sobre a publicação dos relatórios de teste e cobertura. Proposta, que depende de autorização:
+Atualizado em 07/12. A lista de 05/12 ficou assim:
+
+- item 1 (rodar no GitHub Actions): feito; ver a seção 21;
+- item 2 (publicação de relatórios): o backend foi feito na S4-QA-04; web e mobile continuam pendentes;
+- item 3 (DF-04 na matriz): feito na atualização de 07/12 da matriz S3C-QA-02;
+- item 4 (`android.package` e `expo-system-ui`): é decisão da equipe do mobile e saiu das pendências desta task. Fica como observação na seção 9.1.
+
+Pendências da S4-QA-01 em 07/12:
+
+1. Publicar testes e cobertura da web e do mobile. Depende de autorização para alterar `web-ci.yml` e `mobile-ci.yml` (proposta abaixo; a linha do backend já foi resolvida).
+2. Descobrir a causa das duas falhas do step de smoke (runs 47872967783 e 47863734011). Os logs do job exigem login no GitHub, que não tenho nesta máquina.
+
+Proposta de 05/12 para a publicação dos relatórios de teste e cobertura, que depende de autorização:
 
 | Arquivo | Alteração proposta | Impacto | Alternativa sem alterar |
 |---|---|---|---|
@@ -295,8 +324,6 @@ python -c "import yaml; yaml.safe_load(open('.github/workflows/s4-qa-01.yml'))" 
 | `web-ci.yml` | No job `web`, trocar `npm test` por `npm test -- --coverage` e publicar `web/coverage/`. No job `cypress`, publicar `web/cypress/screenshots/` e os logs da API e do Vite em caso de falha | Aumenta o tempo do Vitest com a coleta de cobertura. Não há limite mínimo configurado, então não reprova por cobertura | Repetir Vitest e Cypress no `s4-qa-01.yml` |
 | `mobile-ci.yml` | Trocar `npm test -- --runInBand` por `npm test -- --runInBand --coverage` e publicar `mobile/coverage/` | Pequeno aumento de tempo. O resultado dos testes não muda | Repetir os testes do mobile no `s4-qa-01.yml` |
 
-3. Atualizar o DF-04 na matriz S3C-QA-02 como "não reproduzido", na S4-QA-05.
-4. A equipe do mobile decidir o `android.package` oficial e se instala o `expo-system-ui`.
 
 ## 20. Evidências disponíveis
 
@@ -305,7 +332,8 @@ python -c "import yaml; yaml.safe_load(open('.github/workflows/s4-qa-01.yml'))" 
 | Validação local do banco: logs das migrations e do seed, `schema_migrations`, `schema.sql`, tabelas, contas e estudos | [evidencias-s4-qa-01/banco-local/](evidencias-s4-qa-01/banco-local/) | 05/12/2026 |
 | Validação local do mobile: Jest, cobertura, lint, typecheck e `npm ls` | [evidencias-s4-qa-01/mobile-local/](evidencias-s4-qa-01/mobile-local/) | 05/12/2026 |
 | Execuções do Mobile CI usadas na análise do DF-04 | GitHub Actions, execuções 47425204434, 47549353161 e 47315068338 | 04 e 05/12/2026 |
-| Artefatos do workflow S4-QA-01 | GitHub Actions, depois da primeira execução | Pendente |
+| Artefatos do workflow S4-QA-01 | GitHub Actions, depois da primeira execução | Pendente. Atualizado em 07/12: publicados em cada execução (por exemplo, run 47920467338); ficam 14 dias no GitHub |
+| Reexecução local do banco e do mobile em `867f408` | [evidencias-s4-qa-01/reexecucao-07-12/](evidencias-s4-qa-01/reexecucao-07-12/) | 07/12/2026 |
 
 Os logs locais foram salvos com o sufixo `-log.txt`, porque o `.gitignore` da raiz ignora `*.log`.
 
@@ -316,21 +344,60 @@ Os logs locais foram salvos com o sufixo `-log.txt`, porque o `.gitignore` da ra
 | PostgreSQL descartável configurado | Implementado; executado só localmente |
 | Banco isolado do ambiente local | Atendido: na CI é um container por job; localmente, um banco separado, apagado depois |
 | Healthcheck funcional | Implementado; `pg_isready` aprovado localmente |
-| Migrations existentes aplicadas | Atendido localmente (18/18) |
+| Migrations existentes aplicadas | Atendido localmente (18/18). Em 07/12: 25/25 localmente e na CI |
 | Seed executado corretamente | Atendido localmente |
 | Banco de desenvolvimento preservado | Atendido |
-| Dependências mobile instaladas | Atendido localmente; `npm ci` na CI pendente |
-| Build Android gerado | Pendente (GitHub Actions) |
-| APK disponível | Pendente (GitHub Actions) |
-| Emulador Android inicializado | Pendente (GitHub Actions) |
-| APK instalado no emulador | Pendente (GitHub Actions) |
-| Aplicativo iniciado corretamente | Pendente (GitHub Actions) |
-| Smoke test executado e aprovado | Pendente (GitHub Actions) |
+| Dependências mobile instaladas | Atendido localmente e na CI |
+| Build Android gerado | Atendido na CI (07/12) |
+| APK disponível | Atendido: artefato `s4-qa-01-apk-x86_64-*` |
+| Emulador Android inicializado | Atendido na CI |
+| APK instalado no emulador | Atendido na CI |
+| Aplicativo iniciado corretamente | Atendido na CI |
+| Smoke test executado e aprovado | Atendido na CI, com duas falhas sem causa conhecida (seção 21) |
 | Pipeline configurada para PR | Implementado |
 | Pipeline configurada para a `main` | Implementado |
-| Artefatos de teste publicados | Parcial: banco, build e smoke implementados; testes de backend, Web e mobile dependem de autorização |
-| Relatórios de cobertura publicados | Bloqueado (autorização) |
-| Logs e evidências disponibilizados | Locais versionados; os da CI dependem da primeira execução |
+| Artefatos de teste publicados | Parcial: banco, build e smoke publicados na CI; backend publicado pela S4-QA-04 (sem commit); web e mobile dependem de autorização |
+| Relatórios de cobertura publicados | Parcial: backend implementado na S4-QA-04; web e mobile dependem de autorização |
+| Logs e evidências disponibilizados | Locais versionados; os da CI publicados como artefatos |
 | Nenhuma credencial exposta | Atendido: sem `secrets`, sem senha de desenvolvimento ou produção, evidências conferidas |
 | Documentação criada | Atendido |
-| Trabalho dos outros integrantes preservado | Atendido: nenhum arquivo existente alterado |
+| Trabalho dos outros integrantes preservado | Atendido: nenhum arquivo existente alterado. Em 07/12, os filtros de caminho dos workflows foram alterados com autorização, na S4-QA-04 |
+
+## 21. Reexecução e execuções na CI (07/12/2026)
+
+### 21.1 Execuções do workflow no GitHub Actions
+
+Consultei pela API pública do GitHub em 07/12. Os resultados por job e por step são públicos; os logs completos exigem login.
+
+| Situação | Quantidade | Execuções |
+|---|---:|---|
+| Aprovadas | 13 | Na `main`: 47920467338 (`4140ffc`), 47884679634 (`c0d2f80`) e 47692475895 (`c3baf9a`). Em PRs: 47603247819, 47684190091 e 47688084567 (`feature/QA-zeton`), além de sete PRs de outras branches |
+| Falha no step "Set up JDK 17" | 1 | 47602761694 (`6dde584`, `feature/QA-zeton`). Corrigido no próprio workflow em `5a6d660`, que passou logo depois |
+| Falha no step do smoke | 2 | 47872967783 (push na `main`, `22d0e32`) e 47863734011 (PR, `d9782bc`). Banco e build passaram. A causa não aparece sem os logs |
+| Falha no upload das evidências do banco | 1 | 47945162389 (PR #53, `mobile-integracao`, `93e93f5`): "Failed to FinalizeArtifact: Unable to make request: ECONNRESET". Build e smoke passaram; o job `result` reprovou por causa do job do banco. É uma falha de rede do serviço de artefatos. Basta usar "Re-run failed jobs" |
+| Canceladas | 2 | Substituídas por um push mais novo na mesma branch (regra de concorrência da seção 13) |
+| Na fila | 1 | 47899601872, sem runner desde 07/12, 19:13 UTC |
+
+Tempos da execução da `main` 47920467338: banco 37 s, build 659 s, emulador e smoke 146 s, resultado 4 s.
+
+### 21.2 Reexecução local em `867f408`
+
+Depois do pull da `main`, da `mobile-integracao` e da `feature/web-sonally`:
+
+| Etapa | Resultado |
+|---|---|
+| Banco descartável (PostgreSQL 17.11, container `--rm` com banco próprio) | 25/25 migrations; a 2ª execução não aplicou nada; 18 tabelas, incluindo `estudos_coordenadores` (migration 022); seed com 1 conta por perfil e EST-001 a EST-003, contagem igual após o 2º seed; seed recusado sem `ALLOW_DEMO_SEED=true` |
+| Testes do mobile | 22/22 suítes, 214/214 testes (eram 14 suítes e 127 testes em 05/12) |
+| Lint e typecheck do mobile | Sem erros |
+| Smoke test no emulador local (AVD API 34, x86_64), com o APK release da S4-QA-03 | Aprovado: instalação `Success`, abertura a frio em 1548 ms, tela de login renderizada em 5 s, processo vivo 10 s depois, logcat sem crash. Esta máquina agora tem SDK e emulador, o que não acontecia em 05/12 |
+
+No Windows, o script precisa receber os caminhos no formato `C:/...` e rodar com `MSYS_NO_PATHCONV=1`; sem isso, o Git Bash troca `/sdcard` por um caminho do Windows e o dump da interface falha. As duas primeiras tentativas falharam por isso. Os arquivos delas ficaram só na pasta local de trabalho, fora do repositório. Na CI, em Linux, o problema não existe.
+
+O banco de desenvolvimento do Compose não foi usado.
+
+Evidências: [reexecucao-07-12/banco-local/](evidencias-s4-qa-01/reexecucao-07-12/banco-local/), [reexecucao-07-12/mobile-local/](evidencias-s4-qa-01/reexecucao-07-12/mobile-local/) e [reexecucao-07-12/smoke-local/](evidencias-s4-qa-01/reexecucao-07-12/smoke-local/).
+
+### 21.3 Observações que não são pendências desta task
+
+- O `app.json` continua sem `android.package`, e o aviso do `expo-system-ui` continua no prebuild. As duas coisas são decisão da equipe do mobile (seção 9.1).
+- O `usesCleartextTraffic` do APK `release` foi tratado na S4-QA-03 com um plugin usado só no build de teste.

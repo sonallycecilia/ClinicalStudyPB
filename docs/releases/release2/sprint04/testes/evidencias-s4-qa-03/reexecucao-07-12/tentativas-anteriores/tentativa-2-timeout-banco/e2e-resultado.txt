@@ -1,0 +1,31 @@
+Carga do emulador antes do teste (m√©dia de 1 min): 2.49
+Dispositivo: sdk_gphone64_x86_64 | Android 14 | API 34 | ABI x86_64
+Maestro: 2.13.0
+-- Instala√ß√£o do APK: APROVADO (Success)
+Pacote: lastUpdateTime=2026-12-07 21:59:03 firstInstallTime=2026-12-07 21:59:03 
+== Fluxo 1: abertura limpa, login, estudos, termo e aceite
+-- Fluxo 1 (login, estudos, termo e aceite): APROVADO
+-- Banco depois do aceite: APROVADO (1 aceite, 1 sess√£o)
+== Visitas depois do aceite
+-- Visitas pela interface, depois do aceite: REPROVADO ([Failed] S4-QA-03 ∑ prÛximas visitas (53s) (Assertion is false: "Ver detalhes de Visita inicial S4-QA-03 1796690303358-2db46c|.*formato inv·lido.*" is visible))
+== Encerramento do app
+PID antes do encerramento: 9143
+-- Encerramento do processo: APROVADO (pid 9143 encerrado por am force-stop; pacote n√£o reinstalado; sem pm clear)
+== Fluxo 2: reabertura sem limpar dados
+-- Fluxo 2 (sess√£o restaurada e aceite mantido): REPROVADO ([Failed] S4-QA-03 ∑ reabertura com sess„o restaurada e aceite mantido (1m 5s) (Assertion is false: "Meus Estudos ClÌnicos" is visible))
+== Visitas depois da reabertura
+-- Visitas pela interface, depois da reabertura: REPROVADO ([Failed] S4-QA-03 ∑ prÛximas visitas (22s) (Assertion is false: "Meus Estudos ClÌnicos" is visible))
+-- Banco e API depois da reabertura: APROVADO
+-- Logcat sem crash do app: APROVADO
+
+== Resumo por etapa
+Instala√ß√£o do APK: APROVADO (Success)
+Fluxo 1 (login, estudos, termo e aceite): APROVADO
+Banco depois do aceite: APROVADO (1 aceite, 1 sess√£o)
+Visitas pela interface, depois do aceite: REPROVADO ([Failed] S4-QA-03 ∑ prÛximas visitas (53s) (Assertion is false: "Ver detalhes de Visita inicial S4-QA-03 1796690303358-2db46c|.*formato inv·lido.*" is visible))
+Encerramento do processo: APROVADO (pid 9143 encerrado por am force-stop; pacote n√£o reinstalado; sem pm clear)
+Fluxo 2 (sess√£o restaurada e aceite mantido): REPROVADO ([Failed] S4-QA-03 ∑ reabertura com sess„o restaurada e aceite mantido (1m 5s) (Assertion is false: "Meus Estudos ClÌnicos" is visible))
+Visitas pela interface, depois da reabertura: REPROVADO ([Failed] S4-QA-03 ∑ prÛximas visitas (22s) (Assertion is false: "Meus Estudos ClÌnicos" is visible))
+Banco e API depois da reabertura: APROVADO
+Logcat sem crash do app: APROVADO
+RESULTADO: REPROVADO

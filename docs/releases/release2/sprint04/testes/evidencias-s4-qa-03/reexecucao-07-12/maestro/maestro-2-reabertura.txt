@@ -1,0 +1,6 @@
+
+Waiting for flows to complete...
+[Passed] S4-QA-03 · reabertura com sessão restaurada e aceite mantido (22s)
+
+1/1 Flow Passed in 22s
+

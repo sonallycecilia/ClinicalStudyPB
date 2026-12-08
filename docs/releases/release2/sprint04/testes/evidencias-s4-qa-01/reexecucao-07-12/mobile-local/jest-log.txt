@@ -1,0 +1,7 @@
+
+Test Suites: 22 passed, 22 total
+Tests:       214 passed, 214 total
+Snapshots:   0 total
+Time:        38.295 s, estimated 157 s
+Ran all test suites.
+Test results written to: <tmp>

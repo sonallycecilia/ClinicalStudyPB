@@ -1,0 +1,12 @@
+Carga do emulador antes do teste (média de 1 min): 2.80
+Dispositivo: sdk_gphone64_x86_64 | Android 14 | API 34 | ABI x86_64
+Maestro: 2.13.0
+-- Instalação do APK: APROVADO (Success)
+Pacote: lastUpdateTime=2026-12-07 21:58:20 firstInstallTime=2026-12-07 21:58:20 
+== Fluxo 1: abertura limpa, login, estudos, termo e aceite
+-- Fluxo 1 (login, estudos, termo e aceite): REPROVADO
+
+== Resumo por etapa
+Instalação do APK: APROVADO (Success)
+Fluxo 1 (login, estudos, termo e aceite): REPROVADO
+RESULTADO: REPROVADO

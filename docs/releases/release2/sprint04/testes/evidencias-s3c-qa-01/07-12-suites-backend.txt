@@ -1,0 +1,8 @@
+S3C-QA-01 · suítes do backend na execução consolidada de 07/12/2026 (commit 867f408, npm run test:coverage:all)
+total: 39 suítes, 453/453 testes | src: 25 suítes 281/281 | test: 14 suítes 172/172
+numFailedTests=0 numPendingTests=0 success=true start=2026-12-08T00:03:41.586Z
+  test/participant-visits.e2e-spec.ts 28/28 passed
+  test/studies.e2e-spec.ts 23/23 passed
+  test/access.e2e-spec.ts 13/13 passed
+  src/studies/visits.dto.spec.ts 4/4 passed
+  src/studies/visits.service.spec.ts 15/15 passed

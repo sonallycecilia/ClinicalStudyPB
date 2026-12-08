@@ -1,0 +1,6 @@
+68867edda27a22bd4a623916a25516769644d6ab81aebaa3b9f1bebca9b1aaa5 *web/cypress/e2e/s4-qa-02-fluxo-completo.cy.ts
+e340e7c5b8a7dba76c2e4dac0f1630298df712ba04463aeb7c9e6c03821e23b7 *web/cypress/e2e/rf12-rf13-agendamento-situacao.cy.ts
+650061d daCruzZzLeticia 2026-12-07 14:39:47 -0300 merge: preserva vínculo do coordenador e padroniza datas nos testes Cypress RF12/RF13 e S4-QA-02
+67d637a moon-byme 2026-12-07 13:52:24 -0300 feat(backend): conclui fluxo de visitas e solicitações
+7d2278a Marcella Viana 2026-12-07 00:01:16 -0300 refactor(tests): ajusta campos de nome e e-mail
+4a9db43 Zeton-Nascimento 2026-12-05 22:59:15 -0300 test(qa): E2E Web do fluxo completo, da conta à visita Realizada (S4-QA-02)

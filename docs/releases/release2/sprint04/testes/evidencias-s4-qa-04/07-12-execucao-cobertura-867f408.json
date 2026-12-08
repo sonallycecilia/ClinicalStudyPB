@@ -1,0 +1,66 @@
+{
+  "projeto": "ClinicalStudyPB",
+  "release": "Release 2",
+  "sprint": "Sprint 4",
+  "task": "S4-QA-04",
+  "geradoEmUtc": "2026-12-08T00:05:03.464Z",
+  "shaTestado": "867f40825c3224c20585ab35e9ca9eed60c0a66b",
+  "arvoreComAlteracoesLocais": true,
+  "branch": "feature/QA-zeton",
+  "githubSha": null,
+  "shaOrigemPr": null,
+  "shaBasePr": null,
+  "evento": "execução local",
+  "ref": null,
+  "runId": null,
+  "tentativa": null,
+  "repositorio": null,
+  "configuracao": "backend/jest-coverage.config.cjs",
+  "comando": "npm run test:coverage:all",
+  "metaLinhas": 80,
+  "resultado": "APROVADO: cobertura global de linhas de 96,03%, com meta de 80%.",
+  "linhasCobertas": 1404,
+  "linhasInstrumentadas": 1462,
+  "coberturaLinhas": 96.0328,
+  "metaAtendida": true,
+  "arquivosElegiveis": 41,
+  "modulos": [
+    {
+      "modulo": "(raiz)",
+      "arquivos": 2,
+      "linhasCobertas": 6,
+      "linhasInstrumentadas": 6
+    },
+    {
+      "modulo": "auth",
+      "arquivos": 9,
+      "linhasCobertas": 78,
+      "linhasInstrumentadas": 81
+    },
+    {
+      "modulo": "database",
+      "arquivos": 1,
+      "linhasCobertas": 26,
+      "linhasInstrumentadas": 29
+    },
+    {
+      "modulo": "studies",
+      "arquivos": 25,
+      "linhasCobertas": 937,
+      "linhasInstrumentadas": 988
+    },
+    {
+      "modulo": "swagger",
+      "arquivos": 1,
+      "linhasCobertas": 268,
+      "linhasInstrumentadas": 268
+    },
+    {
+      "modulo": "users",
+      "arquivos": 3,
+      "linhasCobertas": 89,
+      "linhasInstrumentadas": 90
+    }
+  ],
+  "problemas": []
+}

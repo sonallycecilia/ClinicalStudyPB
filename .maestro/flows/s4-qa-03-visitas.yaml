@@ -1,7 +1,6 @@
 # S4-QA-03, fluxo de visitas: próximas visitas da participação (GET /me/visits?scope=upcoming).
 # Roda duas vezes: depois do aceite e depois da reabertura. Só consulta, sem confirmar presença.
-# Fica separado dos outros fluxos porque hoje reprova pelo bloqueio B1: a API não devolve
-# attendanceConfirmed e confirmedAt, e o app rejeita a lista. Assim a falha não esconde o resultado
+# Fica separado dos outros fluxos para que uma falha nas visitas não esconda o resultado
 # da reabertura. Variáveis (passadas com -e): STUDY_TITLE, VISIT_NAME, SHOT.
 appId: com.anonymous.clinicalstudypb
 name: S4-QA-03 · próximas visitas

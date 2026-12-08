@@ -1,0 +1,93 @@
+[Nest] 19736  - 07/12/2026, 21:38:07     LOG [NestFactory] Starting Nest application...
+[Nest] 19736  - 07/12/2026, 21:38:08     LOG [InstanceLoader] DatabaseModule dependencies initialized +332ms
+[Nest] 19736  - 07/12/2026, 21:38:08     LOG [InstanceLoader] AppModule dependencies initialized +1ms
+[Nest] 19736  - 07/12/2026, 21:38:08     LOG [InstanceLoader] UsersModule dependencies initialized +47ms
+[Nest] 19736  - 07/12/2026, 21:38:08     LOG [InstanceLoader] AuthModule dependencies initialized +1ms
+[Nest] 19736  - 07/12/2026, 21:38:08     LOG [InstanceLoader] StudiesModule dependencies initialized +50ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RoutesResolver] AppController {/}: +1351ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/, GET} route +18ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RoutesResolver] AuthController {/auth}: +0ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/auth/login, POST} route +12ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/auth/me, GET} route +14ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/auth/logout, POST} route +1ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RoutesResolver] UsersController {/users}: +0ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/users, GET} route +6ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/users/eligible-participants, GET} route +12ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/users, POST} route +1ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/users/:id, GET} route +14ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/users/:id, PATCH} route +0ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/users/:id, DELETE} route +1ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RoutesResolver] StudiesController {/studies}: +4ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies, GET} route +0ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/disponiveis-recrutamento, GET} route +1ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/acompanhamento, GET} route +0ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:id, GET} route +0ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies, POST} route +34ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:id, PATCH} route +10ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:id/status, PATCH} route +2ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RoutesResolver] CriteriaController {/studies/:studyId/criteria}: +0ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/criteria, GET} route +1ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/criteria/:criterionId, GET} route +1ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/criteria, POST} route +0ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/criteria/:criterionId, PATCH} route +0ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RoutesResolver] VisitsController {/studies/:studyId/visits}: +1ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/visits, GET} route +0ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/visits/:visitId, GET} route +0ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/visits, POST} route +14ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/visits/:visitId, PATCH} route +1ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/visits/:visitId/activities, GET} route +0ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/visits/:visitId/activities, POST} route +1ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RoutesResolver] CandidatesController {/studies/:studyId/candidates}: +0ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/candidates, GET} route +0ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/candidates, POST} route +1ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/candidates/:candidateId/consents, POST} route +0ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/candidates/:candidateId/consents, GET} route +1ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/candidates/:candidateId/include, POST} route +16ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/candidates/:candidateId/eligibility-assessments, POST} route +0ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/candidates/:candidateId/eligibility-assessments, GET} route +1ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RoutesResolver] ParticipantVisitsController {/studies/:studyId}: +7ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/coordinators/:coordinatorId, PUT} route +37ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/report, GET} route +0ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/dashboard, GET} route +18ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/reschedule-requests, GET} route +1ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/reschedule-requests/:requestId, PATCH} route +0ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/withdrawal-requests/:requestId/completion, PUT} route +1ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/withdrawal-requests, GET} route +0ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/participants, GET} route +14ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/participants/:participationId/history, GET} route +1ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/scheduled-visits, POST} route +1ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/participants/:participationId/withdrawal, POST} route +17ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/scheduled-visits, GET} route +0ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/scheduled-visits/:scheduledVisitId/status, PATCH} route +1ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/scheduled-visits/:scheduledVisitId/results, GET} route +0ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/studies/:studyId/scheduled-visits/:scheduledVisitId/results, POST} route +1ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RoutesResolver] ParticipantSelfServiceController {/me}: +17ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/me/participations/:participationId/withdrawal-requests, POST} route +1ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/me/visits/:scheduledVisitId/confirmation, PUT} route +7ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/me/visits/:scheduledVisitId/reschedule-requests, POST} route +1ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/me/visits/:visitId/confirm, POST} route +1ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/me/visits/:visitId/reschedule, POST} route +7ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/me/studies, GET} route +1ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/me/visits, GET} route +13ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RoutesResolver] ParticipantConsentsController {/me/consents}: +1ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/me/consents, GET} route +28ms
+[Nest] 19736  - 07/12/2026, 21:38:09     LOG [RouterExplorer] Mapped {/me/consents, POST} route +4ms
+[Nest] 19736  - 07/12/2026, 21:38:10     LOG [DatabaseService] Conexão com PostgreSQL estabelecida.
+[Nest] 19736  - 07/12/2026, 21:38:10     LOG [NestApplication] Nest application successfully started +16ms
+[Nest] 19736  - 07/12/2026, 22:00:54   ERROR [ExceptionsHandler] Error: Connection terminated due to connection timeout
+    at C:\dev\ClinicalStudyPB\backend\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async SessionsService.isActive (file:///C:/dev/ClinicalStudyPB/backend/dist/auth/sessions.service.js:26:24)
+    at async AccessTokenGuard.canActivate (file:///C:/dev/ClinicalStudyPB/backend/dist/auth/access-token.guard.js:28:27)
+    at async GuardsConsumer.tryActivate (file:///C:/dev/ClinicalStudyPB/backend/node_modules/@nestjs/core/guards/guards-consumer.js:19:17)
+    at async canActivateFn (file:///C:/dev/ClinicalStudyPB/backend/node_modules/@nestjs/core/router/router-execution-context.js:166:33)
+    at async file:///C:/dev/ClinicalStudyPB/backend/node_modules/@nestjs/core/router/router-execution-context.js:51:31
+    at async ParticipantSelfServiceController.listVisits (file:///C:/dev/ClinicalStudyPB/backend/node_modules/@nestjs/core/router/router-proxy.js:6:17) {
+  [cause]: Error: Connection terminated unexpectedly
+      at Connection.<anonymous> (C:\dev\ClinicalStudyPB\backend\node_modules\pg\lib\client.js:204:73)
+      at Object.onceWrapper (node:events:622:28)
+      at Connection.emit (node:events:508:28)
+      at Socket.<anonymous> (C:\dev\ClinicalStudyPB\backend\node_modules\pg\lib\connection.js:64:12)
+      at Socket.emit (node:events:508:28)
+      at TCP.<anonymous> (node:net:346:12)
+}

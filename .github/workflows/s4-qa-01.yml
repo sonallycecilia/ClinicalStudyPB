@@ -3,12 +3,34 @@
 name: S4-QA-01 Pipeline e emulador
 
 on:
+  # S4-QA-04: roda só quando muda algo que os jobs usam (app mobile, migrations, seed e
+  # dependências do backend, scripts e o próprio workflow). Execução manual continua disponível.
   pull_request:
     branches:
       - main
+    paths:
+      - "mobile/**"
+      - "backend/migrations/**"
+      - "backend/scripts/migrate.mjs"
+      - "backend/scripts/seed-demo.mjs"
+      - "backend/package.json"
+      - "backend/package-lock.json"
+      - "backend/.gitattributes"
+      - ".github/scripts/s4-qa-01-*"
+      - ".github/workflows/s4-qa-01.yml"
   push:
     branches:
       - main
+    paths:
+      - "mobile/**"
+      - "backend/migrations/**"
+      - "backend/scripts/migrate.mjs"
+      - "backend/scripts/seed-demo.mjs"
+      - "backend/package.json"
+      - "backend/package-lock.json"
+      - "backend/.gitattributes"
+      - ".github/scripts/s4-qa-01-*"
+      - ".github/workflows/s4-qa-01.yml"
   workflow_dispatch:
 
 permissions:

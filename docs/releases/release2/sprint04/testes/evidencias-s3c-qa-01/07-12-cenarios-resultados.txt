@@ -1,0 +1,56 @@
+S3C-QA-01 · 2026-12-08T00:05:30.055Z
+APROVADO  VINC-01         esperado 200           recebido 200           Administrador | PUT /studies/{A}/coordinators/{C1} | 
+APROVADO  VINC-02         esperado 200           recebido 200           Administrador | PUT /studies/{B}/coordinators/{C2} | 
+APROVADO  VINC-03         esperado 403           recebido 403           Pesquisadora A (dona do estudo) | PUT /studies/{A}/coordinators/{C3} | Seu perfil não tem permissão para este recurso.
+APROVADO  VINC-04         esperado 403           recebido 403           Coordenador C1 | PUT /studies/{A}/coordinators/{C3} | Seu perfil não tem permissão para este recurso.
+APROVADO  VINC-05         esperado 404           recebido 404           Administrador | PUT /studies/{A}/coordinators/{PA} (id de Pesquisador) | Estudo ou coordenador ativo não encontrado.
+APROVADO  VINC-06         esperado 401           recebido 401           Sem login | PUT /studies/{A}/coordinators/{C3} | Faça login para acessar este recurso.
+APROVADO  T02-F           esperado 403           recebido 403           Coordenador C1 (vinculado ao A) | GET /studies/{A}/visits com A em planejamento | O Coordenador só pode consultar visitas previstas de estudos em recrutamento, execução ou encerrados.
+APROVADO  T01             esperado 200           recebido 200           Coordenador C1 (vinculado ao A) | GET /studies/{A}/visits | 1 item(ns): Visita A1
+APROVADO  T02             esperado 403           recebido 403           Coordenador C1 (vinculado ao A) | GET /studies/{B}/visits | Estudo fora do escopo da conta.
+APROVADO  T02-C2          esperado 200           recebido 200           Coordenador C2 (vinculado ao B, controle) | GET /studies/{B}/visits | 1 item(ns): Visita B1
+APROVADO  T02-C3          esperado 403           recebido 403           Coordenador C3 (sem vínculo) | GET /studies/{A}/visits | Estudo fora do escopo da conta.
+APROVADO  T03-A           esperado 200           recebido 200           Coordenador C1 | GET /studies/{A}/visits/{visitA}/activities | 1 item(ns): Atividade A1
+APROVADO  T03-B           esperado 403           recebido 403           Coordenador C1 | GET /studies/{B}/visits/{visitB}/activities | Estudo fora do escopo da conta.
+APROVADO  T03-C3          esperado 403           recebido 403           Coordenador C3 (sem vínculo) | GET /studies/{A}/visits/{visitA}/activities | Estudo fora do escopo da conta.
+APROVADO  T03-X           esperado 404           recebido 404           Coordenador C1 | GET /studies/{A}/visits/{visitB}/activities | Visita prevista não encontrada neste estudo.
+APROVADO  T04-POST-V      esperado 403           recebido 403           Coordenador C1 | POST /studies/{A}/visits | Seu perfil não tem permissão para este recurso.
+APROVADO  T04-POST-A      esperado 403           recebido 403           Coordenador C1 | POST /studies/{A}/visits/{visitA}/activities | Seu perfil não tem permissão para este recurso.
+APROVADO  T04-GET-1       esperado 403           recebido 403           Coordenador C1 | GET /studies/{A}/visits/{visitA} | Seu perfil não tem permissão para este recurso.
+APROVADO  T04-PATCH       esperado 403           recebido 403           Coordenador C1 | PATCH /studies/{A}/visits/{visitA} | Seu perfil não tem permissão para este recurso.
+APROVADO  T04-PATCH-PB    esperado 403           recebido 403           Pesquisador B | PATCH /studies/{A}/visits/{visitA} | Você não tem permissão para alterar este estudo.
+APROVADO  T04-PATCH-ADM   esperado 403           recebido 403           Administrador | PATCH /studies/{A}/visits/{visitA} | Seu perfil não tem permissão para este recurso.
+APROVADO  T04-PATCH-PART  esperado 403           recebido 403           Participante | PATCH /studies/{A}/visits/{visitA} | Seu perfil não tem permissão para este recurso.
+APROVADO  T04-PATCH-ANON  esperado 401           recebido 401           Sem login | PATCH /studies/{A}/visits/{visitA} | Faça login para acessar este recurso.
+APROVADO  T04-PATCH-X     esperado 404           recebido 404           Pesquisadora A | PATCH /studies/{A}/visits/{visitB} | Visita prevista não encontrada neste estudo.
+APROVADO  T04-INT         esperado sem alteração recebido sem alteração Pesquisadores A e B | Visitas e atividades dos dois estudos antes e depois das tentativas negadas | comparação do JSON inteiro: true
+APROVADO  T04-PATCH-P     esperado 200           recebido 200           Pesquisadora A (dona, controle) | PATCH /studies/{A}/visits/{visitA} | 
+APROVADO  T04-PATCH-P2    esperado 200           recebido 200           Coordenador C1 | GET /studies/{A}/visits depois da edição | 1 item(ns): Alterada pela Pesquisadora
+APROVADO  T05-PA-1        esperado 200           recebido 200           Pesquisadora A (dona) | GET lista | 1 item(ns): Alterada pela Pesquisadora
+APROVADO  T05-PA-2        esperado 200           recebido 200           Pesquisadora A (dona) | GET atividades | 1 item(ns): Atividade A1
+APROVADO  T05-PA-3        esperado 201           recebido 201           Pesquisadora A (dona) | POST POST visita | 
+APROVADO  T05-PA-4        esperado 201           recebido 201           Pesquisadora A (dona) | POST POST atividade | 
+APROVADO  T05-PA-5        esperado 200           recebido 200           Pesquisadora A (dona) | GET GET uma visita | 
+APROVADO  T05-PB-1        esperado 403           recebido 403           Pesquisador B (outro estudo) | GET lista | Você não tem permissão para acessar este estudo.
+APROVADO  T05-PB-2        esperado 403           recebido 403           Pesquisador B (outro estudo) | GET atividades | Você não tem permissão para acessar este estudo.
+APROVADO  T05-PB-3        esperado 403           recebido 403           Pesquisador B (outro estudo) | POST POST visita | Você não tem permissão para alterar este estudo.
+APROVADO  T05-PB-4        esperado 403           recebido 403           Pesquisador B (outro estudo) | POST POST atividade | Você não tem permissão para alterar este estudo.
+APROVADO  T05-PB-5        esperado 403           recebido 403           Pesquisador B (outro estudo) | GET GET uma visita | Você não tem permissão para acessar este estudo.
+APROVADO  T05-ADM-1       esperado 403           recebido 403           Administrador | GET lista | Seu perfil não tem permissão para este recurso.
+APROVADO  T05-ADM-2       esperado 403           recebido 403           Administrador | GET atividades | Seu perfil não tem permissão para este recurso.
+APROVADO  T05-ADM-3       esperado 403           recebido 403           Administrador | POST POST visita | Seu perfil não tem permissão para este recurso.
+APROVADO  T05-ADM-4       esperado 403           recebido 403           Administrador | POST POST atividade | Seu perfil não tem permissão para este recurso.
+APROVADO  T05-ADM-5       esperado 403           recebido 403           Administrador | GET GET uma visita | Seu perfil não tem permissão para este recurso.
+APROVADO  T05-PART-1      esperado 403           recebido 403           Participante | GET lista | Seu perfil não tem permissão para este recurso.
+APROVADO  T05-PART-2      esperado 403           recebido 403           Participante | GET atividades | Seu perfil não tem permissão para este recurso.
+APROVADO  T05-PART-3      esperado 403           recebido 403           Participante | POST POST visita | Seu perfil não tem permissão para este recurso.
+APROVADO  T05-PART-4      esperado 403           recebido 403           Participante | POST POST atividade | Seu perfil não tem permissão para este recurso.
+APROVADO  T05-PART-5      esperado 403           recebido 403           Participante | GET GET uma visita | Seu perfil não tem permissão para este recurso.
+APROVADO  T05-ANON-1      esperado 401           recebido 401           Sem login | GET lista | Faça login para acessar este recurso.
+APROVADO  T05-ANON-2      esperado 401           recebido 401           Sem login | GET atividades | Faça login para acessar este recurso.
+APROVADO  T05-ANON-3      esperado 401           recebido 401           Sem login | POST POST visita | Faça login para acessar este recurso.
+APROVADO  T05-ANON-4      esperado 401           recebido 401           Sem login | POST POST atividade | Faça login para acessar este recurso.
+APROVADO  T05-ANON-5      esperado 401           recebido 401           Sem login | GET GET uma visita | Faça login para acessar este recurso.
+APROVADO  T05-TOKEN       esperado 401           recebido 401           Token inválido | GET /studies/{A}/visits | Token inválido ou expirado. Entre novamente.
+APROVADO  T05-PB-B        esperado 200           recebido 200           Pesquisador B no Estudo B (controle) | GET /studies/{B}/visits | 1 item(ns): Visita B1
+Resumo: {"APROVADO":54}

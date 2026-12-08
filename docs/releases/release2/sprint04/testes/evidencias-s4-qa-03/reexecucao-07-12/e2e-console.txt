@@ -1,0 +1,32 @@
+Carga do emulador antes do teste (média de 1 min): 1.10
+Dispositivo: sdk_gphone64_x86_64 | Android 14 | API 34 | ABI x86_64
+Maestro: 2.13.0
+-- Instalação do APK: APROVADO (Success)
+Pacote: lastUpdateTime=2026-12-07 22:04:25 firstInstallTime=2026-12-07 22:04:25 
+== Fluxo 1: abertura limpa, login, estudos, termo e aceite
+-- Fluxo 1 (login, estudos, termo e aceite): APROVADO
+-- Banco depois do aceite: APROVADO (1 aceite, 1 sessão)
+== Visitas depois do aceite
+-- Visitas pela interface, depois do aceite: APROVADO
+== Encerramento do app
+PID antes do encerramento: 10896
+-- Encerramento do processo: APROVADO (pid 10896 encerrado por am force-stop; pacote não reinstalado; sem pm clear)
+== Fluxo 2: reabertura sem limpar dados
+PID depois da reabertura: 11637 (antes: 10896)
+-- Fluxo 2 (sessão restaurada e aceite mantido): APROVADO (novo pid 11637)
+== Visitas depois da reabertura
+-- Visitas pela interface, depois da reabertura: APROVADO
+-- Banco e API depois da reabertura: APROVADO
+-- Logcat sem crash do app: APROVADO
+
+== Resumo por etapa
+Instalação do APK: APROVADO (Success)
+Fluxo 1 (login, estudos, termo e aceite): APROVADO
+Banco depois do aceite: APROVADO (1 aceite, 1 sessão)
+Visitas pela interface, depois do aceite: APROVADO
+Encerramento do processo: APROVADO (pid 10896 encerrado por am force-stop; pacote não reinstalado; sem pm clear)
+Fluxo 2 (sessão restaurada e aceite mantido): APROVADO (novo pid 11637)
+Visitas pela interface, depois da reabertura: APROVADO
+Banco e API depois da reabertura: APROVADO
+Logcat sem crash do app: APROVADO
+RESULTADO: APROVADO

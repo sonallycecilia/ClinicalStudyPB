@@ -6,7 +6,7 @@
 #
 # Ordem: instala → fluxo 1 (único que limpa dados) → banco → visitas → force-stop com prova do fim
 #        do processo → fluxo 2 sem limpar dados → visitas de novo → banco e API → logcat.
-# Cada etapa tem resultado próprio. A falha das visitas (bloqueio B1) não interrompe a reabertura.
+# Cada etapa tem resultado próprio. Uma falha nas visitas não interrompe a reabertura.
 set -uo pipefail
 
 apk="$1"

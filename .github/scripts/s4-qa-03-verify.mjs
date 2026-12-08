@@ -121,7 +121,7 @@ try {
     check(visitsResponse.status === 200 && visit?.studyId === massa.studyId && visit?.participationId === massa.participationId,
       'GET /me/visits?scope=upcoming: visita da participação e do estudo corretos', String(visitsResponse.status));
     const contract = visit && typeof visit.attendanceConfirmed === 'boolean' && 'confirmedAt' in visit;
-    lines.push(`INFO  contrato de /me/visits com attendanceConfirmed e confirmedAt: ${contract ? 'sim' : 'não (bloqueio B1)'}`);
+    lines.push(`INFO  /me/visits traz attendanceConfirmed e confirmedAt: ${contract ? 'sim' : 'não'}`);
     const logout = await fetch(`${api}/auth/logout`, { method: 'POST', headers: { authorization: `Bearer ${token}` } });
     check(logout.status === 201, 'logout da verificação', String(logout.status));
   }

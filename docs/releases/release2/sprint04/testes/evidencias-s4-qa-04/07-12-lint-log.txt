@@ -1,0 +1,4 @@
+
+> clinicalstudypb-api@0.0.1 lint
+> oxlint --type-aware src/ test/
+

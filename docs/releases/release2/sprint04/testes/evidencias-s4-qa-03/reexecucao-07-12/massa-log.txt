@@ -1,0 +1,26 @@
+S4-QA-03 · preparação da massa · 2026-12-08T01:04:09.489Z
+API: http://127.0.0.1:3100
+POST /auth/login -> 201
+POST /auth/login -> 201
+POST /auth/login -> 201
+POST /users -> 201
+POST /studies -> 201
+POST /studies/{id}/criteria -> 201
+POST /studies/{id}/criteria -> 201
+POST /studies/{id}/visits -> 201
+PATCH /studies/{id}/status -> 200
+POST /studies/{id}/candidates -> 201
+POST /studies/{id}/candidates/{id}/eligibility-assessments -> 201
+POST /studies/{id}/candidates/{id}/consents -> 201
+POST /studies/{id}/candidates/{id}/include -> 201
+POST /studies/{id}/scheduled-visits -> 201
+POST /auth/logout -> 201
+POST /auth/logout -> 201
+POST /auth/logout -> 201
+POST /auth/login -> 201
+GET /auth/me -> 200
+GET /me/studies -> 200
+GET /me/consents?estudo_id={id} -> 200
+GET /me/visits?scope=upcoming -> 200
+POST /auth/logout -> 201
+Pré-condições aprovadas: conta Participante ativa, estudo em /me/studies, aceite pendente (versão 1.0), visita em /me/visits.

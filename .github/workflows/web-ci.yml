@@ -4,12 +4,30 @@ on:
   pull_request:
     paths:
       - "web/**"
-      - "backend/**"
+      # Partes do backend que o job cypress usa: npm ci, build da API, migrations e seed.
+      - "backend/src/**"
+      - "backend/migrations/**"
+      - "backend/scripts/migrate.mjs"
+      - "backend/scripts/seed-demo.mjs"
+      - "backend/package.json"
+      - "backend/package-lock.json"
+      - "backend/tsconfig*.json"
+      - "backend/nest-cli.json"
+      - "backend/.gitattributes"
       - ".github/workflows/web-ci.yml"
   push:
     paths:
       - "web/**"
-      - "backend/**"
+      # Partes do backend que o job cypress usa: npm ci, build da API, migrations e seed.
+      - "backend/src/**"
+      - "backend/migrations/**"
+      - "backend/scripts/migrate.mjs"
+      - "backend/scripts/seed-demo.mjs"
+      - "backend/package.json"
+      - "backend/package-lock.json"
+      - "backend/tsconfig*.json"
+      - "backend/nest-cli.json"
+      - "backend/.gitattributes"
       - ".github/workflows/web-ci.yml"
 
 permissions:

@@ -1,8 +1,22 @@
 # Relatório S4-QA-03: E2E Mobile com Maestro
 
-A S4-QA-03 ganhou uma automação E2E do aplicativo Mobile: APK release instalado num emulador Android, controlado pelo Maestro, conversando com a API real e um PostgreSQL descartável. A execução local de 07/12/2026 aprovou login, consulta de estudos, termo, aceite, encerramento, reabertura com sessão restaurada e a persistência do aceite no banco e na API. A consulta de visitas pela interface reprovou nas duas vezes em que foi feita, por um defeito de contrato entre a API e o app (bloqueio B1, seção 22). O workflow do GitHub Actions foi criado, mas ainda não rodou. Por isso a task não está concluída.
+## Situação atual (07/12/2026, noite)
 
-Nenhum código, teste, workflow ou configuração dos colegas foi alterado. Todos os arquivos desta task são novos.
+| Item | Resultado |
+|---|---|
+| Última execução local | 07/12/2026, das 22:04:15 às 22:07:25 (horário de Brasília), commit `867f408` |
+| Resultado do E2E | **APROVADO** em todas as etapas, inclusive as duas consultas de visitas |
+| Visitas pela interface | Aprovadas depois do aceite e depois da reabertura. A tela mostra a visita da massa (Agendada, 14/12/2026 às 10:00) |
+| Bloqueio B1 | Resolvido fora desta task: a API passou a enviar `attendanceConfirmed` e `confirmedAt`, e o app (S4-MOB-04) passou a aceitar a resposta |
+| Smoke da S4-QA-01 no mesmo emulador | Aprovado (abertura a frio em 1,5 s) |
+| Workflow `s4-qa-03-mobile-e2e.yml` | Ainda não rodou no GitHub Actions, porque o arquivo não está na `main` |
+| Pendências da task | Seção 24 |
+
+A reexecução está na [seção 27](#27-reexecução-de-07122026-noite). As seções 1 a 26 registram a execução da tarde de 07/12, sobre `957dbb3`, em que as visitas reprovaram pelo B1.
+
+A S4-QA-03 ganhou uma automação E2E do aplicativo Mobile: APK release instalado num emulador Android, controlado pelo Maestro, conversando com a API real e um PostgreSQL descartável.
+
+Nenhum código, teste, workflow ou configuração dos colegas foi alterado. Os arquivos desta task são novos. Na reexecução, ajustei só comentários e o texto de uma linha informativa nos meus próprios scripts (seção 27.5).
 
 ## 1. Objetivo
 
@@ -279,7 +293,7 @@ No Windows, a saída do `maestro.bat` sai com a codificação do console, e por 
 
 | ID | Problema | Efeito | Situação |
 |---|---|---|---|
-| B1 | `GET /me/visits` sem `attendanceConfirmed` e `confirmedAt` | A tela de Visitas não funciona com a API real | Aberto. Backend avisado; previsto para a S4-BE-01 |
+| B1 | `GET /me/visits` sem `attendanceConfirmed` e `confirmedAt` | A tela de Visitas não funciona com a API real | Aberto. Backend avisado; previsto para a S4-BE-01. Atualizado em 07/12, noite: resolvido pelo backend e pela S4-MOB-04; as visitas passaram (seção 27) |
 | B2 | APK release bloqueia HTTP | O app não alcançaria a API de teste | Resolvido sem alterar o `app.json` (plugin de teste, opção A autorizada) |
 | P-01 | Limite de caminho do Windows no build | Build local falha dentro do repositório | Contornado com a cópia em `C:\b`, caminhos longos e cmake 3.31.6. Só local |
 | P-02 | Backend de dev ocupa a porta 3000 | Conflito com a API de teste | API local na porta 3100. Só local |
@@ -309,7 +323,7 @@ No Windows, a saída do `maestro.bat` sai com a codificação do console, e por 
 | Consulta do termo aprovada | Atendido |
 | Aceite registrado pela interface | Atendido |
 | API confirmou o aceite | Atendido |
-| Consulta de visitas aprovada | **Não atendido** (B1) |
+| Consulta de visitas aprovada | **Não atendido** (B1). Atualizado em 07/12, noite: atendido (seção 27) |
 | Aplicativo encerrado e reaberto | Atendido |
 | Dados internos preservados | Atendido |
 | Sessão restaurada pelo SecureStore | Atendido |
@@ -324,9 +338,12 @@ No Windows, a saída do `maestro.bat` sai com a codificação do console, e por 
 
 ## 24. Pendências
 
-- Correção do B1 no backend (S4-BE-01, ou um ajuste antes dela) e nova execução do E2E. Quando a API mandar os dois campos, o fluxo de visitas deve passar sem nenhuma mudança nos YAML.
-- Primeira execução do workflow `s4-qa-03-mobile-e2e.yml` no GitHub Actions, depois do push. Até lá, o resultado na CI é "implementado, mas não executado". Com o B1 aberto, o workflow vai terminar reprovado nas etapas de visitas.
-- Confirmação de presença em visita: não existe integração real (`confirmAttendance()` lança erro e o backend não tem rota). Não foi simulada. Fica para quando a S4-BE-01 for entregue, como etapa nova do E2E.
+Atualizado em 07/12, noite. A única pendência desta task é a primeira execução do workflow `s4-qa-03-mobile-e2e.yml` no GitHub Actions. O arquivo ainda não está na `main`, e por isso nunca rodou. Até lá, o resultado na CI é "implementado, mas não executado".
+
+Itens que estavam aqui e saíram:
+
+- correção do B1 e nova execução: feitas; o E2E passou sem nenhuma mudança nos YAML de fluxo (seção 27);
+- confirmação de presença: não fazia parte da descrição da task (login, estudos, termo, aceite, visitas e reabertura). A funcionalidade é da S4-MOB-01 e da S4-BE-01.
 
 ## 25. Modos de demonstração
 
@@ -348,3 +365,55 @@ A reabertura preservou os dados do app:
 - não houve `pm clear`, `clearState` nem `clearKeychain` depois do aceite;
 - a sessão voltou sem login, e o banco não ganhou sessão nova;
 - o termo não voltou a ser pedido, e o aceite continuou o mesmo registro, com a mesma data e hora, no banco e na API.
+
+## 27. Reexecução de 07/12/2026 (noite)
+
+### 27.1 O que mudou desde a execução da tarde
+
+Entraram na `feature/QA-zeton` a `main` (com o backend de RF19 a RF22 e o vínculo Coordenador–estudo), a `mobile-integracao` (S4-MOB-04, que integrou sessão, estudos e visitas) e a `feature/web-sonally`. Com isso, `GET /me/visits` passou a trazer `attendanceConfirmed` e `confirmedAt`, e o app passou a aceitar a lista.
+
+### 27.2 Preparação
+
+| Item | Valor |
+|---|---|
+| Commit | `867f408` |
+| PostgreSQL | 17.11 em container descartável (`--rm`), banco próprio, 25/25 migrations e seed |
+| API | `node dist/main.js`, porta 3100, segredo JWT gerado na hora, `ALLOW_DEMO_SEED=false`; `GET /auth/me` sem token → 401 |
+| APK | Release x86_64, `BUILD SUCCESSFUL in 29m 8s`, 563 tarefas. URL no bundle: `http://10.0.2.2:3100`. Nenhuma referência a `EXPO_PUBLIC_DEMO_*` no bundle. sha256 `f0d32d15512670368b1f0db4c00cfc78a2f5c21a0e1c177e7f62babb589c185d` |
+| Emulador | AVD `s4qa03-api34`, boot do zero (`-wipe-data -no-snapshot`), carga média de 1,10 no início do teste |
+| Massa | Criada pela API com `s4-qa-03-fixture.mjs`; `verify pre` aprovado |
+
+### 27.3 Resultado
+
+| Etapa | Situação | Tempo |
+|---|---|---|
+| Instalação do APK | Aprovado | — |
+| Fluxo 1: login, estudos, termo e aceite | Aprovado | 57 s |
+| Banco depois do aceite | Aprovado (1 aceite, 1 sessão) | — |
+| Visitas pela interface, depois do aceite | **Aprovado** | 20 s |
+| Encerramento do processo | Aprovado (pid 10896 encerrado por `am force-stop`; sem reinstalação nem `pm clear`) | — |
+| Fluxo 2: sessão restaurada e aceite mantido | Aprovado (novo pid 11637) | 22 s |
+| Visitas pela interface, depois da reabertura | **Aprovado** | 20 s |
+| Banco e API depois da reabertura | Aprovado. O retorno de `/me/visits` traz os dois campos | — |
+| Logcat sem crash do app | Aprovado | — |
+
+Execução das 22:04:15 às 22:07:25. O script terminou com código 0 e `RESULTADO: APROVADO`.
+
+### 27.4 Tentativas anteriores na mesma noite
+
+| Tentativa | O que aconteceu | Causa |
+|---|---|---|
+| 1 (21:57) | O Maestro não achou o arquivo do fluxo 1 | Rodei o script com `MSYS_NO_PATHCONV=1`, e o Git Bash passou o caminho no formato `/c/...` ao `maestro.bat`. Na tentativa seguinte, só `/proc` ficou fora da conversão (`MSYS2_ARG_CONV_EXCL=/proc`) |
+| 2 (21:59) | Fluxo 1 e verificações aprovados. As visitas mostraram "Não foi possível carregar os dados" e a reabertura, "Não foi possível verificar sua sessão" | Às 22:00:54, a API registrou `Connection terminated due to connection timeout` ao falar com o PostgreSQL. A máquina estava carregada, porque o build do APK tinha acabado de terminar e o emulador ainda estava com carga alta (5 no minuto anterior). A verificação final pela API, feita logo depois, passou e mostrou os dois campos em `/me/visits`. Como a conta já tinha o aceite, a tentativa 3 usou uma massa nova |
+
+Os dois problemas são do ambiente local no Windows e não aparecem na CI em Linux. Os resultados dessas tentativas estão em `tentativas-anteriores/`.
+
+### 27.5 Ajustes nos meus scripts
+
+O texto que citava o "bloqueio B1" saiu dos comentários de `.maestro/flows/s4-qa-03-visitas.yaml` e de `s4-qa-03-android-e2e.sh`, e da linha informativa de `s4-qa-03-verify.mjs`, que agora diz só "/me/visits traz attendanceConfirmed e confirmedAt: sim/não". A lógica dos fluxos e das verificações não mudou.
+
+### 27.6 Evidências
+
+Pasta [`evidencias-s4-qa-03/reexecucao-07-12/`](./evidencias-s4-qa-03/reexecucao-07-12/): resultado por etapa, saída completa, massa, verificações pre, depois do aceite e final, migrations, seed, log da API, log do Gradle, sha256 e conferências do APK, saídas e JUnit do Maestro, 10 capturas, logcat e tentativas anteriores. Procurei a senha do participante, a senha do banco, tokens JWT e caminhos pessoais, e não ficou nenhum. O APK não foi versionado.
+
+O smoke da S4-QA-01 rodou no mesmo emulador antes do E2E e foi aprovado (evidências em `evidencias-s4-qa-01/reexecucao-07-12/smoke-local/`).

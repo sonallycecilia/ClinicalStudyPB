@@ -1,0 +1,3 @@
+EST-001 planejamento 30
+EST-002 planejamento 25
+EST-003 planejamento 20
