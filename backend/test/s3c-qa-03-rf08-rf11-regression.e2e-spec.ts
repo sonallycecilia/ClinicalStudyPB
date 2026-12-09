@@ -51,6 +51,8 @@ describe('S3C-QA-03 — regressão RF08–RF11 com jornada real da conta e integ
       startDate: '2099-01-01', endDate: '2099-12-31', participantLimit, participantsLinked: 0,
     }).expect(201);
     const studyId = study.body.id as string;
+    await request(api()).put(`/studies/${studyId}/coordinators/${coordinator.id}`)
+      .set('Authorization', bearer(tokens.Administrador)).expect(200);
     const criteria = {} as Record<'Inclusão' | 'Exclusão', string>;
     for (const type of ['Inclusão', 'Exclusão'] as const) {
       const criterion = await request(api()).post(`/studies/${studyId}/criteria`).set('Authorization', bearer(tokens.Pesquisador))

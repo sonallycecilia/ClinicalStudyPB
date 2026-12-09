@@ -9,9 +9,12 @@ ClinicalStudyPB · Release 2 · Sprint 4 · PO: Letícia · 02/12/2026
 > [!IMPORTANT]
 > **Vínculo aprovado.** O Administrador vincula o coordenador ao estudo. Para consultar dados ou efetivar uma ação, o coordenador deve estar ativo e vinculado ao estudo correspondente.
 >
-> **Pendente de inclusão pelo PO:** a referência oficial das fases em que o coordenador pode **consultar** pedidos, painel e relatório e das fases em que pode **decidir** um reagendamento ou **efetivar** uma retirada.
+> **Cardinalidade V1:** cada estudo tem zero ou um Coordenador vigente; um Coordenador pode estar vinculado a vários estudos. Substituir ou remover o vínculo não apaga registros históricos do estudo nem mantém histórico de designações.
 >
-> **Referência da contingência S4:** _o PO acrescentará aqui o link para a política centralizada._
+> **Fases V4:** detalhes, critérios e visitas previstas são somente leitura em qualquer fase; RF08–RF11 somente em recrutamento; RF12–RF13 e retirada direta RF16 em recrutamento ou execução; participantes, histórico, pedidos, painel e relatório em recrutamento, execução ou encerrado; decidir RF19 e efetivar RF20 somente em recrutamento ou execução. RF12, RF13 e RF16 também permanecem disponíveis ao Pesquisador proprietário conforme D-04. RF14 é exclusivo do Pesquisador proprietário.
+>
+> **Referência da contingência S4:** [cont-s4-contingencia-coordenador](cont-s4-contingencia-coordenador.md)
+
 ## 1. O que cada frente precisa entregar
 
 | Frente | Entrega |

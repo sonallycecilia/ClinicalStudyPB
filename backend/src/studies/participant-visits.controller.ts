@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Patch,
   Param,
@@ -50,6 +51,7 @@ import {
   ScheduledVisitResponseDto,
   RegisterWithdrawalRequestDto,
   UpdateScheduledVisitStatusRequestDto,
+  StudyCoordinatorResponseDto,
 } from '../swagger/api.models.js';
 import { ParticipantVisitsService } from './participant-visits.service.js';
 
@@ -91,20 +93,75 @@ export class ParticipantVisitsController {
     private readonly participantVisitsService: ParticipantVisitsService,
   ) {}
 
+  @Get('coordinators')
+  @Roles('Administrador')
+  @ApiOperation({ summary: 'Consultar o Coordenador vinculado a um estudo' })
+  @ApiOkResponse({
+    description: 'Retorna o Coordenador atual ou null quando o estudo não tem vínculo.',
+    type: StudyCoordinatorResponseDto,
+  })
+  @ApiBadRequestResponse({ description: 'O parâmetro studyId não é um UUID válido.', type: ApiErrorResponseDto })
+  @ApiUnauthorizedResponse({ description: 'Sessão ausente, inválida ou expirada.', type: ApiErrorResponseDto })
+  @ApiForbiddenResponse({ description: 'Somente Administradores podem consultar vínculos.', type: ApiErrorResponseDto })
+  @ApiNotFoundResponse({ description: 'Estudo não encontrado.', type: ApiErrorResponseDto })
+  getStudyCoordinator(
+    @Param('studyId', new ParseUUIDPipe()) studyId: string,
+  ) {
+    return this.participantVisitsService.getStudyCoordinator(studyId);
+  }
+
   @Put('coordinators/:coordinatorId')
   @Roles('Administrador')
-  @ApiOperation({ summary: 'Vincular um coordenador ativo ao estudo' })
-  @ApiOkResponse({ description: 'Vínculo registrado.' })
+  @ApiOperation({ summary: 'Atribuir ou substituir o Coordenador de um estudo' })
+  @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
+  @ApiParam({ name: 'coordinatorId', description: 'UUID do Coordenador ativo.', format: 'uuid' })
+  @ApiOkResponse({ description: 'Vínculo atribuído ou substituído atomicamente.', type: StudyCoordinatorResponseDto })
+  @ApiBadRequestResponse({ description: 'ID inválido, perfil diferente de Coordenador ou conta inativa.', type: ApiErrorResponseDto })
+  @ApiUnauthorizedResponse({ description: 'Sessão ausente, inválida ou expirada.', type: ApiErrorResponseDto })
+  @ApiForbiddenResponse({ description: 'Somente Administradores podem gerenciar vínculos.', type: ApiErrorResponseDto })
   @ApiNotFoundResponse({
-    description: 'Estudo ou coordenador ativo não encontrado.',
+    description: 'Estudo ou conta não encontrada.',
+    type: ApiErrorResponseDto,
+  })
+  @ApiConflictResponse({
+    description: 'Outra alteração do vínculo está em andamento ou existem dados legados ambíguos.',
+    type: ApiErrorResponseDto,
   })
   assignCoordinator(
     @Param('studyId', new ParseUUIDPipe()) studyId: string,
     @Param('coordinatorId', new ParseUUIDPipe()) coordinatorId: string,
+    @Req() request: AuthenticatedRequest,
   ) {
     return this.participantVisitsService.assignCoordinator(
       studyId,
       coordinatorId,
+      request.user!.sub,
+    );
+  }
+
+  @Delete('coordinators')
+  @Roles('Administrador')
+  @ApiOperation({ summary: 'Remover o vínculo de Coordenador de um estudo' })
+  @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
+  @ApiOkResponse({
+    description: 'Vínculo removido; os registros históricos do estudo são preservados.',
+    type: StudyCoordinatorResponseDto,
+  })
+  @ApiBadRequestResponse({ description: 'O parâmetro studyId não é um UUID válido.', type: ApiErrorResponseDto })
+  @ApiUnauthorizedResponse({ description: 'Sessão ausente, inválida ou expirada.', type: ApiErrorResponseDto })
+  @ApiForbiddenResponse({ description: 'Somente Administradores podem remover vínculos.', type: ApiErrorResponseDto })
+  @ApiNotFoundResponse({ description: 'Estudo não encontrado.', type: ApiErrorResponseDto })
+  @ApiConflictResponse({
+    description: 'Outra alteração do vínculo está em andamento ou existem dados legados ambíguos.',
+    type: ApiErrorResponseDto,
+  })
+  removeStudyCoordinator(
+    @Param('studyId', new ParseUUIDPipe()) studyId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.participantVisitsService.removeStudyCoordinator(
+      studyId,
+      request.user!.sub,
     );
   }
 
@@ -149,7 +206,7 @@ export class ParticipantVisitsController {
   @ApiOperation({
     summary: 'Listar pedidos de reagendamento do estudo (RF19)',
     description:
-      'Exige Coordenador ativo vinculado ao estudo. Consulta pedidos do estudo nas fases permitidas pela política de acesso vigente.',
+      'Exige Coordenador ativo vinculado ao estudo. Consulta pedidos em recrutamento, execução ou encerrado (somente leitura), conforme V4.',
   })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
   @ApiQuery({
@@ -184,7 +241,7 @@ export class ParticipantVisitsController {
   @ApiOperation({
     summary: 'Decidir um reagendamento do estudo (RF19)',
     description:
-      'Exige Coordenador ativo vinculado ao estudo nas fases de escrita permitidas. Aceita Aceita ou Recusada, idempotentemente para a mesma decisão; decisões encerradas não podem ser invertidas.',
+      'Exige Coordenador ativo vinculado ao estudo em recrutamento ou execução. Aceita Aceita ou Recusada, idempotentemente para a mesma decisão; decisões encerradas não podem ser invertidas.',
   })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
   @ApiParam({ name: 'requestId', description: 'UUID do pedido.', format: 'uuid' })
@@ -218,7 +275,7 @@ export class ParticipantVisitsController {
   @ApiOperation({
     summary: 'Efetivar pedido de retirada voluntária (RF20)',
     description:
-      'Exige Coordenador ativo vinculado ao estudo em fase de escrita permitida. Reutiliza RF16 na mesma transação; reenvio devolve o resultado original.',
+      'Exige Coordenador ativo vinculado ao estudo em recrutamento ou execução. Reutiliza RF16 na mesma transação; reenvio devolve o resultado original.',
   })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
   @ApiParam({ name: 'requestId', description: 'UUID do pedido.', format: 'uuid' })
@@ -251,7 +308,7 @@ export class ParticipantVisitsController {
   @ApiOperation({
     summary: 'Listar pedidos de retirada voluntária do estudo (RF20)',
     description:
-      'Exige Coordenador ativo vinculado ao estudo. O filtro aceita Pendente ou Efetivada e, por padrão, retorna pedidos pendentes.',
+      'Exige Coordenador ativo vinculado ao estudo em recrutamento, execução ou encerrado (somente leitura). O filtro aceita Pendente ou Efetivada e, por padrão, retorna pedidos pendentes.',
   })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
   @ApiOkResponse({

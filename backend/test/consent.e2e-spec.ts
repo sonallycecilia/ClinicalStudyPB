@@ -45,6 +45,8 @@ describe('RF10 — autorização e persistência do consentimento simulado', () 
   beforeEach(async () => {
     const study = await request(api()).post('/studies').set('Authorization', auth(ownerToken)).send(studyInput).expect(201);
     studyId = study.body.id;
+    await request(api()).put(`/studies/${studyId}/coordinators/${coordinator.id}`)
+      .set('Authorization', auth(adminToken)).expect(200);
     await request(api()).patch(`${studyPath()}/status`).set('Authorization', auth(ownerToken)).send({ status: 'recrutamento' }).expect(200);
     const candidate = await request(api()).post(`${studyPath()}/candidates`).set('Authorization', auth(coordinatorToken)).send({ id_usuario: await candidateAccountId(fixture.app), name: 'Candidato de teste RF10' }).expect(201);
     candidateId = candidate.body.id;
@@ -56,8 +58,7 @@ describe('RF10 — autorização e persistência do consentimento simulado', () 
     for (const status of ['Registrado', 'Recusado', 'Revogado']) {
       const saved = await request(api()).post(consentPath()).set('Authorization', auth(coordinatorToken)).send({ ...input, status }).expect(201);
       expect(saved.body).toMatchObject({ ...input, studyId, candidateId, status, registrarId: coordinator.id, registeredAt: expect.any(String) });
-      await request(api()).get(consentPath()).set('Authorization', auth(ownerToken)).expect(200)
-        .expect(({ body }) => expect(body).toEqual(saved.body));
+      await request(api()).get(consentPath()).set('Authorization', auth(ownerToken)).expect(403);
       await request(api()).get(`${studyPath()}/candidates`).set('Authorization', auth(coordinatorToken)).expect(200)
         .expect(({ body }) => expect(body[0].status).toBe('Em avaliação'));
     }
@@ -78,17 +79,16 @@ describe('RF10 — autorização e persistência do consentimento simulado', () 
         await request(api())[method](consentPath()).set('Authorization', auth(token)).send(input).expect(status);
       }
     }
-    await request(api()).post(consentPath()).set('Authorization', auth(ownerToken)).send(input).expect(201)
-      .expect(({ body }) => expect(body.registrarId).toBe(owner.id));
+    await request(api()).post(consentPath()).set('Authorization', auth(ownerToken)).send(input).expect(403);
   });
 
-  it('limita Coordenador a recrutamento e preserva consulta do proprietário em todas as fases', async () => {
+  it('limita RF10 ao Coordenador vinculado em recrutamento', async () => {
     for (const status of ['planejamento', 'execução', 'encerrado']) {
       await fixture.app.get(DatabaseService).query('UPDATE estudos SET status = $2 WHERE id_estudo = $1', [studyId, status]);
       await request(api()).get(consentPath()).set('Authorization', auth(coordinatorToken)).expect(403);
       await request(api()).post(consentPath()).set('Authorization', auth(coordinatorToken)).send(input).expect(403);
-      await request(api()).get(consentPath()).set('Authorization', auth(ownerToken)).expect(200);
-      await request(api()).post(consentPath()).set('Authorization', auth(ownerToken)).send(input).expect(status === 'encerrado' ? 400 : 201);
+      await request(api()).get(consentPath()).set('Authorization', auth(ownerToken)).expect(403);
+      await request(api()).post(consentPath()).set('Authorization', auth(ownerToken)).send(input).expect(403);
     }
   });
 
@@ -110,7 +110,8 @@ describe('RF10 — autorização e persistência do consentimento simulado', () 
       `/studies/00000000-0000-4000-8000-000000000099/candidates/${candidateId}/consents`,
       `/studies/${otherStudy.body.id}/candidates/${candidateId}/consents`,
     ]) for (const method of ['get', 'post'] as const) {
-      await request(api())[method](path).set('Authorization', auth(coordinatorToken)).send(input).expect(404);
+      await request(api())[method](path).set('Authorization', auth(coordinatorToken)).send(input)
+        .expect(path.includes(otherStudy.body.id) ? 403 : 404);
     }
   });
 

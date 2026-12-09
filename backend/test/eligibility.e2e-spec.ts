@@ -7,7 +7,6 @@ import type { PublicUser, UserRole } from '../src/users/user.types.js';
 
 describe('RF09 — autorização e persistência PostgreSQL', () => {
   let fixture: Awaited<ReturnType<typeof databaseTestApp>>;
-  let owner: PublicUser;
   let coordinator: PublicUser;
   let ownerToken: string;
   let otherToken: string;
@@ -35,7 +34,7 @@ describe('RF09 — autorização e persistência PostgreSQL', () => {
       const login = await request(api()).post('/auth/login').send({ email, password: 'Senha123!' }).expect(201);
       return { user, token: login.body.accessToken as string };
     }
-    ({ user: owner, token: ownerToken } = await account('owner@rf09.test', 'Pesquisador'));
+    ({ token: ownerToken } = await account('owner@rf09.test', 'Pesquisador'));
     ({ token: otherToken } = await account('other@rf09.test', 'Pesquisador'));
     ({ user: coordinator, token: coordinatorToken } = await account('coordinator@rf09.test', 'Coordenador'));
     ({ token: adminToken } = await account('admin@rf09.test', 'Administrador'));
@@ -52,6 +51,8 @@ describe('RF09 — autorização e persistência PostgreSQL', () => {
       participantLimit: 5, participantsLinked: 0,
     }).expect(201);
     studyPath = `/studies/${study.body.id}`;
+    await request(api()).put(`/studies/${study.body.id}/coordinators/${coordinator.id}`)
+      .set('Authorization', auth(adminToken)).expect(200);
     for (const [type, description, active] of [['Inclusão', 'Idade mínima', true], ['Exclusão', 'Impedimento', true], ['Inclusão', 'Inativo', false]] as const) {
       const criterion = await request(api()).post(`${studyPath}/criteria`).set('Authorization', auth(ownerToken))
         .send({ type, description, active }).expect(201);
@@ -81,8 +82,7 @@ describe('RF09 — autorização e persistência PostgreSQL', () => {
       expect(saved.body.evaluations).toEqual(expect.arrayContaining([expect.objectContaining({
         criterionId: inclusionId, observation: 'Observação persistida RF09', evaluatorId: coordinator.id, evaluatedAt: expect.any(String),
       })]));
-      await request(api()).get(assessmentPath).set('Authorization', auth(ownerToken)).expect(200)
-        .expect(({ body }) => expect(body).toEqual(saved.body));
+      await request(api()).get(assessmentPath).set('Authorization', auth(ownerToken)).expect(403);
       await request(api()).get(`${studyPath}/candidates`).set('Authorization', auth(coordinatorToken)).expect(200)
         .expect(({ body }) => expect(body[0].status).toBe(status));
     }
@@ -108,7 +108,7 @@ describe('RF09 — autorização e persistência PostgreSQL', () => {
   });
 
   it('preserva edição de critérios e consulta individual restritas ao Pesquisador e exige elegibilidade no RF11', async () => {
-    await request(api()).get(`${studyPath}/criteria/${inclusionId}`).set('Authorization', auth(coordinatorToken)).expect(403);
+    await request(api()).get(`${studyPath}/criteria/${inclusionId}`).set('Authorization', auth(coordinatorToken)).expect(200);
     await request(api()).post(`${studyPath}/criteria`).set('Authorization', auth(coordinatorToken)).send({ type: 'Inclusão', description: 'Novo' }).expect(403);
     for (const body of [{ description: 'Alterado' }, { active: false }]) {
       await request(api()).patch(`${studyPath}/criteria/${inclusionId}`).set('Authorization', auth(coordinatorToken)).send(body).expect(403);
@@ -119,17 +119,16 @@ describe('RF09 — autorização e persistência PostgreSQL', () => {
     await request(api()).post(`${studyPath}/candidates/${candidateId}/include`).set('Authorization', auth(coordinatorToken)).expect(400);
   });
 
-  it('limita Coordenador a recrutamento e preserva consulta do proprietário e bloqueio de gravação no encerramento', async () => {
+  it('aplica V4 à consulta de critérios e reserva RF09 ao Coordenador vinculado no recrutamento', async () => {
     const studyId = studyPath.split('/')[2];
     for (const status of ['planejamento', 'execução', 'encerrado']) {
       // Fixture controlada: evita depender de outra task para construir cada estado.
       await fixture.app.get(DatabaseService).query('UPDATE estudos SET status = $2 WHERE id_estudo = $1', [studyId, status]);
-      await request(api()).get(`${studyPath}/criteria`).set('Authorization', auth(coordinatorToken)).expect(403);
+      await request(api()).get(`${studyPath}/criteria`).set('Authorization', auth(coordinatorToken)).expect(200);
       await request(api()).get(assessmentPath).set('Authorization', auth(coordinatorToken)).expect(403);
       await request(api()).post(assessmentPath).set('Authorization', auth(coordinatorToken)).send(payload()).expect(403);
-      await request(api()).get(assessmentPath).set('Authorization', auth(ownerToken)).expect(200);
-      const saved = await request(api()).post(assessmentPath).set('Authorization', auth(ownerToken)).send(payload()).expect(status === 'encerrado' ? 400 : 201);
-      if (status !== 'encerrado') expect(saved.body.evaluations[0].evaluatorId).toBe(owner.id);
+      await request(api()).get(assessmentPath).set('Authorization', auth(ownerToken)).expect(403);
+      await request(api()).post(assessmentPath).set('Authorization', auth(ownerToken)).send(payload()).expect(403);
     }
   });
 
@@ -157,6 +156,8 @@ describe('RF09 — autorização e persistência PostgreSQL', () => {
     const otherStudy = await request(api()).post('/studies').set('Authorization', auth(ownerToken)).send({
       title: 'Outro estudo', objective: 'Verificar isolamento dos candidatos', startDate: '2099-01-01', endDate: '2099-12-31', participantLimit: 5, participantsLinked: 0,
     }).expect(201);
+    await request(api()).put(`/studies/${otherStudy.body.id}/coordinators/${coordinator.id}`)
+      .set('Authorization', auth(adminToken)).expect(200);
     await request(api()).patch(`/studies/${otherStudy.body.id}/status`).set('Authorization', auth(ownerToken)).send({ status: 'recrutamento' }).expect(200);
     for (const method of ['get', 'post'] as const) {
       await request(api())[method](`/studies/${otherStudy.body.id}/candidates/${candidateId}/eligibility-assessments`)

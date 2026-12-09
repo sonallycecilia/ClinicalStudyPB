@@ -19,6 +19,7 @@ describe('#4128 — validação e persistência do vínculo', () => {
   beforeEach(() => {
     query.mockReset(); transaction.mockClear(); access.mockReset().mockResolvedValue({ researcherId: userId });
     service = new CandidatesService({ transaction, query } as unknown as DatabaseService, {
+      assertCoordinatorStudyAccess: access,
       assertCandidateStudyAccess: access, assertEligibilityStudyAccess: access,
       assertConsentStudyAccess: access, assertInclusionStudyAccess: access,
     } as unknown as StudiesService);

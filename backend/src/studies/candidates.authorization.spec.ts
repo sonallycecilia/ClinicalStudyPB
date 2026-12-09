@@ -39,6 +39,7 @@ describe('RF08 HTTP — controller, guards e services reais, persistência simul
   let candidates: Candidate[];
   let users: Map<string, PublicUser>;
   let sessionActive: boolean;
+  let coordinatorLinked: boolean;
   const query = jest.fn<(sql: string, values?: unknown[]) => Promise<{ rows: object[]; rowCount: number }>>();
   const bearer = (user: PublicUser) => `Bearer ${createAccessToken(user)}`;
 
@@ -58,10 +59,15 @@ describe('RF08 HTTP — controller, guards e services reais, persistência simul
   beforeEach(() => {
     users = new Map([researcher, otherResearcher, coordinator, admin, participant].map((user) => [user.id, { ...user }]));
     sessionActive = true;
+    coordinatorLinked = true;
     study = { ...baseStudy };
     candidates = [];
     query.mockReset().mockImplementation(async (sql, values = []) => {
-      if (sql.includes('FROM estudos e JOIN usuarios')) {
+      if (sql.includes('JOIN estudos_coordenadores ec')) {
+        const rows = coordinatorLinked && values[0] === study.id && values[1] === coordinator.id ? [study] : [];
+        return { rows, rowCount: rows.length };
+      }
+      if (sql.includes('FROM estudos e')) {
         const rows = values[0] === study.id ? [study] : [];
         return { rows, rowCount: rows.length };
       }
@@ -86,13 +92,13 @@ describe('RF08 HTTP — controller, guards e services reais, persistência simul
     });
   });
 
-  it.each([researcher, coordinator])('$role cadastra e lista candidatos no estudo autorizado', async (user) => {
-    const created = await request(app.getHttpServer()).post(path).set('Authorization', bearer(user))
+  it('Coordenador vinculado cadastra e lista candidatos durante o recrutamento', async () => {
+    const created = await request(app.getHttpServer()).post(path).set('Authorization', bearer(coordinator))
       .send({ id_usuario: participant.id, name: '  Ana Silva  ', email: ' ana@example.test ' }).expect(201);
     expect(created.body).toMatchObject({ studyId, name: 'Ana Silva', email: 'ana@example.test' });
-    await request(app.getHttpServer()).post(path).set('Authorization', bearer(user))
+    await request(app.getHttpServer()).post(path).set('Authorization', bearer(coordinator))
       .send({ id_usuario: participant.id, name: 'Sem e-mail' }).expect(201).expect(({ body }) => expect(body.email).toBeNull());
-    await request(app.getHttpServer()).get(path).set('Authorization', bearer(user))
+    await request(app.getHttpServer()).get(path).set('Authorization', bearer(coordinator))
       .expect(200).expect(({ body }) => expect(body).toHaveLength(2));
     expect(query.mock.calls.filter(([sql]) => sql.includes('INSERT INTO candidatos'))).toHaveLength(2);
     expect(query.mock.calls.every(([sql]) => !sql.includes('participacoes_estudo'))).toBe(true);
@@ -109,6 +115,14 @@ describe('RF08 HTTP — controller, guards e services reais, persistência simul
       .expect(200).expect(({ body }) => expect(body).toEqual([]));
   });
 
+  it('nega ao Coordenador sem vínculo e revoga o acesso imediatamente após a remoção', async () => {
+    coordinatorLinked = false;
+    await request(app.getHttpServer()).get(path).set('Authorization', bearer(coordinator)).expect(403);
+    await request(app.getHttpServer()).post(path).set('Authorization', bearer(coordinator))
+      .send({ id_usuario: participant.id, name: 'Ana' }).expect(403);
+    expect(candidates).toEqual([]);
+  });
+
   it.each([StudyStatus.Planejamento, StudyStatus.Execucao, StudyStatus.Encerrado])('bloqueia Coordenador fora de recrutamento: %s', async (status) => {
     study.status = status;
     for (const method of ['get', 'post'] as const) {
@@ -117,23 +131,11 @@ describe('RF08 HTTP — controller, guards e services reais, persistência simul
     expect(query.mock.calls.every(([sql]) => !sql.includes('FROM candidatos') && !sql.includes('INSERT INTO candidatos'))).toBe(true);
   });
 
-  it.each([StudyStatus.Planejamento, StudyStatus.Recrutamento, StudyStatus.Execucao, StudyStatus.Encerrado])('mantém propriedade do Pesquisador na fase %s', async (status) => {
+  it.each([StudyStatus.Planejamento, StudyStatus.Recrutamento, StudyStatus.Execucao, StudyStatus.Encerrado])('nega RF08 ao Pesquisador proprietário na fase %s', async (status) => {
     study.status = status;
     for (const method of ['get', 'post'] as const) {
-      await request(app.getHttpServer())[method](path).set('Authorization', bearer(otherResearcher)).send({ id_usuario: participant.id, name: 'Ana' }).expect(403);
+      await request(app.getHttpServer())[method](path).set('Authorization', bearer(researcher)).send({ id_usuario: participant.id, name: 'Ana' }).expect(403);
     }
-    expect(candidates).toEqual([]);
-  });
-
-  it.each([StudyStatus.Planejamento, StudyStatus.Execucao])('preserva cadastro do Pesquisador proprietário na fase %s', async (status) => {
-    study.status = status;
-    await request(app.getHttpServer()).post(path).set('Authorization', bearer(researcher)).send({ id_usuario: participant.id, name: 'Ana' }).expect(201);
-  });
-
-  it('preserva leitura do proprietário e bloqueio de cadastro após encerramento', async () => {
-    study.status = StudyStatus.Encerrado;
-    await request(app.getHttpServer()).get(path).set('Authorization', bearer(researcher)).expect(200);
-    await request(app.getHttpServer()).post(path).set('Authorization', bearer(researcher)).send({ id_usuario: participant.id, name: 'Ana' }).expect(400);
     expect(candidates).toEqual([]);
   });
 
