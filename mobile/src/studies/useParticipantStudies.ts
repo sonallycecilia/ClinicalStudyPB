@@ -26,7 +26,10 @@ export function useParticipantStudies(enabled = true) {
         setResult({ user, client, attempt, state: { kind: 'error', message } });
       },
     );
-    return () => { current = false; };
+    return () => {
+      current = false;
+      setResult(previous => previous?.user === user && previous.client === client ? null : previous);
+    };
   }, [active, user, client, attempt]);
   const state: StudiesState = active && result?.user === user && result.client === client && result.attempt === attempt
     ? result.state : { kind: 'loading' };

@@ -152,27 +152,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (state.status !== 'authenticated' || !state.user) return null;
     const id = generation.current;
     const current = () => id === generation.current && token.current !== null;
+    async function request(path: string, method: 'GET' | 'POST' | 'PUT', body?: object) {
+      if (!current()) throw new SessionChangedError();
+      let response;
+      try {
+        response = await httpRequest(path, { method, ...(body ? { body } : {}), token: token.current! });
+      } catch (error) {
+        if (!current()) throw new SessionChangedError();
+        throw error;
+      }
+      if (!current()) throw new SessionChangedError();
+      if (response.status === 401) {
+        const expiredId = ++generation.current;
+        busy.current = true;
+        try { await clearLocal(expiredId, new HttpError(response.status).message); }
+        finally { if (expiredId === generation.current) busy.current = false; }
+      }
+      if (!response.ok) throw new HttpError(response.status, response.data);
+      return response.data;
+    }
     return {
-      async get(path) {
-        if (!current()) throw new SessionChangedError();
-        let response;
-        try {
-          response = await httpRequest(path, { method: 'GET', token: token.current! });
-        } catch (error) {
-          if (!current()) throw new SessionChangedError();
-          throw error;
-        }
-        if (!current()) throw new SessionChangedError();
-        // /me endpoints return 403 when the account is no longer a Participant (matrix 12.1).
-        if (response.status === 401 || response.status === 403) {
-          const expiredId = ++generation.current;
-          busy.current = true;
-          try { await clearLocal(expiredId, new HttpError(response.status).message); }
-          finally { if (expiredId === generation.current) busy.current = false; }
-        }
-        if (!response.ok) throw new HttpError(response.status);
-        return response.data;
-      },
+      get: path => request(path, 'GET'),
+      post: (path, body) => request(path, 'POST', body),
+      put: (path, body) => request(path, 'PUT', body),
     };
   }, [state.status, state.user, clearLocal]);
 

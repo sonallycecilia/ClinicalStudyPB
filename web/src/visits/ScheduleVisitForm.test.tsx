@@ -8,7 +8,7 @@ import { ScheduledVisitsApiError, SCHEDULE_DOMAIN_ERRORS, type IncludedParticipa
 const studies: CandidateStudiesState = { status: 'ready', options: [{ id: 'study-1', title: 'Qualidade do sono' }, { id: 'study-2', title: 'Pressão arterial' }] };
 const participants: Record<string, IncludedParticipant[]> = {
   'study-1': [{ participationId: 'participation-1', candidateId: 'candidate-1', studyId: 'study-1', name: 'Bianca Oliveira', participationStatus: 'Ativo', includedAt: '2026-11-06', withdrawnAt: null, withdrawalReason: null }],
-  'study-2': [{ participationId: 'participation-2', candidateId: 'candidate-2', studyId: 'study-2', name: 'Rafael Lima', participationStatus: 'Ativo', includedAt: '2026-11-01', withdrawnAt: null, withdrawalReason: null }],
+  'study-2': [{ participationId: 'participation-2', candidateId: 'candidate-2', studyId: 'study-2', name: 'Lucas Martins', participationStatus: 'Ativo', includedAt: '2026-11-01', withdrawnAt: null, withdrawalReason: null }],
 };
 const plannedVisits: Record<string, PlannedVisit[]> = {
   'study-1': [
@@ -192,7 +192,7 @@ describe('ScheduleVisitForm', () => {
     await chooseStudy('study-2');
     expect(field('Participante').value).toBe('');
     expect(field('Visita prevista').value).toBe('');
-    expect(within(field('Participante')).getByRole('option', { name: 'Rafael Lima' })).toBeTruthy();
+    expect(within(field('Participante')).getByRole('option', { name: 'Lucas Martins' })).toBeTruthy();
     expect(field('Data e horário').value).toBe('2026-11-24T09:00');
   });
 

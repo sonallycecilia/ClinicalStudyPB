@@ -1,3 +1,8 @@
+import type {
+  StudyIndicatorsResponseDto,
+  StudyReportResponseDto,
+  StudyReportGroupDto,
+} from './study-indicators.dto.js';
 import {
   BadRequestException,
   ConflictException,
@@ -253,6 +258,342 @@ export class ParticipantVisitsService {
     return rows;
   }
 
+  async assignCoordinator(studyId: string, coordinatorId: string) {
+    const {
+      rows: [link],
+    } = await this.database.query(
+      `INSERT INTO estudos_coordenadores (id_estudo, id_coordenador)
+       SELECT e.id_estudo, u.id_usuario FROM estudos e CROSS JOIN usuarios u
+       WHERE e.id_estudo = $1 AND u.id_usuario = $2
+         AND u.perfil = 'Coordenador' AND u.status = 'Ativo'
+       ON CONFLICT (id_estudo, id_coordenador) DO UPDATE SET id_coordenador = EXCLUDED.id_coordenador
+       RETURNING id_estudo AS "studyId", id_coordenador AS "coordinatorId"`,
+      [studyId, coordinatorId],
+    );
+    if (!link)
+      throw new NotFoundException(
+        'Estudo ou coordenador ativo não encontrado.',
+      );
+    return link;
+  }
+
+  async getStudyIndicators(studyId: string, userId: string) {
+    await this.studiesService.assertAssignedTeamStudyReadAccess(
+      studyId,
+      userId,
+    );
+    return this.readStudyIndicators(studyId, (sql, values) =>
+      this.database.query(sql, values),
+    );
+  }
+
+  private async readStudyIndicators(
+    studyId: string,
+    query: (
+      sql: string,
+      values: unknown[],
+    ) => Promise<{ rows: StudyIndicatorsResponseDto[] }>,
+  ) {
+    const {
+      rows: [indicators],
+    } = await query(
+      `WITH recruitment AS (
+         SELECT count(*)::int AS candidates, count(p.id_participacao)::int AS included,
+                count(*) FILTER (WHERE p.status = 'Retirado')::int AS withdrawn
+         FROM candidatos c
+         LEFT JOIN participacoes_estudo p ON p.id_candidato = c.id_candidato
+         WHERE c.id_estudo = $1
+       ), visits AS (
+         SELECT count(*) FILTER (WHERE v.status = 'Realizada')::int AS completed,
+                count(*) FILTER (WHERE v.status = 'Agendada')::int AS pending
+         FROM visitas v
+         JOIN participacoes_estudo p ON p.id_participacao = v.id_participacao
+         JOIN candidatos c ON c.id_candidato = p.id_candidato
+         WHERE c.id_estudo = $1
+       )
+       SELECT e.id_estudo AS "studyId", r.candidates AS "candidateCount", r.included AS "includedCount",
+              greatest(0, e.limite_participantes - greatest(e.participantes_vinculados, r.included))
+                AS "availableSlots",
+              v.completed AS "completedVisitCount", v.pending AS "pendingVisitCount",
+              round(100.0 * r.withdrawn / nullif(r.included, 0), 1)::float8
+                AS "withdrawalRatePercent"
+       FROM estudos e CROSS JOIN recruitment r CROSS JOIN visits v
+       WHERE e.id_estudo = $1`,
+      [studyId],
+    );
+    if (!indicators) throw new NotFoundException('Estudo não encontrado.');
+    return indicators;
+  }
+
+  async getStudyReport(
+    studyId: string,
+    userId: string,
+  ): Promise<StudyReportResponseDto> {
+    await this.studiesService.assertAssignedTeamStudyReadAccess(
+      studyId,
+      userId,
+    );
+    return this.database.transaction(async (client) => {
+      await client.query(
+        'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY',
+      );
+      const {
+        rows: [row],
+      } = await client.query<{ id: string; title: string; generatedAt: Date }>(
+        'SELECT id_estudo AS id, titulo AS title, now() AS "generatedAt" FROM estudos WHERE id_estudo = $1',
+        [studyId],
+      );
+      if (!row) throw new NotFoundException('Estudo não encontrado.');
+      const { studyId: id, ...summary } = await this.readStudyIndicators(
+        studyId,
+        (sql, values) => client.query(sql, values),
+      );
+      const recruitment = await client.query<StudyReportGroupDto>(
+        `SELECT status_recrutamento AS status, count(*)::int AS count
+         FROM candidatos WHERE id_estudo = $1 GROUP BY status_recrutamento ORDER BY status_recrutamento`,
+        [studyId],
+      );
+      const visits = await client.query<StudyReportGroupDto>(
+        `SELECT v.status, count(*)::int AS count FROM visitas v
+         JOIN participacoes_estudo p ON p.id_participacao = v.id_participacao
+         JOIN candidatos c ON c.id_candidato = p.id_candidato
+         WHERE c.id_estudo = $1 GROUP BY v.status ORDER BY v.status`,
+        [studyId],
+      );
+      return {
+        study: { id, title: row.title },
+        generatedAt: row.generatedAt.toISOString(),
+        summary,
+        recruitment: recruitment.rows,
+        visits: visits.rows,
+      };
+    });
+  }
+
+  async listWithdrawalRequests(
+    studyId: string,
+    userId: string,
+    status = 'Pendente',
+  ) {
+    await this.studiesService.assertAssignedTeamStudyReadAccess(
+      studyId,
+      userId,
+    );
+    if (!['Pendente', 'Efetivada'].includes(status)) {
+      throw new BadRequestException('Situação de pedido inválida.');
+    }
+    const { rows } = await this.database.query(
+      `SELECT * FROM pedidos_retirada_api
+       WHERE "studyId" = $1 AND "requestStatus" = $2
+       ORDER BY "requestedAt", "requestId"`,
+      [studyId, status],
+    );
+    return rows;
+  }
+
+  async listRescheduleRequests(
+    studyId: string,
+    userId: string,
+    status = 'Pendente',
+  ) {
+    await this.studiesService.assertAssignedTeamStudyReadAccess(
+      studyId,
+      userId,
+    );
+    if (!['Pendente', 'Aceita', 'Recusada', 'Cancelada'].includes(status)) {
+      throw new BadRequestException('Situação de pedido inválida.');
+    }
+    const { rows } = await this.database.query(
+      `SELECT "requestId", "participationId", "scheduledVisitId", "participantName", "visitName",
+              "requestStatus", "scheduledDate", "suggestedDate", reason
+       FROM pedidos_reagendamento_api WHERE "studyId" = $1 AND "requestStatus" = $2
+       ORDER BY "requestedAt", "requestId"`,
+      [studyId, status],
+    );
+    return rows;
+  }
+
+  async decideReschedule(
+    studyId: string,
+    requestId: string,
+    userId: string,
+    decision: 'Aceita' | 'Recusada',
+  ) {
+    await this.studiesService.assertAssignedTeamStudyReadAccess(
+      studyId,
+      userId,
+    );
+    return this.database.transaction(async (client) => {
+      const {
+        rows: [study],
+      } = await client.query(
+        `SELECT e.status FROM estudos e
+         JOIN estudos_coordenadores ec ON ec.id_estudo = e.id_estudo
+         JOIN usuarios u ON u.id_usuario = ec.id_coordenador
+         WHERE e.id_estudo = $1 AND u.id_usuario = $2
+           AND u.perfil = 'Coordenador' AND u.status = 'Ativo' FOR SHARE OF e, ec, u`,
+        [studyId, userId],
+      );
+      if (!study)
+        throw new ForbiddenException('Estudo fora do escopo da conta.');
+      const {
+        rows: [target],
+      } = await client.query(
+        `SELECT p.status FROM solicitacoes_visita s
+         JOIN visitas v ON v.id_visita = s.id_visita
+         JOIN participacoes_estudo p ON p.id_participacao = v.id_participacao
+         JOIN candidatos c ON c.id_candidato = p.id_candidato
+         WHERE s.id_solicitacao = $1 AND s.tipo = 'Reagendamento' AND c.id_estudo = $2
+         FOR UPDATE OF p`,
+        [requestId, studyId],
+      );
+      if (!target)
+        throw new NotFoundException(
+          'Pedido de reagendamento não encontrado no estudo.',
+        );
+      const {
+        rows: [request],
+      } = await client.query(
+        `SELECT s.status, v.status AS visit_status, s.id_visita,
+                (v.data_agendada AT TIME ZONE 'America/Sao_Paulo')::date::text AS scheduled_date,
+                (s.data_sugerida AT TIME ZONE 'America/Sao_Paulo')::date::text AS suggested_date,
+                s.data_sugerida > clock_timestamp() AS future
+         FROM solicitacoes_visita s JOIN visitas v ON v.id_visita = s.id_visita
+         WHERE s.id_solicitacao = $1 FOR UPDATE OF v, s`,
+        [requestId],
+      );
+      if (!request)
+        throw new NotFoundException('Pedido de reagendamento não encontrado.');
+      if (request.status !== decision) {
+        if (request.status !== 'Pendente')
+          throw new ConflictException('O pedido já foi decidido.');
+        if (!['recrutamento', 'execução'].includes(study.status)) {
+          throw new ForbiddenException(
+            'O estudo não permite decisões nesta fase.',
+          );
+        }
+        if (decision === 'Aceita') {
+          if (
+            target.status !== 'Ativo' ||
+            request.visit_status !== 'Agendada' ||
+            !request.future
+          ) {
+            throw new ConflictException(
+              'Visita indisponível para reagendamento.',
+            );
+          }
+          await client.query(
+            `UPDATE visitas v SET data_agendada = s.data_sugerida FROM solicitacoes_visita s
+             WHERE s.id_solicitacao = $1 AND s.id_visita = v.id_visita`,
+            [requestId],
+          );
+          await client.query(
+            `UPDATE solicitacoes_visita SET status = 'Cancelada'
+             WHERE id_visita = $1 AND tipo = 'Confirmação' AND status = 'Aceita'`,
+            [request.id_visita],
+          );
+        }
+        await client.query(
+          'UPDATE solicitacoes_visita SET status = $2 WHERE id_solicitacao = $1',
+          [requestId, decision],
+        );
+        await client.query(
+          `INSERT INTO auditoria
+             (id_usuario, acao, entidade, entidade_id, detalhes)
+           VALUES ($1, 'DECIDIR_REAGENDAMENTO', 'solicitacoes_visita', $2, $3)`,
+          [
+            userId,
+            requestId,
+            JSON.stringify({
+              estado_anterior: 'Pendente',
+              estado_novo: decision,
+              data_anterior: request.scheduled_date,
+              data_nova:
+                decision === 'Aceita'
+                  ? request.suggested_date
+                  : request.scheduled_date,
+            }),
+          ],
+        );
+      }
+      const {
+        rows: [result],
+      } = await client.query(
+        `SELECT "requestId", "participationId", "scheduledVisitId", "participantName",
+                "visitName", "requestStatus", "scheduledDate", "suggestedDate", reason
+         FROM pedidos_reagendamento_api WHERE "requestId" = $1`,
+        [requestId],
+      );
+      return result!;
+    }, userId);
+  }
+
+  async completeWithdrawal(studyId: string, requestId: string, userId: string) {
+    await this.studiesService.assertAssignedTeamStudyReadAccess(
+      studyId,
+      userId,
+    );
+    return this.database.transaction(async (client) => {
+      const {
+        rows: [access],
+      } = await client.query(
+        `SELECT e.status FROM estudos e
+         JOIN estudos_coordenadores ec ON ec.id_estudo = e.id_estudo
+         JOIN usuarios u ON u.id_usuario = ec.id_coordenador
+         WHERE e.id_estudo = $1 AND u.id_usuario = $2
+           AND u.perfil = 'Coordenador' AND u.status = 'Ativo'
+         FOR SHARE OF e, ec, u`,
+        [studyId, userId],
+      );
+      if (!access)
+        throw new ForbiddenException('Estudo fora do escopo da conta.');
+      const {
+        rows: [locked],
+      } = await client.query(
+        `SELECT s.id_participacao AS "participationId", s.processada_em,
+                p.status, p.data_inclusao::text AS "includedAt",
+                (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date::text AS today,
+                s.motivo
+         FROM solicitacoes_retirada s
+         JOIN participacoes_estudo p ON p.id_participacao = s.id_participacao
+         JOIN candidatos c ON c.id_candidato = p.id_candidato
+         WHERE s.id_solicitacao = $1 AND c.id_estudo = $2
+         FOR UPDATE OF p, s`,
+        [requestId, studyId],
+      );
+      if (!locked)
+        throw new NotFoundException('Pedido de retirada não encontrado.');
+      if (!locked.processada_em) {
+        if (!['recrutamento', 'execução'].includes(access.status)) {
+          throw new ForbiddenException(
+            'O estudo não permite efetivar a retirada nesta fase.',
+          );
+        }
+        if (locked.status !== 'Ativo' || locked.includedAt > locked.today) {
+          throw new ConflictException(
+            'Participação indisponível para efetivar a retirada.',
+          );
+        }
+        await this.applyWithdrawal(client, studyId, locked.participationId, {
+          withdrawalDate: locked.today,
+          reason:
+            locked.motivo ?? 'Retirada voluntária solicitada pelo participante',
+        });
+        await client.query(
+          'UPDATE solicitacoes_retirada SET processada_em = clock_timestamp() WHERE id_solicitacao = $1',
+          [requestId],
+        );
+      }
+      const {
+        rows: [completed],
+      } = await client.query(
+        'SELECT * FROM pedidos_retirada_api WHERE "requestId" = $1',
+        [requestId],
+      );
+      return completed!;
+    }, userId);
+  }
+
   async registerParticipantWithdrawal(
     studyId: string,
     participationId: string,
@@ -352,41 +693,45 @@ export class ParticipantVisitsService {
         );
       }
 
-      const updated = await client.query<ParticipantRow>(
-        `UPDATE participacoes_estudo p
-         SET status = 'Retirado',
-             data_retirada = $3::date,
-             motivo_retirada = $4
-         FROM candidatos c
-         WHERE p.id_participacao = $1
-           AND p.id_candidato = c.id_candidato
-           AND c.id_estudo = $2
-           AND p.status = 'Ativo'
-         RETURNING
-           p.id_participacao::text AS "participationId",
-           c.id_candidato::text AS "candidateId",
-           c.id_estudo::text AS "studyId",
-           c.nome AS name,
-           p.status AS "participationStatus",
-           p.data_inclusao::text AS "includedAt",
-           p.data_retirada::text AS "withdrawnAt",
-           p.motivo_retirada AS "withdrawalReason"`,
-        [
-          participationId,
-          studyId,
-          input.withdrawalDate,
-          input.reason.trim(),
-        ],
+      return this.applyWithdrawal(client, studyId, participationId, input);
+    }, userId);
+  }
+
+  private async applyWithdrawal(
+    client: PoolClient,
+    studyId: string,
+    participationId: string,
+    input: RegisterParticipantWithdrawalInput,
+  ): Promise<Participant> {
+    const updated = await client.query<ParticipantRow>(
+      `UPDATE participacoes_estudo p
+       SET status = 'Retirado',
+           data_retirada = $3::date,
+           motivo_retirada = $4
+       FROM candidatos c
+       WHERE p.id_participacao = $1
+         AND p.id_candidato = c.id_candidato
+         AND c.id_estudo = $2
+         AND p.status = 'Ativo'
+       RETURNING
+         p.id_participacao::text AS "participationId",
+         c.id_candidato::text AS "candidateId",
+         c.id_estudo::text AS "studyId",
+         c.nome AS name,
+         p.status AS "participationStatus",
+         p.data_inclusao::text AS "includedAt",
+         p.data_retirada::text AS "withdrawnAt",
+         p.motivo_retirada AS "withdrawalReason"`,
+      [participationId, studyId, input.withdrawalDate, input.reason.trim()],
+    );
+    const participant = updated.rows[0];
+    if (!participant) {
+      throw domainBadRequest(
+        'PARTICIPATION_NOT_ACTIVE',
+        'Somente participantes ativos podem ser retirados do estudo.',
       );
-      const participant = updated.rows[0];
-      if (!participant) {
-        throw domainBadRequest(
-          'PARTICIPATION_NOT_ACTIVE',
-          'Somente participantes ativos podem ser retirados do estudo.',
-        );
-      }
-      return participant;
-    });
+    }
+    return participant;
   }
 
   async getParticipantHistory(
@@ -457,9 +802,7 @@ export class ParticipantVisitsService {
     );
     const first = rows[0];
     if (!first) {
-      throw new NotFoundException(
-        'Participante não encontrado neste estudo.',
-      );
+      throw new NotFoundException('Participante não encontrado neste estudo.');
     }
 
     const participant: Participant = {
@@ -671,7 +1014,7 @@ export class ParticipantVisitsService {
       );
       if (!created) throw new Error('O banco não retornou a visita agendada.');
       return created;
-    });
+    }, userId);
   }
 
   async listScheduledVisits(
@@ -907,7 +1250,7 @@ export class ParticipantVisitsService {
       if (!updated)
         throw new Error('O banco não retornou a visita agendada atualizada.');
       return updated;
-    });
+    }, userId);
   }
 
   async getScheduledVisitResults(
@@ -1090,7 +1433,7 @@ export class ParticipantVisitsService {
         });
       }
       return toAssessmentResult(result.rows[0]);
-    });
+    }, userId);
   }
 
   private validateDateRange(from?: string, to?: string): void {

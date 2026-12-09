@@ -8,7 +8,7 @@ export const accounts = {
 
 export const missingId = '00000000-0000-4000-8000-000000000099';
 
-type HttpMethod = 'GET' | 'POST' | 'PATCH';
+type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'PUT';
 type ApiResult<T> = Cypress.Response<T>;
 export type Session = { accessToken: string; user: { id: string } };
 export type Study = {
@@ -27,7 +27,8 @@ export type Criterion = {
 };
 export type Visit = { id: string; studyId: string; name: string; order: number };
 export type Activity = { id: string; visitId: string; name: string; type: string };
-export type Candidate = { id: string; studyId: string; name: string; email: string | null; status: string };
+export type Candidate = { id: string; studyId: string; id_usuario: string | null; name: string; email: string | null; status: string };
+export type ParticipantAccount = { id: string; name: string; email: string; role: string; status: string };
 export type Assessment = {
   candidateId: string;
   studyId: string;
@@ -80,6 +81,22 @@ export function login(account: keyof typeof accounts = 'researcher'): Cypress.Ch
   });
 }
 
+export function assignDemoCoordinator(studyId: string) {
+  return login('coordinator').then(({ user }) =>
+    login('administrator').then(({ accessToken }) =>
+      api('PUT', `/studies/${studyId}/coordinators/${user.id}`, accessToken).then(({ status, body }) => {
+        expect(status, 'vincular Coordenador ao estudo').to.equal(200);
+        expect(body).to.include({ studyId, coordinatorId: user.id });
+      })));
+}
+
+export function visitDateTimeToday(): string {
+  // O backend compara a data civil em Sao Paulo, inclusive perto da meia-noite.
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+}
+
 export function createStudy(token: string, participantLimit = 5): Cypress.Chainable<Study> {
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10000)}`;
   return api<Study>('POST', '/studies', token, {
@@ -121,14 +138,36 @@ export function createCriterion(
     });
 }
 
+export function createParticipantAccount(
+  name = `Participante Cypress ${Date.now()}`,
+): Cypress.Chainable<ParticipantAccount> {
+  const suffix = `${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
+  return login('administrator').then(({ accessToken: adminToken }) =>
+    api<ParticipantAccount>('POST', '/users', adminToken, {
+      name,
+      email: `cypress.${suffix}@example.test`,
+      phone: '83999990000',
+      role: 'Participante',
+      password: 'SenhaTeste123!',
+    }).then(({ status, body }) => {
+      expect(status, 'create active participant account for Cypress').to.equal(201);
+      expect(body).to.include({ role: 'Participante', status: 'Ativo' });
+      expect(body.id).to.be.a('string');
+      return body;
+    }));
+}
+
 export function createCandidate(token: string, studyId: string, name = `Candidato Cypress ${Date.now()}`): Cypress.Chainable<Candidate> {
-  return api<Candidate>('POST', `/studies/${studyId}/candidates`, token, {
-    name,
-    email: `cypress.${Date.now()}@example.test`,
-  }).then((response) => {
-    expect(response.status, 'candidate creation').to.equal(201);
-    return response.body;
-  });
+  return createParticipantAccount(name).then((account) =>
+    api<Candidate>('POST', `/studies/${studyId}/candidates`, token, {
+      id_usuario: account.id,
+      name,
+      email: account.email,
+    }).then((response) => {
+      expect(response.status, 'candidate creation').to.equal(201);
+      expect(response.body.id_usuario, 'candidate account association').to.equal(account.id);
+      return response.body;
+    }));
 }
 
 export function createCandidateFixture(

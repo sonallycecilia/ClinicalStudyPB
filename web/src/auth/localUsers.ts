@@ -6,7 +6,7 @@ const STORAGE_KEY = 'clinicalstudy.demo-users';
 const defaultUsers: User[] = [
   { id: 'usr-researcher', name: 'Marina Costa', email: 'marina.costa@clinicalstudypb.test', phone: '(81) 7788-4444', role: 'Pesquisador', status: 'Ativo', createdAt: '2026-10-02T12:00:00.000Z' },
   { id: 'usr-coordinator', name: 'Rafael Lima', email: 'rafael.lima@clinicalstudypb.test', phone: '(83) 98888-1111', role: 'Coordenador', status: 'Ativo', createdAt: '2026-10-03T12:00:00.000Z' },
-  { id: 'usr-admin', name: 'Ana Maria', email: 'ana.souza@clinicalstudypb.test', phone: '(83) 99900-0001', role: 'Administrador', status: 'Ativo', createdAt: '2026-10-01T12:00:00.000Z' },
+  { id: 'usr-admin', name: 'Ana Souza', email: 'ana.souza@clinicalstudypb.test', phone: '(83) 99900-0001', role: 'Administrador', status: 'Ativo', createdAt: '2026-10-01T12:00:00.000Z' },
 ];
 
 function read(): User[] {

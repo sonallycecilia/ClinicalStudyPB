@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, useTypography } from '../ui/theme';
+import { localDateKey } from '../visits/dateOnly';
 import { Icon } from './Icon';
 
-export function localDateKey(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
+export { localDateKey } from '../visits/dateOnly';
+
 export function calendarCells(year: number, month: number): (number | null)[] {
   const firstDay = new Date(year, month, 1).getDay();
   const total = new Date(year, month + 1, 0).getDate();
@@ -14,11 +14,17 @@ export function calendarCells(year: number, month: number): (number | null)[] {
   while (cells.length % 7) cells.push(null);
   return cells;
 }
-export function VisitDatePicker({ value, onChange, today = new Date() }: { value: string; onChange: (date: string) => void; today?: Date }) {
+export function VisitDatePicker({ value, onChange, today = new Date(), minimumDate, excludedDates = [] }: {
+  value: string;
+  onChange: (date: string) => void;
+  today?: Date;
+  minimumDate?: string;
+  excludedDates?: string[];
+}) {
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const type = useTypography();
-  const min = localDateKey(today);
+  const min = minimumDate ?? localDateKey(today);
   const display = value ? value.split('-').reverse().join('/') : 'dd/mm/aaaa';
   function shift(offset: number) { setMonth(current => new Date(current.getFullYear(), current.getMonth() + offset, 1)); }
   function show() {
@@ -46,7 +52,7 @@ export function VisitDatePicker({ value, onChange, today = new Date() }: { value
               {calendarCells(month.getFullYear(), month.getMonth()).map((day, index) => {
                 if (!day) return <View key={`blank-${index}`} style={styles.cell} />;
                 const key = localDateKey(new Date(month.getFullYear(), month.getMonth(), day));
-                const disabled = key < min;
+                const disabled = key < min || excludedDates.includes(key);
                 return <View key={key} style={styles.cell}><Pressable accessibilityRole="button" accessibilityLabel={`Selecionar ${new Date(`${key}T12:00:00`).toLocaleDateString('pt-BR')}`}
                   accessibilityState={{ selected: key === value, disabled }} disabled={disabled}
                   onPress={() => { onChange(key); setOpen(false); }} style={[styles.day, key === min && styles.today, key === value && styles.selected]}>

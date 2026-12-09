@@ -7,6 +7,9 @@ function apiUrl() {
   if (__DEV__) {
     if (Platform.OS === 'web') return 'http://localhost:3000';
     const host = Constants.expoConfig?.hostUri?.split(':')[0];
+    if (Platform.OS === 'android' && (!host || host === 'localhost' || host === '127.0.0.1')) {
+      return 'http://10.0.2.2:3000';
+    }
     if (host) return `http://${host}:3000`;
   }
   throw new Error('Configure EXPO_PUBLIC_API_URL para conectar ao servidor.');
@@ -14,10 +17,12 @@ function apiUrl() {
 
 export interface AuthenticatedHttpClient {
   get(path: string): Promise<unknown>;
+  post(path: string, body: object): Promise<unknown>;
+  put?(path: string, body?: object): Promise<unknown>;
 }
 
 export class HttpError extends Error {
-  constructor(public readonly status: number) {
+  constructor(public readonly status: number, public readonly data?: unknown) {
     super(status === 401 ? 'Sua sessão expirou ou não está mais disponível. Entre novamente.'
       : status === 403 ? 'Acesso não autorizado. Seu perfil não tem permissão para este recurso.'
       : status === 404 ? 'O recurso solicitado não foi encontrado ou não está disponível para esta conta.'
@@ -35,7 +40,7 @@ export class SessionChangedError extends Error {
 
 // Shared transport: same URL, Bearer header and timeout for auth and participant queries.
 export async function httpRequest(path: string, options: {
-  method: 'GET' | 'POST'; body?: object; token?: string; readResponse?: boolean;
+  method: 'GET' | 'POST' | 'PUT'; body?: object; token?: string; readResponse?: boolean;
 }) {
   const url = apiUrl();
   const controller = new AbortController();
@@ -48,7 +53,7 @@ export async function httpRequest(path: string, options: {
       signal: controller.signal,
     });
     let data: unknown = null;
-    if (response.ok && options.readResponse !== false) {
+    if (options.readResponse !== false) {
       try { data = await response.json(); }
       catch (error) {
         // JSON malformado é resposta inválida; interrupção da leitura é falha de conexão.

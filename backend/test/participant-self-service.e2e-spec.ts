@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { databaseTestApp } from './database-test-app.js';
 import { DatabaseService } from '../src/database/database.service.js';
@@ -144,6 +145,858 @@ describe('Consultas autenticadas do participante (E2E)', () => {
     await fixture?.cleanup();
   });
 
+  async function linkCoordinator(studyId: string, coordinatorId: string) {
+    const administrator = await createAccount('Administrador');
+    await request(api())
+      .put(`/studies/${studyId}/coordinators/${coordinatorId}`)
+      .set('Authorization', bearer(administrator.token))
+      .expect(200);
+  }
+
+  it('4137 protege pedidos e relatórios contra IDs de outro estudo', async () => {
+    const study = await createStudy('4137 estudo de origem');
+    const other = await createStudy('4137 outro estudo');
+    const participant = await createAccount('Participante');
+    const coordinator = await createAccount('Coordenador');
+    const { participationId } = await createLinkedParticipation(
+      study.id,
+      participant.user.id,
+      'Candidato 4137',
+    );
+    const planned = await createPlannedVisit(study.id, 1);
+    const visit = await insertScheduledVisit(
+      participationId,
+      planned.id,
+      '2098-01-03T12:00:00Z',
+      'Agendada',
+    );
+    for (const id of [study.id, other.id]) {
+      await request(api())
+        .patch(`/studies/${id}/status`)
+        .set('Authorization', bearer(researcherToken))
+        .send({ status: 'recrutamento' })
+        .expect(200);
+    }
+    await linkCoordinator(other.id, coordinator.user.id);
+    const participantHeader = bearer(participant.token);
+    const coordinatorHeader = bearer(coordinator.token);
+    const { body: withdrawal } = await request(api())
+      .post(`/me/participations/${participationId}/withdrawal-requests`)
+      .set('Authorization', participantHeader)
+      .expect(201);
+    const { body: reschedule } = await request(api())
+      .post(`/me/visits/${visit.id}/reschedule-requests`)
+      .set('Authorization', participantHeader)
+      .send({ reason: 'Conflito', suggestedDate: '2098-01-04' })
+      .expect(201);
+
+    await request(api())
+      .get(`/studies/${study.id}/report`)
+      .set('Authorization', coordinatorHeader)
+      .expect(403);
+    await request(api())
+      .get(`/studies/${randomUUID()}/report`)
+      .set('Authorization', bearer(researcherToken))
+      .expect(404);
+    await request(api())
+      .get(`/studies/${other.id}/reschedule-requests?status=inválido`)
+      .set('Authorization', coordinatorHeader)
+      .expect(400);
+    await request(api())
+      .put(
+        `/studies/${other.id}/withdrawal-requests/${withdrawal.requestId}/completion`,
+      )
+      .set('Authorization', coordinatorHeader)
+      .expect(404);
+    await request(api())
+      .patch(`/studies/${other.id}/reschedule-requests/${reschedule.requestId}`)
+      .set('Authorization', coordinatorHeader)
+      .send({ status: 'Aceita' })
+      .expect(404);
+
+    await linkCoordinator(study.id, coordinator.user.id);
+    const withdrawalPath = `/studies/${study.id}/withdrawal-requests`;
+    const reschedulePath = `/studies/${study.id}/reschedule-requests`;
+    const listedWithdrawals = await request(api())
+      .get(withdrawalPath)
+      .set('Authorization', coordinatorHeader)
+      .expect(200);
+    expect(listedWithdrawals.body).toEqual([
+      expect.objectContaining({
+        ...withdrawal,
+        participantName: 'Candidato 4137',
+      }),
+    ]);
+    const listedReschedules = await request(api())
+      .get(reschedulePath)
+      .set('Authorization', coordinatorHeader)
+      .expect(200);
+    expect(listedReschedules.body).toEqual([
+      expect.objectContaining({
+        ...reschedule,
+        participationId,
+        participantName: 'Candidato 4137',
+        visitName: 'Visita 1',
+      }),
+    ]);
+
+    const db = fixture.app.get(DatabaseService);
+    // Força erro após o UPDATE da participação e verifica o rollback da auditoria.
+    await db.query(`ALTER TABLE solicitacoes_retirada
+      ADD CONSTRAINT teste_4137_processamento CHECK (processada_em IS NULL) NOT VALID`);
+    try {
+      await request(api())
+        .put(`${withdrawalPath}/${withdrawal.requestId}/completion`)
+        .set('Authorization', coordinatorHeader)
+        .expect(500);
+    } finally {
+      await db.query(
+        'ALTER TABLE solicitacoes_retirada DROP CONSTRAINT teste_4137_processamento',
+      );
+    }
+    const pendingWithdrawals = await request(api())
+      .get(withdrawalPath)
+      .set('Authorization', coordinatorHeader)
+      .expect(200);
+    expect(pendingWithdrawals.body).toEqual([
+      expect.objectContaining({
+        ...withdrawal,
+        participantName: 'Candidato 4137',
+      }),
+    ]);
+    const audit = await db.query(
+      `SELECT 1 FROM auditoria
+       WHERE entidade_id IN ($1, $2)`,
+      [participationId, withdrawal.requestId],
+    );
+    expect(audit.rows).toEqual([]);
+
+    await db.query(
+      "UPDATE visitas SET status = 'Cancelada' WHERE id_visita = $1",
+      [visit.id],
+    );
+    await request(api())
+      .patch(`${reschedulePath}/${reschedule.requestId}`)
+      .set('Authorization', coordinatorHeader)
+      .send({ status: 'Aceita' })
+      .expect(409);
+    const pendingReschedules = await request(api())
+      .get(reschedulePath)
+      .set('Authorization', coordinatorHeader)
+      .expect(200);
+    expect(pendingReschedules.body).toEqual([
+      expect.objectContaining({
+        ...reschedule,
+        participationId,
+        participantName: 'Candidato 4137',
+        visitName: 'Visita 1',
+      }),
+    ]);
+
+    await db.query(
+      "UPDATE participacoes_estudo SET status = 'Concluído' WHERE id_participacao = $1",
+      [participationId],
+    );
+    await request(api())
+      .put(`${withdrawalPath}/${withdrawal.requestId}/completion`)
+      .set('Authorization', coordinatorHeader)
+      .expect(409);
+    const { rows } = await db.query(
+      'SELECT processada_em FROM solicitacoes_retirada WHERE id_solicitacao = $1',
+      [withdrawal.requestId],
+    );
+    expect(rows).toEqual([{ processada_em: null }]);
+  });
+
+  it('RF21 agrega contagens sem duplicar participantes por visita', async () => {
+    const study = await createStudy('RF21 indicadores');
+    const participant = await createAccount('Participante');
+    const outsider = await createAccount('Pesquisador');
+    const coordinator = await createAccount('Coordenador');
+    const path = `/studies/${study.id}/dashboard`;
+    const read = (token: string) =>
+      request(api()).get(path).set('Authorization', bearer(token));
+
+    await request(api()).get(path).expect(401);
+    await read(participant.token).expect(403);
+    await read(outsider.token).expect(403);
+    await read(coordinator.token).expect(403);
+    await read(researcherToken).expect(200, {
+      studyId: study.id,
+      candidateCount: 0,
+      includedCount: 0,
+      availableSlots: 30,
+      completedVisitCount: 0,
+      pendingVisitCount: 0,
+      withdrawalRatePercent: null,
+    });
+    const planned = await createPlannedVisit(study.id, 1);
+    const active = await createLinkedParticipation(
+      study.id,
+      participant.user.id,
+      'Candidato RF21 ativo',
+    );
+    const withdrawn = await createAccount('Participante');
+    await createLinkedParticipation(
+      study.id,
+      withdrawn.user.id,
+      'Candidato RF21 retirado',
+      'Retirado',
+    );
+    await fixture.app
+      .get(DatabaseService)
+      .query(
+        "INSERT INTO candidatos (id_estudo, nome) VALUES ($1, 'Candidato sem inclusão')",
+        [study.id],
+      );
+    await insertScheduledVisit(
+      active.participationId,
+      planned.id,
+      '2020-01-03T12:00:00Z',
+      'Realizada',
+    );
+    await insertScheduledVisit(
+      active.participationId,
+      planned.id,
+      '2098-01-04T12:00:00Z',
+      'Agendada',
+    );
+    await insertScheduledVisit(
+      active.participationId,
+      planned.id,
+      '2098-01-05T12:00:00Z',
+      'Cancelada',
+    );
+
+    await request(api())
+      .patch(`/studies/${study.id}/status`)
+      .set('Authorization', bearer(researcherToken))
+      .send({ status: 'recrutamento' })
+      .expect(200);
+    await read(coordinator.token).expect(403);
+    await linkCoordinator(study.id, coordinator.user.id);
+    const dashboard = await read(coordinator.token).expect(200, {
+      studyId: study.id,
+      candidateCount: 3,
+      includedCount: 2,
+      availableSlots: 28,
+      completedVisitCount: 1,
+      pendingVisitCount: 1,
+      withdrawalRatePercent: 50,
+    });
+    const report = await request(api())
+      .get(`/studies/${study.id}/report`)
+      .set('Authorization', bearer(coordinator.token))
+      .expect(200);
+    const { studyId: _, ...summary } = dashboard.body;
+    expect(report.body.summary).toEqual(summary);
+    expect(
+      report.body.recruitment.reduce(
+        (sum: number, item: { count: number }) => sum + item.count,
+        0,
+      ),
+    ).toBe(3);
+    expect(
+      report.body.visits.reduce(
+        (sum: number, item: { count: number }) => sum + item.count,
+        0,
+      ),
+    ).toBe(3);
+  });
+
+  it('RF20 mantém um pedido pendente até o processamento por RF16', async () => {
+    const participant = await createAccount('Participante');
+    const outsider = await createAccount('Participante');
+    const coordinator = await createAccount('Coordenador');
+    const study = await createStudy('RF20 retirada voluntária');
+    const { participationId, candidateId } = await createLinkedParticipation(
+      study.id,
+      participant.user.id,
+      'Candidato RF20',
+    );
+    await request(api())
+      .patch(`/studies/${study.id}/status`)
+      .set('Authorization', bearer(researcherToken))
+      .send({ status: 'recrutamento' })
+      .expect(200);
+
+    const path = `/me/participations/${participationId}/withdrawal-requests`;
+    const queue = `/studies/${study.id}/withdrawal-requests`;
+    const own = () =>
+      request(api()).post(path).set('Authorization', bearer(participant.token));
+    const list = () =>
+      request(api()).get(queue).set('Authorization', bearer(coordinator.token));
+    await request(api())
+      .post(path)
+      .send({ reason: 'Mudança de horário' })
+      .expect(401);
+    await request(api())
+      .post(path)
+      .set('Authorization', bearer(outsider.token))
+      .send({ reason: 'Mudança de horário' })
+      .expect(404);
+    await own().send({ reason: '   ' }).expect(400);
+    const { body: pending } = await own().expect(201);
+    const { body: retry } = await own().expect(200);
+    expect(retry).toEqual(pending);
+    expect(pending).toMatchObject({
+      participationId,
+      requestStatus: 'Pendente',
+      reason: null,
+    });
+    await own().send({ reason: 'Outro motivo' }).expect(409);
+    await list().expect(403);
+    await linkCoordinator(study.id, coordinator.user.id);
+    const pendingList = await list().expect(200);
+    expect(pendingList.body).toEqual([
+      expect.objectContaining({
+        ...pending,
+        participantName: 'Candidato RF20',
+      }),
+    ]);
+
+    const completion = `${queue}/${pending.requestId}/completion`;
+    await request(api())
+      .put(completion)
+      .set('Authorization', bearer(researcherToken))
+      .expect(403);
+    const complete = () =>
+      request(api())
+        .put(completion)
+        .set('Authorization', bearer(coordinator.token));
+    const simultaneousCompletions = await Promise.all([
+      complete(),
+      complete(),
+    ]);
+    expect(simultaneousCompletions.map(({ status }) => status)).toEqual([
+      200,
+      200,
+    ]);
+    const { body: done } = simultaneousCompletions[0]!;
+    expect(simultaneousCompletions[1]!.body).toEqual(done);
+    expect(done).toMatchObject({
+      requestStatus: 'Efetivada',
+      participationStatus: 'Retirado',
+    });
+    await complete().expect(200, done);
+    await list().expect(200, []);
+    const auditRows = await fixture.app.get(DatabaseService).query<{
+      actorId: string;
+      action: string;
+      entity: string;
+      entityId: string;
+      details: { estado_anterior: string; estado_novo: string };
+    }>(
+      `SELECT id_usuario::text AS "actorId", acao AS action,
+              entidade AS entity, entidade_id::text AS "entityId",
+              detalhes::jsonb AS details
+       FROM auditoria
+       WHERE entidade_id IN ($1, $2)
+       ORDER BY entidade`,
+      [participationId, pending.requestId],
+    );
+    expect(auditRows.rows).toHaveLength(2);
+    expect(auditRows.rows).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        actorId: coordinator.user.id,
+        entity: 'participacoes_estudo',
+        entityId: participationId,
+        details: { estado_anterior: 'Ativo', estado_novo: 'Retirado' },
+      }),
+      expect.objectContaining({
+        actorId: coordinator.user.id,
+        action: 'EFETIVAR_RETIRADA',
+        entity: 'solicitacoes_retirada',
+        entityId: pending.requestId,
+        details: expect.objectContaining({
+          estado_anterior: 'Pendente',
+          estado_novo: 'Efetivada',
+        }),
+      }),
+    ]));
+    const mobile = await request(api())
+      .get('/me/studies')
+      .set('Authorization', bearer(participant.token))
+      .expect(200);
+    expect(mobile.body).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          participationId,
+          participationStatus: 'Retirado',
+        }),
+      ]),
+    );
+    const { rows } = await fixture.app
+      .get(DatabaseService)
+      .query(
+        'SELECT status_recrutamento FROM candidatos WHERE id_candidato = $1',
+        [candidateId],
+      );
+    expect(rows).toEqual([{ status_recrutamento: 'Incluído' }]);
+  });
+
+  it('RF19 aplica a decisão do Coordenador vinculado e invalida só a confirmação antiga', async () => {
+    const study = await createStudy('RF19 contrato PO');
+    const participant = await createAccount('Participante');
+    const coordinator = await createAccount('Coordenador');
+    const { participationId } = await createLinkedParticipation(
+      study.id,
+      participant.user.id,
+      'Candidato RF19 PO',
+    );
+    const planned = await createPlannedVisit(study.id, 1);
+    const visit = await insertScheduledVisit(
+      participationId,
+      planned.id,
+      '2098-01-03T12:00:00Z',
+      'Agendada',
+    );
+    await request(api())
+      .patch(`/studies/${study.id}/status`)
+      .set('Authorization', bearer(researcherToken))
+      .send({ status: 'recrutamento' })
+      .expect(200);
+    const participantHeader = bearer(participant.token);
+    const coordinatorHeader = bearer(coordinator.token);
+    const current = `/me/visits/${visit.id}`;
+    const team = `/studies/${study.id}/reschedule-requests`;
+    const confirm = () =>
+      request(api())
+        .put(`${current}/confirmation`)
+        .set('Authorization', participantHeader);
+    const { body: confirmed } = await confirm().expect(200);
+    await confirm().expect(200, confirmed);
+
+    const ask = (suggestedDate: string) =>
+      request(api())
+        .post(`${current}/reschedule-requests`)
+        .set('Authorization', participantHeader)
+        .send({ reason: 'Conflito', suggestedDate });
+    await ask('2098-01-03').expect(400);
+    const { body: pending } = await ask('2098-01-04').expect(201);
+    await ask('2098-01-04').expect(200, pending);
+    await request(api())
+      .get(team)
+      .set('Authorization', coordinatorHeader)
+      .expect(403);
+    const protocol = `/studies/${study.id}/visits`;
+    await request(api())
+      .get(protocol)
+      .set('Authorization', coordinatorHeader)
+      .expect(403);
+    await linkCoordinator(study.id, coordinator.user.id);
+    await request(api())
+      .get(protocol)
+      .set('Authorization', coordinatorHeader)
+      .expect(200);
+    const listedPending = await request(api())
+      .get(`${team}?status=Pendente`)
+      .set('Authorization', coordinatorHeader)
+      .expect(200);
+    expect(listedPending.body).toEqual([
+      expect.objectContaining({
+        ...pending,
+        participationId,
+        participantName: 'Candidato RF19 PO',
+        visitName: 'Visita 1',
+      }),
+    ]);
+    const decide = (id: string, status: string) =>
+      request(api())
+        .patch(`${team}/${id}`)
+        .set('Authorization', coordinatorHeader)
+        .send({ status });
+    await decide(pending.requestId, 'Recusada').expect(200);
+    await confirm().expect(200, confirmed);
+    const { body: next } = await ask('2098-01-05').expect(201);
+    const concurrentAccepts = await Promise.all([
+      decide(next.requestId, 'Aceita'),
+      decide(next.requestId, 'Aceita'),
+    ]);
+    expect(concurrentAccepts.map(({ status }) => status)).toEqual([200, 200]);
+    const { body: accepted } = concurrentAccepts[0]!;
+    expect(concurrentAccepts[1]!.body).toEqual(accepted);
+    expect(accepted.scheduledDate).toBe('2098-01-05');
+    await decide(next.requestId, 'Aceita').expect(200, accepted);
+    await decide(next.requestId, 'Recusada').expect(409);
+    const rescheduleAudits = await fixture.app.get(DatabaseService).query<{
+      actorId: string;
+      action: string;
+      details: { estado_anterior: string; estado_novo: string };
+    }>(
+      `SELECT id_usuario::text AS "actorId", acao AS action,
+              detalhes::jsonb AS details
+       FROM auditoria WHERE entidade_id = $1 AND entidade = 'solicitacoes_visita'`,
+      [next.requestId],
+    );
+    expect(rescheduleAudits.rows).toEqual([{
+      actorId: coordinator.user.id,
+      action: 'DECIDIR_REAGENDAMENTO',
+      details: expect.objectContaining({
+        estado_anterior: 'Pendente',
+        estado_novo: 'Aceita',
+      }),
+    }]);
+    const refusalAudit = await fixture.app.get(DatabaseService).query<{
+      actorId: string;
+      action: string;
+      details: { estado_anterior: string; estado_novo: string };
+    }>(
+      `SELECT id_usuario::text AS "actorId", acao AS action,
+              detalhes::jsonb AS details
+       FROM auditoria WHERE entidade_id = $1 AND entidade = 'solicitacoes_visita'`,
+      [pending.requestId],
+    );
+    expect(refusalAudit.rows).toEqual([{
+      actorId: coordinator.user.id,
+      action: 'DECIDIR_REAGENDAMENTO',
+      details: expect.objectContaining({
+        estado_anterior: 'Pendente',
+        estado_novo: 'Recusada',
+      }),
+    }]);
+    const { body: visits } = await request(api())
+      .get('/me/visits?scope=upcoming')
+      .set('Authorization', participantHeader)
+      .expect(200);
+    expect(visits).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: visit.id,
+          scheduledDate: '2098-01-05',
+          attendanceConfirmed: false,
+          confirmedAt: null,
+          latestRescheduleRequest: expect.objectContaining({
+            requestStatus: 'Aceita',
+          }),
+        }),
+      ]),
+    );
+    const { body: renewed } = await confirm().expect(200);
+    expect(renewed.scheduledDate).toBe('2098-01-05');
+    expect(renewed.attendanceConfirmed).toBe(true);
+    const { body: contested } = await ask('2098-01-06').expect(201);
+    const concurrentOppositeDecisions = await Promise.all([
+      decide(contested.requestId, 'Aceita'),
+      decide(contested.requestId, 'Recusada'),
+    ]);
+    expect(
+      concurrentOppositeDecisions
+        .map(({ status }) => status)
+        .sort((a, b) => a - b),
+    ).toEqual([200, 409]);
+    const contestedDecision = concurrentOppositeDecisions.find(
+      ({ status }) => status === 200,
+    )!;
+    const contestedAudit = await fixture.app.get(DatabaseService).query<{
+      actorId: string;
+      action: string;
+      details: { estado_anterior: string; estado_novo: string };
+    }>(
+      `SELECT id_usuario::text AS "actorId", acao AS action,
+              detalhes::jsonb AS details
+       FROM auditoria WHERE entidade_id = $1 AND entidade = 'solicitacoes_visita'`,
+      [contested.requestId],
+    );
+    expect(contestedAudit.rows).toEqual([{
+      actorId: coordinator.user.id,
+      action: 'DECIDIR_REAGENDAMENTO',
+      details: expect.objectContaining({
+        estado_anterior: 'Pendente',
+        estado_novo: contestedDecision.body.requestStatus,
+      }),
+    }]);
+  });
+
+  it('serializa RF16 e RF20 concorrentes sem retirar a participação duas vezes', async () => {
+    const participant = await createAccount('Participante');
+    const coordinator = await createAccount('Coordenador');
+    const study = await createStudy('RF16 RF20 concorrencia');
+    const { participationId } = await createLinkedParticipation(
+      study.id,
+      participant.user.id,
+      'Candidato RF16 RF20',
+    );
+    await request(api())
+      .patch(`/studies/${study.id}/status`)
+      .set('Authorization', bearer(researcherToken))
+      .send({ status: 'recrutamento' })
+      .expect(200);
+    const { body: pending } = await request(api())
+      .post(`/me/participations/${participationId}/withdrawal-requests`)
+      .set('Authorization', bearer(participant.token))
+      .expect(201);
+    await linkCoordinator(study.id, coordinator.user.id);
+    const db = fixture.app.get(DatabaseService);
+    const { rows: [{ today }] } = await db.query<{ today: string }>(
+      `SELECT (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date::text AS today`,
+    );
+
+    const operations = await Promise.all([
+      request(api())
+        .post(`/studies/${study.id}/participants/${participationId}/withdrawal`)
+        .set('Authorization', bearer(researcherToken))
+        .send({ withdrawalDate: today, reason: 'Retirada RF16 concorrente' }),
+      request(api())
+        .put(`/studies/${study.id}/withdrawal-requests/${pending.requestId}/completion`)
+        .set('Authorization', bearer(coordinator.token)),
+    ]);
+    const statuses = operations
+      .map(({ status }) => status)
+      .sort((a, b) => a - b);
+    expect([[200, 400], [201, 409]]).toContainEqual(statuses);
+
+    const { rows: [state] } = await db.query<{
+      status: string;
+      recruitmentStatus: string;
+      processedAt: Date | null;
+    }>(
+      `SELECT p.status, c.status_recrutamento AS "recruitmentStatus",
+              sr.processada_em AS "processedAt"
+       FROM participacoes_estudo p
+       JOIN candidatos c ON c.id_candidato = p.id_candidato
+       JOIN solicitacoes_retirada sr ON sr.id_participacao = p.id_participacao
+       WHERE p.id_participacao = $1`,
+      [participationId],
+    );
+    expect(state).toMatchObject({
+      status: 'Retirado',
+      recruitmentStatus: 'Incluído',
+    });
+    const { rows: participationAudit } = await db.query(
+      `SELECT id_auditoria FROM auditoria
+       WHERE entidade = 'participacoes_estudo' AND entidade_id = $1`,
+      [participationId],
+    );
+    expect(participationAudit).toHaveLength(1);
+    const { rows: requestAudit } = await db.query(
+      `SELECT id_auditoria FROM auditoria
+       WHERE entidade = 'solicitacoes_retirada' AND entidade_id = $1`,
+      [pending.requestId],
+    );
+    expect(requestAudit).toHaveLength(state.processedAt ? 1 : 0);
+    await request(api())
+      .get('/me/studies')
+      .set('Authorization', bearer(participant.token))
+      .expect(200)
+      .then(({ body }) => expect(body).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ participationId, participationStatus: 'Retirado' }),
+        ]),
+      ));
+  });
+
+  it('serializa a decisão do reagendamento com a atualização operacional da visita', async () => {
+    const participant = await createAccount('Participante');
+    const coordinator = await createAccount('Coordenador');
+    const study = await createStudy('RF19 visita concorrente');
+    const { participationId } = await createLinkedParticipation(
+      study.id,
+      participant.user.id,
+      'Candidato visita concorrente',
+    );
+    const planned = await createPlannedVisit(study.id, 1);
+    const visit = await insertScheduledVisit(
+      participationId,
+      planned.id,
+      '2098-01-03T12:00:00Z',
+      'Agendada',
+    );
+    await request(api())
+      .patch(`/studies/${study.id}/status`)
+      .set('Authorization', bearer(researcherToken))
+      .send({ status: 'recrutamento' })
+      .expect(200);
+    const { body: pending } = await request(api())
+      .post(`/me/visits/${visit.id}/reschedule-requests`)
+      .set('Authorization', bearer(participant.token))
+      .send({ reason: 'Conflito', suggestedDate: '2098-01-04' })
+      .expect(201);
+    await linkCoordinator(study.id, coordinator.user.id);
+
+    const operations = await Promise.all([
+      request(api())
+        .patch(`/studies/${study.id}/reschedule-requests/${pending.requestId}`)
+        .set('Authorization', bearer(coordinator.token))
+        .send({ status: 'Aceita' }),
+      request(api())
+        .patch(`/studies/${study.id}/scheduled-visits/${visit.id}/status`)
+        .set('Authorization', bearer(researcherToken))
+        .send({ status: 'Cancelada' }),
+    ]);
+    expect([200, 409]).toContain(operations[0]!.status);
+    expect(operations[1]!.status).toBe(200);
+    const { rows: [finalState] } = await fixture.app
+      .get(DatabaseService)
+      .query<{ requestStatus: string; visitStatus: string; scheduledAt: Date }>(
+        `SELECT s.status AS "requestStatus", v.status AS "visitStatus",
+                v.data_agendada AS "scheduledAt"
+         FROM solicitacoes_visita s
+         JOIN visitas v ON v.id_visita = s.id_visita
+         WHERE s.id_solicitacao = $1`,
+        [pending.requestId],
+      );
+    expect(finalState).toMatchObject({
+      requestStatus: operations[0]!.status === 200 ? 'Aceita' : 'Pendente',
+      visitStatus: 'Cancelada',
+    });
+    expect(finalState.scheduledAt.toISOString().slice(0, 10)).toBe(
+      operations[0]!.status === 200 ? '2098-01-04' : '2098-01-03',
+    );
+    const { rows: audit } = await fixture.app.get(DatabaseService).query(
+      `SELECT id_auditoria FROM auditoria
+       WHERE entidade = 'solicitacoes_visita' AND entidade_id = $1`,
+      [pending.requestId],
+    );
+    expect(audit).toHaveLength(operations[0]!.status === 200 ? 1 : 0);
+  });
+
+  it('RF19 confirma presença e persiste um único pedido pendente sem alterar a visita', async () => {
+    const participant = await createAccount('Participante');
+    const other = await createAccount('Participante');
+    const study = await createStudy('RF19 visita própria');
+    const { participationId } = await createLinkedParticipation(
+      study.id,
+      participant.user.id,
+      'Candidato RF19',
+    );
+    const planned = await createPlannedVisit(study.id, 1);
+    const scheduledAt = '2098-01-20T12:00:00.000Z';
+    const visit = await insertScheduledVisit(
+      participationId,
+      planned.id,
+      scheduledAt,
+      'Agendada',
+    );
+    const confirmPath = `/me/visits/${visit.id}/confirm`;
+    const reschedulePath = `/me/visits/${visit.id}/reschedule`;
+    const reschedule = {
+      reason: 'Conflito de horário',
+      suggestedAt: '2098-01-22T09:30:00-03:00',
+    };
+
+    await request(api()).post(confirmPath).expect(401);
+    await request(api())
+      .post(confirmPath)
+      .set('Authorization', bearer(researcherToken))
+      .expect(403);
+    await request(api())
+      .post(confirmPath)
+      .set('Authorization', bearer(other.token))
+      .expect(404);
+    await request(api())
+      .post(reschedulePath)
+      .set('Authorization', bearer(other.token))
+      .send(reschedule)
+      .expect(404);
+
+    const ownRequest = (path: string) =>
+      request(api()).post(path).set('Authorization', bearer(participant.token));
+    const confirmations = await Promise.all([
+      ownRequest(confirmPath).expect(200),
+      ownRequest(confirmPath).expect(200),
+    ]);
+    expect(confirmations[0]!.body).toMatchObject({
+      visitId: visit.id,
+      status: 'Aceita',
+    });
+    expect(confirmations[1]!.body).toEqual(confirmations[0]!.body);
+
+    await ownRequest(reschedulePath)
+      .send({ ...reschedule, reason: '   ' })
+      .expect(400);
+    await ownRequest(reschedulePath)
+      .send({ ...reschedule, suggestedAt: '2020-01-01T09:30:00-03:00' })
+      .expect(400);
+    await ownRequest(reschedulePath)
+      .send({ ...reschedule, userId: other.user.id })
+      .expect(400);
+
+    const pending = await ownRequest(reschedulePath)
+      .send(reschedule)
+      .expect(201);
+    expect(pending.body).toMatchObject({
+      visitId: visit.id,
+      status: 'Pendente',
+      reason: reschedule.reason,
+      suggestedAt: '2098-01-22T12:30:00.000Z',
+    });
+    const retry = await ownRequest(reschedulePath).send(reschedule).expect(201);
+    expect(retry.body).toEqual(pending.body);
+    await ownRequest(reschedulePath)
+      .send({ ...reschedule, reason: 'Outro motivo' })
+      .expect(409);
+
+    const database = fixture.app.get(DatabaseService);
+    const requests = await database.query(
+      'SELECT tipo, id_usuario FROM solicitacoes_visita WHERE id_visita = $1 ORDER BY tipo',
+      [visit.id],
+    );
+    expect(requests.rows).toEqual([
+      { tipo: 'Confirmação', id_usuario: participant.user.id },
+      { tipo: 'Reagendamento', id_usuario: participant.user.id },
+    ]);
+    const storedVisit = await database.query(
+      'SELECT status, data_agendada, data_realizacao FROM visitas WHERE id_visita = $1',
+      [visit.id],
+    );
+    expect(storedVisit.rows[0]).toEqual({
+      status: 'Agendada',
+      data_agendada: new Date(scheduledAt),
+      data_realizacao: null,
+    });
+  });
+
+  it('RF19 bloqueia ações em visita passada, realizada ou de participação encerrada', async () => {
+    const participant = await createAccount('Participante');
+    const study = await createStudy('RF19 visita indisponível');
+    const active = await createLinkedParticipation(
+      study.id,
+      participant.user.id,
+      'Candidato ativo RF19',
+    );
+    const planned = await createPlannedVisit(study.id, 1);
+    const past = await insertScheduledVisit(
+      active.participationId,
+      planned.id,
+      '2020-01-02T12:00:00Z',
+      'Agendada',
+    );
+    const realized = await insertScheduledVisit(
+      active.participationId,
+      planned.id,
+      '2020-01-03T12:00:00Z',
+      'Realizada',
+    );
+    const future = await insertScheduledVisit(
+      active.participationId,
+      planned.id,
+      '2098-01-20T12:00:00Z',
+      'Agendada',
+    );
+    const authorization = bearer(participant.token);
+    for (const visit of [past, realized]) {
+      await request(api())
+        .post(`/me/visits/${visit.id}/confirm`)
+        .set('Authorization', authorization)
+        .expect(409);
+    }
+    await fixture.app
+      .get(DatabaseService)
+      .query(
+        "UPDATE participacoes_estudo SET status = 'Concluído' WHERE id_participacao = $1",
+        [active.participationId],
+      );
+    await request(api())
+      .post(`/me/visits/${future.id}/reschedule`)
+      .set('Authorization', authorization)
+      .send({
+        reason: 'Conflito de horário',
+        suggestedAt: '2098-01-22T12:30:00Z',
+      })
+      .expect(409);
+  });
+
   it('E09 lista as participações próprias nos três estados, ordena e retorna vazio sem vínculo', async () => {
     const participant = await createAccount('Participante');
     const otherParticipant = await createAccount('Participante');
@@ -177,7 +1030,9 @@ describe('Consultas autenticadas do participante (E2E)', () => {
       otherParticipant.user.id,
       'Candidato E09 estrangeiro',
     );
-    const unlinkedStudy = await createStudy('E09 candidato sem conta vinculada');
+    const unlinkedStudy = await createStudy(
+      'E09 candidato sem conta vinculada',
+    );
     const database = fixture.app.get(DatabaseService);
     const unlinkedCandidate = await database.query<{ id: string }>(
       `INSERT INTO candidatos (id_estudo, nome, email, status_recrutamento)
@@ -198,10 +1053,14 @@ describe('Consultas autenticadas do participante (E2E)', () => {
       .expect(200)
       .expect(({ body }) => {
         expect(body).toHaveLength(3);
-        expect(body.map((item: { study: { id: string } }) => item.study.id))
-          .toEqual([newestStudy.id, middleStudy.id, olderStudy.id]);
-        expect(body.map((item: { participationStatus: string }) => item.participationStatus))
-          .toEqual(['Retirado', 'Concluído', 'Ativo']);
+        expect(
+          body.map((item: { study: { id: string } }) => item.study.id),
+        ).toEqual([newestStudy.id, middleStudy.id, olderStudy.id]);
+        expect(
+          body.map(
+            (item: { participationStatus: string }) => item.participationStatus,
+          ),
+        ).toEqual(['Retirado', 'Concluído', 'Ativo']);
         expect(body[0]).toMatchObject({
           includedAt: '2022-01-01',
           withdrawnAt: '2023-01-01',
@@ -286,6 +1145,13 @@ describe('Consultas autenticadas do participante (E2E)', () => {
       createPlannedVisit(withdrawnStudy.id, 2),
     ]);
     const foreignPlan = await createPlannedVisit(foreignStudy.id, 1);
+    const activity = await request(api())
+      .post(
+        `/studies/${activeStudy.id}/visits/${activePlans[3]!.id}/activities`,
+      )
+      .set('Authorization', bearer(researcherToken))
+      .send({ name: 'Avaliação fictícia', type: 'Exame' })
+      .expect(201);
     const activeFuture = await insertScheduledVisit(
       active.participationId,
       activePlans[0]!.id,
@@ -353,11 +1219,6 @@ describe('Consultas autenticadas do participante (E2E)', () => {
       'Agendada',
     );
 
-    const activity = await request(api())
-      .post(`/studies/${activeStudy.id}/visits/${activePlans[3]!.id}/activities`)
-      .set('Authorization', bearer(researcherToken))
-      .send({ name: 'Avaliação fictícia', type: 'Exame' })
-      .expect(201);
     await fixture.app.get(DatabaseService).query(
       `INSERT INTO resultados_avaliacao
          (id_visita, id_atividade, id_registrado_por, valor_ficticio)
@@ -397,8 +1258,11 @@ describe('Consultas autenticadas do participante (E2E)', () => {
             activeFuture.id,
             withdrawnFuture.id,
           ]);
-          expect(body.map((visit: { participationId: string }) => visit.participationId))
-            .toEqual([active.participationId, withdrawn.participationId]);
+          expect(
+            body.map(
+              (visit: { participationId: string }) => visit.participationId,
+            ),
+          ).toEqual([active.participationId, withdrawn.participationId]);
           expect(body.map((visit: { id: string }) => visit.id)).not.toContain(
             foreignMismatch.id,
           );
@@ -409,17 +1273,16 @@ describe('Consultas autenticadas do participante (E2E)', () => {
         .set('Authorization', bearer(participant.token))
         .expect(200)
         .expect(({ body }) => {
-          expect(body.map((visit: { status: string }) => visit.status)).toEqual([
-            'Realizada',
-            'Ausente',
-            'Cancelada',
+          expect(body.map((visit: { status: string }) => visit.status)).toEqual(
+            ['Realizada', 'Ausente', 'Cancelada'],
+          );
+          expect(
+            body.map((visit: { scheduledAt: string }) => visit.scheduledAt),
+          ).toEqual([
+            '2030-01-15T11:00:00.000Z',
+            '2030-01-15T10:00:00.000Z',
+            '2030-01-15T09:00:00.000Z',
           ]);
-          expect(body.map((visit: { scheduledAt: string }) => visit.scheduledAt))
-            .toEqual([
-              '2030-01-15T11:00:00.000Z',
-              '2030-01-15T10:00:00.000Z',
-              '2030-01-15T09:00:00.000Z',
-            ]);
           expect(body[0]).not.toHaveProperty('observation');
           expect(body[0]).not.toHaveProperty('results');
           expect(body[0]).not.toHaveProperty('email');
@@ -492,7 +1355,9 @@ describe('Consultas autenticadas do participante (E2E)', () => {
       .expect(400);
     for (const key of ['userId', 'candidateId', 'participationId']) {
       await request(api())
-          .get(`/me/visits?scope=history&${key}=00000000-0000-4000-8000-000000000001`)
+        .get(
+          `/me/visits?scope=history&${key}=00000000-0000-4000-8000-000000000001`,
+        )
         .set('Authorization', bearer(participant.token))
         .expect(400);
     }

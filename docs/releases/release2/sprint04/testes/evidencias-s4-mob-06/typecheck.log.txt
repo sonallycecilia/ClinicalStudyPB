@@ -1,0 +1,6 @@
+Comando: cd mobile; npm.cmd exec -- tsc --noEmit
+Data: 2026-12-08
+Branch: mobile-integracao-2
+SHA: 9af9fe0d1ce5f2d3966512e55ea5dbdbb134da39
+
+Resultado: aprovado, sem saída de erros.

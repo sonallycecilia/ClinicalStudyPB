@@ -535,6 +535,266 @@ describe('Participantes e visitas agendadas (E2E)', () => {
     ).toBe('VISIT_ALREADY_SCHEDULED');
   });
 
+  it('edita visitas previstas conforme D09 e preserva atividades, agendamentos e resultados', async () => {
+    const study = await createStudy('S3C-BE-04 edição');
+    const anotherStudy = await createStudy('S3C-BE-04 outro estudo');
+    const plannedVisit = await createPlannedVisit(study.id);
+    const previousActivity = await createActivity(
+      study.id,
+      plannedVisit.id,
+      'Atividade original',
+    );
+    const endpoint = `/studies/${study.id}/visits/${plannedVisit.id}`;
+    const unbookedEdit = await request(api())
+      .patch(endpoint)
+      .set('Authorization', bearer(researcherToken))
+      .send({
+        name: 'Consulta pré-agendamento',
+        order: 2,
+        intervalDays: 21,
+        description: 'Atualizada antes do agendamento.',
+      })
+      .expect(200);
+    expect(unbookedEdit.body).toMatchObject({
+      name: 'Consulta pré-agendamento',
+      order: 2,
+      intervalDays: 21,
+      description: 'Atualizada antes do agendamento.',
+    });
+    const addedBeforeSchedule = await createActivity(
+      study.id,
+      plannedVisit.id,
+      'Atividade acrescentada antes do agendamento',
+    );
+    const participant = await createParticipant(study.id, 'Participante S3C-BE-04');
+
+    await request(api())
+      .patch(endpoint)
+      .set('Authorization', bearer(researcherToken))
+      .send({})
+      .expect(422);
+    await request(api())
+      .patch(endpoint)
+      .set('Authorization', bearer(researcherToken))
+      .send({ name: 'Nome inválido', unexpected: true })
+      .expect(422);
+    await request(api())
+      .patch(endpoint)
+      .set('Authorization', bearer(researcherToken))
+      .send({ order: 0 })
+      .expect(422);
+    await request(api())
+      .post(`/studies/${study.id}/visits/${plannedVisit.id}/activities`)
+      .set('Authorization', bearer(researcherToken))
+      .send({ name: '   ', type: 'Exame' })
+      .expect(422);
+    await request(api())
+      .patch(`/studies/${anotherStudy.id}/visits/${plannedVisit.id}`)
+      .set('Authorization', bearer(researcherToken))
+      .send({ name: 'Visita externa' })
+      .expect(404);
+    for (const token of [coordinatorToken, adminToken, participantToken, otherResearcherToken]) {
+      await request(api())
+        .patch(endpoint)
+        .set('Authorization', bearer(token))
+        .send({ name: 'Alteração não autorizada' })
+        .expect(403);
+      await request(api())
+        .post(`${endpoint}/activities`)
+        .set('Authorization', bearer(token))
+        .send({ name: 'Atividade não autorizada', type: 'Exame' })
+        .expect(403);
+    }
+    await request(api()).patch(endpoint).send({ name: 'Sem sessão' }).expect(401);
+    await request(api())
+      .post(`${endpoint}/activities`)
+      .send({ name: 'Sem sessão', type: 'Exame' })
+      .expect(401);
+    for (const missingVisitId of [
+      plannedVisit.id,
+      '00000000-0000-4000-8000-000000000099',
+    ]) {
+      await request(api())
+        .post(`/studies/${anotherStudy.id}/visits/${missingVisitId}/activities`)
+        .set('Authorization', bearer(researcherToken))
+        .send({ name: 'Visita alheia ou inexistente', type: 'Exame' })
+        .expect(404);
+      await request(api())
+        .patch(`/studies/${anotherStudy.id}/visits/${missingVisitId}`)
+        .set('Authorization', bearer(researcherToken))
+        .send({ name: 'Visita alheia ou inexistente' })
+        .expect(404);
+    }
+
+    const scheduled = await schedule(
+      study.id,
+      participant.participationId,
+      plannedVisit.id,
+    ).expect(201);
+    await updateScheduledVisitAs(researcherToken, study.id, scheduled.body.id, {
+      status: 'Realizada',
+      realizedAt: '2025-03-16T13:40:00Z',
+    }).expect(200);
+    await request(api())
+      .post(`/studies/${study.id}/scheduled-visits/${scheduled.body.id}/results`)
+      .set('Authorization', bearer(researcherToken))
+      .send({ activityId: previousActivity.id, value: 'Resultado original' })
+      .expect(201);
+
+    const database = fixture.app.get(DatabaseService);
+    const persistedHistory = () => database.query(
+      `SELECT to_jsonb(v) AS visit,
+              (SELECT jsonb_agg(to_jsonb(r) ORDER BY r.id_resultado)
+               FROM resultados_avaliacao r WHERE r.id_visita = v.id_visita) AS results
+       FROM visitas v WHERE v.id_visita = $1`,
+      [scheduled.body.id],
+    );
+    const historyBefore = await persistedHistory();
+
+    const updated = await request(api())
+      .patch(endpoint)
+      .set('Authorization', bearer(researcherToken))
+      .send({
+        name: 'Consulta de retorno',
+        intervalDays: 30,
+        description: 'Descrição atualizada.',
+      })
+      .expect(200);
+    expect(updated.body).toMatchObject({
+      id: plannedVisit.id,
+      studyId: study.id,
+      name: 'Consulta de retorno',
+      order: 2,
+      intervalDays: 30,
+      description: 'Descrição atualizada.',
+    });
+
+    await request(api())
+      .get(endpoint)
+      .set('Authorization', bearer(researcherToken))
+      .expect(200)
+      .expect(({ body }) => expect(body).toEqual(updated.body));
+    await request(api())
+      .get(`/studies/${study.id}/visits/${plannedVisit.id}/activities`)
+      .set('Authorization', bearer(researcherToken))
+      .expect(200)
+      .expect(({ body }) => expect(body).toEqual([previousActivity, addedBeforeSchedule]));
+    await request(api())
+      .get(`/studies/${study.id}/scheduled-visits/${scheduled.body.id}/results`)
+      .set('Authorization', bearer(researcherToken))
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.scheduledVisitId).toBe(scheduled.body.id);
+        expect(body.activities[0]).toMatchObject({
+          activityId: previousActivity.id,
+          result: { value: 'Resultado original' },
+        });
+      });
+
+    const blockedOrder = await request(api())
+      .patch(endpoint)
+      .set('Authorization', bearer(researcherToken))
+      .send({ name: 'Não deve persistir', order: 2 })
+      .expect(422);
+    expect(blockedOrder.body.code).toBe('VISIT_ORDER_LOCKED');
+    await request(api())
+      .get(endpoint)
+      .set('Authorization', bearer(researcherToken))
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.name).toBe('Consulta de retorno');
+        expect(body.order).toBe(2);
+      });
+    const blockedActivity = await request(api())
+      .post(`/studies/${study.id}/visits/${plannedVisit.id}/activities`)
+      .set('Authorization', bearer(researcherToken))
+      .send({ name: 'Atividade tardia', type: 'Exame' })
+      .expect(422);
+    expect(blockedActivity.body.code).toBe('VISIT_ALREADY_SCHEDULED');
+    expect((await persistedHistory()).rows).toEqual(historyBefore.rows);
+
+    const cancelledVisit = await createPlannedVisit(
+      study.id,
+      'Visita com agendamento cancelado',
+      3,
+    );
+    await createActivity(study.id, cancelledVisit.id, 'Atividade existente');
+    const cancelledSchedule = await schedule(
+      study.id,
+      participant.participationId,
+      cancelledVisit.id,
+    ).expect(201);
+    await updateScheduledVisitAs(
+      researcherToken,
+      study.id,
+      cancelledSchedule.body.id,
+      { status: 'Cancelada' },
+    ).expect(200);
+    await request(api())
+      .post(`/studies/${study.id}/visits/${cancelledVisit.id}/activities`)
+      .set('Authorization', bearer(researcherToken))
+      .send({ name: 'Atividade após cancelamento', type: 'Exame' })
+      .expect(422);
+
+    const closedStudy = await createStudy('S3C-BE-04 estudo encerrado');
+    const closedVisit = await createPlannedVisit(closedStudy.id);
+    await request(api())
+      .patch(`/studies/${closedStudy.id}/status`)
+      .set('Authorization', bearer(researcherToken))
+      .send({ status: 'execução' })
+      .expect(200);
+    await request(api())
+      .patch(`/studies/${closedStudy.id}/status`)
+      .set('Authorization', bearer(researcherToken))
+      .send({ status: 'encerrado' })
+      .expect(200);
+    await request(api())
+      .patch(`/studies/${closedStudy.id}/visits/${closedVisit.id}`)
+      .set('Authorization', bearer(researcherToken))
+      .send({ name: 'Bloqueada após encerramento' })
+      .expect(422);
+    await request(api())
+      .post(`/studies/${closedStudy.id}/visits/${closedVisit.id}/activities`)
+      .set('Authorization', bearer(researcherToken))
+      .send({ name: 'Bloqueada após encerramento', type: 'Exame' })
+      .expect(422);
+  });
+
+  it('serializa edição e inclusão de atividades com agendamento concorrente', async () => {
+    const study = await createStudy('S3C-BE-04 corrida concorrente');
+    const participant = await createParticipant(study.id, 'Participante concorrente edição');
+    const plannedVisit = await createPlannedVisit(study.id);
+    await createActivity(study.id, plannedVisit.id, 'Atividade base');
+    const endpoint = `/studies/${study.id}/visits/${plannedVisit.id}`;
+
+    const [edit, addActivity, scheduled] = await Promise.all([
+      request(api())
+        .patch(endpoint)
+        .set('Authorization', bearer(researcherToken))
+        .send({ order: 2 }),
+      request(api())
+        .post(`${endpoint}/activities`)
+        .set('Authorization', bearer(researcherToken))
+        .send({ name: 'Atividade concorrente', type: 'Exame' }),
+      schedule(study.id, participant.participationId, plannedVisit.id),
+    ]);
+
+    expect([200, 422]).toContain(edit.status);
+    expect([201, 422]).toContain(addActivity.status);
+    expect(scheduled.status).toBe(201);
+    const activities = await request(api())
+      .get(`${endpoint}/activities`)
+      .set('Authorization', bearer(researcherToken))
+      .expect(200);
+    expect(activities.body).toHaveLength(addActivity.status === 201 ? 2 : 1);
+    if (edit.status === 422) {
+      expect(edit.body.code).toBe('VISIT_ORDER_LOCKED');
+    }
+    if (addActivity.status === 422) {
+      expect(addActivity.body.code).toBe('VISIT_ALREADY_SCHEDULED');
+    }
+  });
+
   it('compara data de agendamento com os dias civis de Brasília nas fronteiras de inclusão e encerramento', async () => {
     const study = await createStudy(
       'E02 datas civis de Brasília',
@@ -1123,7 +1383,8 @@ describe('Participantes e visitas agendadas (E2E)', () => {
 
   it('permite leitura X02/X03 ao Coordenador sem liberar escrita e aplica estados de estudo', async () => {
     const study = await createStudy('D01 leitura pelo Coordenador');
-    const visit = await createPlannedVisit(study.id);
+    const visit = await createPlannedVisit(study.id, 'Consulta posterior', 2);
+    await createPlannedVisit(study.id, 'Consulta inicial', 1);
     await request(api())
       .post(`/studies/${study.id}/visits/${visit.id}/activities`)
       .set('Authorization', bearer(researcherToken))
@@ -1133,11 +1394,63 @@ describe('Participantes e visitas agendadas (E2E)', () => {
     await request(api())
       .get(`/studies/${study.id}/visits`)
       .set('Authorization', bearer(coordinatorToken))
+      .expect(403);
+    await request(api())
+      .put(`/studies/${study.id}/coordinators/${coordinator.id}`)
+      .set('Authorization', bearer(adminToken))
       .expect(200);
+    await request(api())
+      .get(`/studies/${study.id}/visits`)
+      .set('Authorization', bearer(coordinatorToken))
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.map((plannedVisit: { order: number }) => plannedVisit.order)).toEqual([1, 2]);
+        expect(body[1]).toMatchObject({
+          id: visit.id,
+          studyId: study.id,
+          name: 'Consulta posterior',
+          order: 2,
+          intervalDays: 14,
+          description: 'Visita de acompanhamento.',
+        });
+      });
+    await request(api())
+      .get(`/studies/${study.id}/visits`)
+      .set('Authorization', bearer(researcherToken))
+      .expect(200);
+    await request(api())
+      .get(`/studies/${study.id}/visits`)
+      .set('Authorization', bearer(otherResearcherToken))
+      .expect(403);
+    await request(api())
+      .get(`/studies/${study.id}/visits`)
+      .set('Authorization', bearer(adminToken))
+      .expect(403);
+    await request(api())
+      .get(`/studies/${study.id}/visits`)
+      .set('Authorization', bearer(participantToken))
+      .expect(403);
+    await request(api()).get(`/studies/${study.id}/visits`).expect(401);
+    await request(api())
+      .get(`/studies/${study.id}/visits`)
+      .set('Authorization', 'Bearer invalid')
+      .expect(401);
+    await request(api())
+      .get('/studies/invalido/visits')
+      .set('Authorization', bearer(coordinatorToken))
+      .expect(400);
+    await request(api())
+      .get('/studies/00000000-0000-4000-8000-000000000099/visits')
+      .set('Authorization', bearer(coordinatorToken))
+      .expect(404);
     await request(api())
       .get(`/studies/${study.id}/visits/${visit.id}/activities`)
       .set('Authorization', bearer(coordinatorToken))
       .expect(200);
+    await request(api())
+      .get(`/studies/${study.id}/visits/${visit.id}`)
+      .set('Authorization', bearer(coordinatorToken))
+      .expect(403);
     await request(api())
       .post(`/studies/${study.id}/visits`)
       .set('Authorization', bearer(coordinatorToken))
@@ -1149,10 +1462,24 @@ describe('Participantes e visitas agendadas (E2E)', () => {
       .send({ name: 'Atividade proibida', type: 'Exame' })
       .expect(403);
 
+    const planningStudy = await request(api())
+      .post('/studies')
+      .set('Authorization', bearer(researcherToken))
+      .send({ ...studyInput, title: 'D01 estudo em planejamento' })
+      .expect(201);
+    await request(api())
+      .get(`/studies/${planningStudy.body.id}/visits`)
+      .set('Authorization', bearer(coordinatorToken))
+      .expect(403);
+
     await request(api())
       .patch(`/studies/${study.id}/status`)
       .set('Authorization', bearer(researcherToken))
       .send({ status: 'execução' })
+      .expect(200);
+    await request(api())
+      .get(`/studies/${study.id}/visits`)
+      .set('Authorization', bearer(coordinatorToken))
       .expect(200);
     await request(api())
       .patch(`/studies/${study.id}/status`)

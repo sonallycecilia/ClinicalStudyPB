@@ -166,6 +166,23 @@ export class StudiesService {
     return study;
   }
 
+  async assertAssignedTeamStudyReadAccess(id: string, userId: string, resourceLabel?: string) {
+    const study = await this.assertTeamStudyReadAccess(id, userId, resourceLabel);
+    const { rows: [authorized] } = await this.database.query(
+      `SELECT 1 FROM usuarios u JOIN estudos e ON e.id_estudo = $1
+       WHERE u.id_usuario = $2 AND u.status = 'Ativo' AND (
+         (u.perfil = 'Pesquisador' AND e.id_pesquisador = u.id_usuario)
+         OR (u.perfil = 'Coordenador' AND EXISTS (
+           SELECT 1 FROM estudos_coordenadores ec
+           WHERE ec.id_estudo = e.id_estudo AND ec.id_coordenador = u.id_usuario
+         ))
+       )`,
+      [id, userId],
+    );
+    if (!authorized) throw new ForbiddenException('Estudo fora do escopo da conta.');
+    return study;
+  }
+
   async assertTeamStudyWriteAccess(id: string, userId: string): Promise<Study> {
     const user = await this.usersService.findById(userId);
     if (user.status !== 'Ativo' || !['Pesquisador', 'Coordenador'].includes(user.role)) {
@@ -334,17 +351,19 @@ export class StudiesService {
       );
     }
 
-    const { rows } = await this.database.query<StudyRow>(
-      `UPDATE estudos
-       SET status = $4
-       WHERE id_estudo = $1 AND id_pesquisador = $2 AND status = $3
-       RETURNING ${RETURNING_STUDY_COLUMNS}`,
-      [id, researcherId, current.status, nextStatus],
-    );
-    if (!rows[0]) {
-      throw new BadRequestException('O estado do estudo foi alterado por outra solicitação. Tente novamente.');
-    }
-    return toStudy(rows[0], researcher.name);
+    return this.database.transaction(async (client) => {
+      const { rows } = await client.query<StudyRow>(
+        `UPDATE estudos
+         SET status = $4
+         WHERE id_estudo = $1 AND id_pesquisador = $2 AND status = $3
+         RETURNING ${RETURNING_STUDY_COLUMNS}`,
+        [id, researcherId, current.status, nextStatus],
+      );
+      if (!rows[0]) {
+        throw new BadRequestException('O estado do estudo foi alterado por outra solicitação. Tente novamente.');
+      }
+      return toStudy(rows[0], researcher.name);
+    }, researcherId);
   }
 
   async assertStudyCanBeModified(id: string, researcherId: string): Promise<Study> {

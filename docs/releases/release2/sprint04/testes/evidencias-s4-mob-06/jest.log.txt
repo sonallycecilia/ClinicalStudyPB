@@ -1,0 +1,10 @@
+Comando: cd mobile; npm.cmd exec -- jest --runInBand
+Data: 2026-12-08
+Branch: mobile-integracao-2
+SHA: 9af9fe0d1ce5f2d3966512e55ea5dbdbb134da39
+
+Test Suites: 20 passed, 20 total
+Tests:       198 passed, 198 total
+Snapshots:   0 total
+Time:        116.23 s
+Ran all test suites.

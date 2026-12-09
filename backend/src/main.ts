@@ -3,6 +3,7 @@ import { loadEnvFile } from 'node:process';
 import { existsSync } from 'node:fs';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
+import { getCorsOptions } from './cors.config.js';
 
 if (existsSync('.env')) {
   loadEnvFile('.env');
@@ -11,11 +12,7 @@ if (existsSync('.env')) {
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.enableShutdownHooks();
-  app.enableCors({
-    origin: [process.env.WEB_ORIGIN ?? 'http://localhost:5173', process.env.MOBILE_WEB_ORIGIN ?? 'http://localhost:8081'],
-    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
-  });
+  app.enableCors(getCorsOptions());
   const swaggerConfig = new DocumentBuilder()
     .setTitle('ClinicalStudyPB API')
     .setDescription(

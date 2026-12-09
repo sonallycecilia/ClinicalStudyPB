@@ -1,0 +1,23 @@
+
+> clinicalstudypb-api@0.0.1 db:migrate
+> node scripts/migrate.mjs
+
+Aplicada: 001_create_usuarios.sql
+Aplicada: 002_create_sessoes.sql
+Aplicada: 003_create_estudos.sql
+Aplicada: 004_create_status_estudos.sql
+Aplicada: 005_create_criterios_elegibilidade.sql
+Aplicada: 006_create_visitas_previstas.sql
+Aplicada: 007_create_atividades_visita.sql
+Aplicada: 008_create_candidatos.sql
+Aplicada: 009_avaliacoes_elegibilidade.sql
+Aplicada: 010_consentimentos.sql
+Aplicada: 011_participacoes_estudo.sql
+Aplicada: 012_create_visitas.sql
+Aplicada: 013_resultados_avaliacao.sql
+Aplicada: 014_create_solicitacoes_visita.sql
+Aplicada: 015_create_auditoria.sql
+Aplicada: 016_normalize_status_estudos.sql
+Aplicada: 017_activity_order.sql
+Aplicada: 018_aceites_participante.sql
+Banco atualizado.

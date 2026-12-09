@@ -1,0 +1,16 @@
+
+> clinicalstudypb-api@0.0.1 db:seed:demo
+> node scripts/seed-demo.mjs
+
+file:///C:/dev/ClinicalStudyPB/backend/scripts/seed-demo.mjs:8
+  throw new Error('Seed fictício exige ALLOW_DEMO_SEED=true e ambiente fora de produção.');
+        ^
+
+Error: Seed fictício exige ALLOW_DEMO_SEED=true e ambiente fora de produção.
+    at file:///C:/dev/ClinicalStudyPB/backend/scripts/seed-demo.mjs:8:9
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.13.1

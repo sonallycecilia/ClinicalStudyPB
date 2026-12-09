@@ -1,3 +1,4 @@
+import type { WithdrawalRequestResponseDto } from './withdrawal-request.dto.js';
 import type { StudyStatus } from './study.types.js';
 import type {
   ParticipationStatus,
@@ -27,6 +28,8 @@ export interface ParticipantStudy {
   participationStatus: ParticipationStatus;
   includedAt: string;
   withdrawnAt: string | null;
+  withdrawalReason: string | null;
+  withdrawalRequest: WithdrawalRequestResponseDto | null;
   study: ParticipantStudyDetails;
 }
 
@@ -40,4 +43,12 @@ export interface ParticipantVisit {
   scheduledAt: string;
   status: ScheduledVisitStatus;
   realizedAt: string | null;
+  scheduledDate: string;
+  attendanceConfirmed: boolean;
+  confirmedAt: string | null;
+  latestRescheduleRequest: {
+    requestId: string;
+    requestStatus: string;
+    suggestedDate: string | null;
+  } | null;
 }

@@ -2,16 +2,38 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import * as SecureStore from 'expo-secure-store';
 import { router } from 'expo-router';
-import { participantVisitsService, type Visit, visitsForScope } from '../../visits/participantVisitsApi';
+import { participantVisitsService, type Visit, type VisitConfirmationResponse, visitsForScope } from '../../visits/participantVisitsApi';
 import { HttpError } from '../../api/http';
 import { visits } from '../../../tests/fixtures/visits';
-import { completeFirstAccess } from '../../../tests/fixtures/completeFirstAccess';
+
+const mockCreateReschedule = jest.fn<(input: {
+  scheduledVisitId: string;
+  reason: string;
+  suggestedDate: string;
+}) => Promise<unknown>>();
 
 jest.mock('../../visits/participantVisitsApi', () => ({
   ...jest.requireActual<typeof import('../../visits/participantVisitsApi')>('../../visits/participantVisitsApi'),
-  participantVisitsService: { listForAuthenticatedParticipant: jest.fn() },
+  participantVisitsService: { listForAuthenticatedParticipant: jest.fn(), confirmAttendance: jest.fn() },
+}));
+jest.mock('../../visits/participantRescheduleApi', () => ({
+  ...jest.requireActual<typeof import('../../visits/participantRescheduleApi')>('../../visits/participantRescheduleApi'),
+  createParticipantRescheduleService: () => ({
+    simulated: false,
+    createRequest: (input: { scheduledVisitId: string; reason: string; suggestedDate: string }) => mockCreateReschedule(input),
+  }),
+}));
+jest.mock('../../consent/participantStudyConsentApi', () => ({
+  ...jest.requireActual<typeof import('../../consent/participantStudyConsentApi')>('../../consent/participantStudyConsentApi'),
+  participantStudyConsentService: {
+    getForStudy: jest.fn(async (_client, studyId) => ({
+      estudo_id: studyId, versao: '1.0', texto: 'Termo de teste.', estado: 'aceito', aceito_em: '2026-11-26T12:00:00.000Z',
+    })),
+    registerAcceptance: jest.fn(),
+  },
 }));
 const listMock = jest.mocked(participantVisitsService.listForAuthenticatedParticipant);
+const confirmMock = jest.mocked(participantVisitsService.confirmAttendance);
 
 jest.mock('expo-secure-store');
 jest.setTimeout(30000);
@@ -24,6 +46,8 @@ beforeEach(() => {
   process.env.EXPO_PUBLIC_API_URL = 'http://localhost:3000';
   fetchMock.mockReset();
   listMock.mockReset().mockRejectedValue(new HttpError(404));
+  confirmMock.mockReset();
+  mockCreateReschedule.mockReset().mockRejectedValue(new Error('Falha simulada no serviço.'));
   jest.mocked(SecureStore.getItemAsync).mockReset().mockResolvedValue(null);
 });
 afterEach(() => {
@@ -37,11 +61,31 @@ async function openVisits() {
   jest.mocked(SecureStore.getItemAsync).mockResolvedValue('saved-token');
   fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => user } as Response);
   const app = await renderRouter('./src/app', { initialUrl: '/' });
-  await completeFirstAccess();
   await waitFor(() => expect(app.getPathname()).toBe('/'));
   await fireEvent.press(screen.getByRole('tab', { name: 'Visitas' }));
   await waitFor(() => expect(app.getPathname()).toBe('/visitas'));
   return app;
+}
+
+async function openRescheduleForm() {
+  listMock.mockImplementation(async scope => visitsForScope(visits, scope));
+  const app = await openVisits();
+  await fireEvent.press(await screen.findByRole('button', { name: 'Ver detalhes de Visita A' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Solicitar reagendamento' }));
+  await waitFor(() => expect(app.getPathname()).toBe('/visitas/1/reagendar'));
+  return app;
+}
+
+async function fillRescheduleForm() {
+  await fireEvent.press(screen.getByRole('button', { name: /Preferência de nova data/ }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Próximo mês' }));
+  const nextMonth = new Date();
+  nextMonth.setDate(1);
+  nextMonth.setMonth(nextMonth.getMonth() + 1);
+  const suggestedDate = `${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, '0')}-${String(nextMonth.getDate()).padStart(2, '0')}`;
+  await fireEvent.press(screen.getByRole('button', { name: `Selecionar ${nextMonth.toLocaleDateString('pt-BR')}` }));
+  await fireEvent.changeText(screen.getByLabelText('Motivo'), 'Motivo de teste.');
+  return suggestedDate;
 }
 
 describe('Visitas — navegação autenticada', () => {
@@ -59,7 +103,6 @@ describe('Visitas — navegação autenticada', () => {
     jest.mocked(SecureStore.getItemAsync).mockResolvedValue('saved-token');
     fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => user } as Response);
     const app = await renderRouter('./src/app', { initialUrl: '/visitas' });
-    await completeFirstAccess();
     await waitFor(() => expect(app.getPathname()).toBe('/'));
     await fireEvent.press(screen.getByRole('tab', { name: 'Visitas' }));
     await waitFor(() => expect(app.getPathname()).toBe('/visitas'));
@@ -68,35 +111,72 @@ describe('Visitas — navegação autenticada', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it('navega por detalhes, confirmação, reagendamento, calendário e histórico sem enviar operações', async () => {
+  it('navega por detalhes, confirma presença, solicita reagendamento pendente e preserva a visita original', async () => {
     listMock.mockImplementation(async scope => visitsForScope(visits, scope));
+    confirmMock.mockResolvedValue({
+      scheduledVisitId: 1,
+      scheduledDate: '2026-11-29',
+      status: 'Agendada',
+      attendanceConfirmed: true,
+      confirmedAt: '2026-11-22T12:30:00.000Z',
+    });
     const app = await openVisits();
     await fireEvent.press(await screen.findByRole('button', { name: 'Ver detalhes de Visita A' }));
     await waitFor(() => expect(app.getPathname()).toBe('/visitas/1'));
     expect(screen.getByText('Código TEST-1')).toBeTruthy();
     expect(screen.getByText('INSTRUÇÕES DE PREPARO')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar presença' }));
+    await waitFor(() => expect(app.getPathname()).toBe('/visitas/1/confirmar'));
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar presença' }));
-    expect(screen.getByText('Funcionalidade em desenvolvimento. Nenhuma solicitação foi enviada.')).toBeTruthy();
-    expect(screen.queryByText('Presença confirmada')).toBeNull();
+    expect(await screen.findByText('Presença confirmada')).toBeTruthy();
+    expect(confirmMock).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Confirmar presença' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar aos detalhes' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Solicitar reagendamento' }));
     await waitFor(() => expect(app.getPathname()).toBe('/visitas/1/reagendar'));
     expect(screen.getByText(/A visita atual permanece válida/)).toBeTruthy();
+    expect(screen.getByText('Informe o motivo do pedido.')).toBeTruthy();
+    expect(screen.getByText('Selecione uma nova data.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Enviar solicitação' }).props.accessibilityState.disabled).toBe(true);
     await fireEvent.press(screen.getByRole('button', { name: /Preferência de nova data/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'Próximo mês' }));
     const nextMonth = new Date();
     nextMonth.setDate(1);
     nextMonth.setMonth(nextMonth.getMonth() + 1);
+    const suggestedDate = `${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, '0')}-${String(nextMonth.getDate()).padStart(2, '0')}`;
     await fireEvent.press(screen.getByRole('button', { name: `Selecionar ${nextMonth.toLocaleDateString('pt-BR')}` }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Período, Selecione' }));
-    await fireEvent.press(screen.getByRole('radio', { name: 'Manhã' }));
-    await fireEvent.changeText(screen.getByLabelText('Motivo opcional'), 'Preferência de horário para transporte.');
-    await fireEvent.press(screen.getByRole('button', { name: 'Enviar solicitação' }));
-    expect(screen.getByText('Funcionalidade em desenvolvimento. Nenhuma solicitação foi enviada.')).toBeTruthy();
-    expect(screen.queryByText('Reagendamento solicitado')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Motivo'), '  Preferência de horário para transporte.  ');
+    let resolveReschedule!: (response: unknown) => void;
+    mockCreateReschedule.mockReturnValue(new Promise(resolve => { resolveReschedule = resolve; }));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Enviar solicitação' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Enviar solicitação' }));
+    });
+    expect(screen.getByText('Enviando solicitação...')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Enviando...' }).props.accessibilityState).toEqual({ disabled: true, busy: true });
+    expect(mockCreateReschedule).toHaveBeenCalledTimes(1);
+    await act(async () => { resolveReschedule({
+      requestId: 81,
+      scheduledVisitId: '1',
+      requestStatus: 'Pendente',
+      scheduledDate: '2026-11-29',
+      suggestedDate,
+    }); });
+    expect(await screen.findByText('Solicitação enviada.')).toBeTruthy();
+    expect(mockCreateReschedule).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Protocolo: 81')).toBeTruthy();
+    expect(screen.getByText(`Data sugerida: ${suggestedDate.split('-').reverse().join('/')}`)).toBeTruthy();
+    expect(mockCreateReschedule).toHaveBeenCalledWith({
+      scheduledVisitId: '1',
+      reason: 'Preferência de horário para transporte.',
+      suggestedDate,
+    });
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar aos detalhes' }));
     expect(screen.getByText('Agendada')).toBeTruthy();
+    expect(screen.getByText('Presença confirmada')).toBeTruthy();
+    expect(screen.getByText('Data vigente: 29/11/2026')).toBeTruthy();
+    expect(screen.getByText(`Data sugerida: ${suggestedDate.split('-').reverse().join('/')}`)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Solicitar reagendamento' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar para visitas' }));
     await fireEvent.press(screen.getByRole('tab', { name: 'Histórico' }));
     expect(await screen.findByText('Ausente')).toBeTruthy();
@@ -111,6 +191,120 @@ describe('Visitas — navegação autenticada', () => {
     expect(screen.getByRole('button', { name: 'Ver detalhes de Visita D' })).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(String(fetchMock.mock.calls[0][0])).toContain("/auth/me");
+  });
+
+  it('não envia reagendamento inválido e mantém a data vigente da visita', async () => {
+    await openRescheduleForm();
+    await fireEvent.changeText(screen.getByLabelText('Motivo'), 'Motivo preenchido sem data.');
+    const submit = screen.getByRole('button', { name: 'Enviar solicitação' });
+    expect(submit.props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(submit);
+    expect(mockCreateReschedule).not.toHaveBeenCalled();
+    expect(screen.getByText('Selecione uma nova data.')).toBeTruthy();
+    expect(screen.getByText(/29 Nov 2026/)).toBeTruthy();
+  });
+
+  it('mantém os campos após conflito e permite tentar novamente', async () => {
+    await openRescheduleForm();
+    const suggestedDate = await fillRescheduleForm();
+    mockCreateReschedule
+      .mockRejectedValueOnce(Object.assign(new Error('Já existe um pedido pendente.'), { status: 409 }))
+      .mockResolvedValueOnce({
+        requestId: 82,
+        scheduledVisitId: '1',
+        requestStatus: 'Pendente',
+        scheduledDate: '2026-11-29',
+        suggestedDate,
+      });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar solicitação' }));
+    expect(await screen.findByText('Já existe um pedido pendente.')).toBeTruthy();
+    expect(screen.getByLabelText('Motivo').props.value).toBe('Motivo de teste.');
+
+    await fireEvent.changeText(screen.getByLabelText('Motivo'), 'Motivo atualizado.');
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar solicitação' }));
+    expect(await screen.findByText('Solicitação enviada.')).toBeTruthy();
+    expect(mockCreateReschedule).toHaveBeenCalledTimes(2);
+  });
+
+  it('não apresenta resposta inválida como sucesso e permite corrigir uma tentativa', async () => {
+    await openRescheduleForm();
+    const suggestedDate = await fillRescheduleForm();
+    mockCreateReschedule
+      .mockResolvedValueOnce({
+        requestId: 83,
+        scheduledVisitId: 'outra-visita',
+        requestStatus: 'Pendente',
+        scheduledDate: '2026-11-29',
+        suggestedDate,
+      })
+      .mockResolvedValueOnce({
+        requestId: 84,
+        scheduledVisitId: '1',
+        requestStatus: 'Pendente',
+        scheduledDate: '2026-11-29',
+        suggestedDate,
+      });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar solicitação' }));
+    expect(await screen.findByText('O serviço retornou dados inválidos para o pedido. Tente novamente.')).toBeTruthy();
+    expect(screen.queryByText(/Pedido de reagendamento pendente/)).toBeNull();
+    expect(screen.getByLabelText('Motivo').props.value).toBe('Motivo de teste.');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar solicitação' }));
+    expect(await screen.findByText('Solicitação enviada.')).toBeTruthy();
+  });
+
+  it('sair do formulário antes do envio não cria pedido', async () => {
+    const app = await openRescheduleForm();
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar aos detalhes' }));
+    await waitFor(() => expect(app.getPathname()).toBe('/visitas/1'));
+    expect(mockCreateReschedule).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Solicitar reagendamento' })).toBeTruthy();
+  });
+
+  it('falha sem confirmar, permite retry e protege duplo toque', async () => {
+    listMock.mockImplementation(async scope => visitsForScope(visits, scope));
+    let resolve!: (value: VisitConfirmationResponse) => void;
+    confirmMock
+      .mockRejectedValueOnce(new Error('falha'))
+      .mockReturnValueOnce(new Promise(done => { resolve = done; }));
+    const app = await openVisits();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ver detalhes de Visita A' }));
+    await waitFor(() => expect(app.getPathname()).toBe('/visitas/1'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar presença' }));
+    await waitFor(() => expect(app.getPathname()).toBe('/visitas/1/confirmar'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar presença' }));
+    expect(await screen.findByText('Não foi possível confirmar sua presença. Tente novamente.')).toBeTruthy();
+    expect(screen.queryByText('Presença confirmada')).toBeNull();
+    await act(async () => {
+      const retry = screen.getByRole('button', { name: 'Confirmar presença' });
+      fireEvent.press(retry);
+      fireEvent.press(retry);
+    });
+    expect(confirmMock).toHaveBeenCalledTimes(2);
+    await act(async () => { resolve({
+      scheduledVisitId: 1,
+      scheduledDate: '2026-11-29',
+      status: 'Agendada',
+      attendanceConfirmed: true,
+      confirmedAt: '2026-11-22T12:30:00.000Z',
+    }); });
+    expect(await screen.findByText('Presença confirmada')).toBeTruthy();
+  });
+
+  it('recupera indicação confirmada em nova listagem e não mostra em visitas realizadas', async () => {
+    listMock.mockImplementation(async scope => visitsForScope(
+      scope === 'upcoming'
+        ? [{ ...visits[0], attendanceConfirmed: true, confirmedAt: '2026-11-22T12:30:00.000Z' }]
+        : [{ ...visits[2], attendanceConfirmed: true, confirmedAt: '2026-11-22T12:30:00.000Z' }],
+      scope,
+    ));
+    await openVisits();
+    expect(await screen.findByText('Presença confirmada')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Histórico' }));
+    expect(await screen.findByText('Visita C')).toBeTruthy();
+    expect(screen.queryByText('Presença confirmada')).toBeNull();
   });
 
   it('mostra os dois escopos vazios, permite repetir erros e recupera sem dados locais', async () => {
