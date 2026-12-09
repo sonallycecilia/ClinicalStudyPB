@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Patch,
   Param,
@@ -50,6 +51,7 @@ import {
   ScheduledVisitResponseDto,
   RegisterWithdrawalRequestDto,
   UpdateScheduledVisitStatusRequestDto,
+  StudyCoordinatorResponseDto,
 } from '../swagger/api.models.js';
 import { ParticipantVisitsService } from './participant-visits.service.js';
 
@@ -91,20 +93,75 @@ export class ParticipantVisitsController {
     private readonly participantVisitsService: ParticipantVisitsService,
   ) {}
 
+  @Get('coordinators')
+  @Roles('Administrador')
+  @ApiOperation({ summary: 'Consultar o Coordenador vinculado a um estudo' })
+  @ApiOkResponse({
+    description: 'Retorna o Coordenador atual ou null quando o estudo não tem vínculo.',
+    type: StudyCoordinatorResponseDto,
+  })
+  @ApiBadRequestResponse({ description: 'O parâmetro studyId não é um UUID válido.', type: ApiErrorResponseDto })
+  @ApiUnauthorizedResponse({ description: 'Sessão ausente, inválida ou expirada.', type: ApiErrorResponseDto })
+  @ApiForbiddenResponse({ description: 'Somente Administradores podem consultar vínculos.', type: ApiErrorResponseDto })
+  @ApiNotFoundResponse({ description: 'Estudo não encontrado.', type: ApiErrorResponseDto })
+  getStudyCoordinator(
+    @Param('studyId', new ParseUUIDPipe()) studyId: string,
+  ) {
+    return this.participantVisitsService.getStudyCoordinator(studyId);
+  }
+
   @Put('coordinators/:coordinatorId')
   @Roles('Administrador')
-  @ApiOperation({ summary: 'Vincular um coordenador ativo ao estudo' })
-  @ApiOkResponse({ description: 'Vínculo registrado.' })
+  @ApiOperation({ summary: 'Atribuir ou substituir o Coordenador de um estudo' })
+  @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
+  @ApiParam({ name: 'coordinatorId', description: 'UUID do Coordenador ativo.', format: 'uuid' })
+  @ApiOkResponse({ description: 'Vínculo atribuído ou substituído atomicamente.', type: StudyCoordinatorResponseDto })
+  @ApiBadRequestResponse({ description: 'ID inválido, perfil diferente de Coordenador ou conta inativa.', type: ApiErrorResponseDto })
+  @ApiUnauthorizedResponse({ description: 'Sessão ausente, inválida ou expirada.', type: ApiErrorResponseDto })
+  @ApiForbiddenResponse({ description: 'Somente Administradores podem gerenciar vínculos.', type: ApiErrorResponseDto })
   @ApiNotFoundResponse({
-    description: 'Estudo ou coordenador ativo não encontrado.',
+    description: 'Estudo ou conta não encontrada.',
+    type: ApiErrorResponseDto,
+  })
+  @ApiConflictResponse({
+    description: 'Dados existentes do estudo contêm múltiplos Coordenadores.',
+    type: ApiErrorResponseDto,
   })
   assignCoordinator(
     @Param('studyId', new ParseUUIDPipe()) studyId: string,
     @Param('coordinatorId', new ParseUUIDPipe()) coordinatorId: string,
+    @Req() request: AuthenticatedRequest,
   ) {
     return this.participantVisitsService.assignCoordinator(
       studyId,
       coordinatorId,
+      request.user!.sub,
+    );
+  }
+
+  @Delete('coordinators')
+  @Roles('Administrador')
+  @ApiOperation({ summary: 'Remover o vínculo de Coordenador de um estudo' })
+  @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
+  @ApiOkResponse({
+    description: 'Vínculo removido; os registros históricos do estudo são preservados.',
+    type: StudyCoordinatorResponseDto,
+  })
+  @ApiBadRequestResponse({ description: 'O parâmetro studyId não é um UUID válido.', type: ApiErrorResponseDto })
+  @ApiUnauthorizedResponse({ description: 'Sessão ausente, inválida ou expirada.', type: ApiErrorResponseDto })
+  @ApiForbiddenResponse({ description: 'Somente Administradores podem remover vínculos.', type: ApiErrorResponseDto })
+  @ApiNotFoundResponse({ description: 'Estudo não encontrado.', type: ApiErrorResponseDto })
+  @ApiConflictResponse({
+    description: 'Dados existentes do estudo contêm múltiplos Coordenadores.',
+    type: ApiErrorResponseDto,
+  })
+  removeStudyCoordinator(
+    @Param('studyId', new ParseUUIDPipe()) studyId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.participantVisitsService.removeStudyCoordinator(
+      studyId,
+      request.user!.sub,
     );
   }
 

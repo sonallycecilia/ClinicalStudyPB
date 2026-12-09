@@ -268,6 +268,43 @@ describe('PostgreSQL constraints for RF12–RF18 schema', () => {
     });
   });
 
+  describe('estudos_coordenadores — migration 026', () => {
+    it('permite vários estudos por Coordenador e bloqueia mais de um por estudo', async () => {
+      const users = fixture.app.get(UsersService);
+      const coordinator = await users.create({
+        name: 'Coordenador de Constraints',
+        email: `constraints-coordinator-${randomUUID()}@example.test`,
+        phone: '83999990003',
+        password: 'Senha123!',
+        role: 'Coordenador',
+      });
+      const otherCoordinator = await users.create({
+        name: 'Outro Coordenador de Constraints',
+        email: `constraints-other-coordinator-${randomUUID()}@example.test`,
+        phone: '83999990004',
+        password: 'Senha123!',
+        role: 'Coordenador',
+      });
+      const secondStudyId = await createStudy();
+
+      await database.query(
+        `INSERT INTO estudos_coordenadores (id_estudo, id_coordenador)
+         VALUES ($1, $2), ($3, $2)`,
+        [studyId, coordinator.id, secondStudyId],
+      );
+      await expect(
+        database.query(
+          `INSERT INTO estudos_coordenadores (id_estudo, id_coordenador)
+           VALUES ($1, $2)`,
+          [studyId, otherCoordinator.id],
+        ),
+      ).rejects.toMatchObject({
+        code: '23505',
+        constraint: 'estudos_coordenadores_estudo_unico',
+      });
+    });
+  });
+
   describe('atividades_visita — migrations 007 e 017', () => {
     it('rejeita ordem nula, ordem não positiva, ordem composta duplicada e visita prevista inexistente', async () => {
       await expect(

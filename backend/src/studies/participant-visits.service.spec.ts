@@ -112,6 +112,97 @@ describe('ParticipantVisitsService — RF12, RF13 e RF16', () => {
     );
   });
 
+  describe('gestão administrativa de Coordenadores', () => {
+    it('consulta um estudo sem vínculo como coordinator null', async () => {
+      database.query.mockResolvedValue({
+        rows: [{ studyId, coordinatorId: null, name: null, email: null }],
+        rowCount: 1,
+      });
+
+      await expect(service.getStudyCoordinator(studyId)).resolves.toEqual({
+        studyId,
+        coordinator: null,
+      });
+    });
+
+    it('substitui o vínculo sob lock e valida a conta dentro da transação', async () => {
+      database.query
+        .mockResolvedValueOnce({ rows: [{ id: studyId }], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 })
+        .mockResolvedValueOnce({
+          rows: [{
+            id: '00000000-0000-4000-8000-000000000007',
+            name: 'Coordenador válido',
+            email: 'coordenador@example.test',
+            role: 'Coordenador',
+            status: 'Ativo',
+          }],
+          rowCount: 1,
+        })
+        .mockResolvedValueOnce({ rows: [], rowCount: 1 });
+
+      await expect(
+        service.assignCoordinator(
+          studyId,
+          '00000000-0000-4000-8000-000000000007',
+          researcherId,
+        ),
+      ).resolves.toEqual({
+        studyId,
+        coordinator: {
+          id: '00000000-0000-4000-8000-000000000007',
+          name: 'Coordenador válido',
+          email: 'coordenador@example.test',
+        },
+      });
+
+      expect(database.transaction).toHaveBeenCalledTimes(1);
+      expect(database.query.mock.calls[0]?.[0]).toContain('FOR UPDATE');
+      expect(database.query.mock.calls[1]?.[0]).toContain('FOR UPDATE');
+      expect(database.query.mock.calls[2]?.[0]).toContain('FOR SHARE');
+      expect(database.query.mock.calls[3]?.[0]).toContain('ON CONFLICT (id_estudo)');
+      expect(database.query.mock.calls[3]?.[1]).toEqual([
+        studyId,
+        '00000000-0000-4000-8000-000000000007',
+      ]);
+    });
+
+    it('não substitui o Coordenador quando a conta tem perfil incompatível', async () => {
+      database.query
+        .mockResolvedValueOnce({ rows: [{ id: studyId }], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 })
+        .mockResolvedValueOnce({
+          rows: [{
+            id: researcherId,
+            name: 'Pesquisador',
+            email: 'pesquisador@example.test',
+            role: 'Pesquisador',
+            status: 'Ativo',
+          }],
+          rowCount: 1,
+        });
+
+      await expect(
+        service.assignCoordinator(studyId, researcherId, researcherId),
+      ).rejects.toThrow(BadRequestException);
+      expect(database.query).toHaveBeenCalledTimes(3);
+    });
+
+    it('bloqueia leitura ambígua sem escolher nem excluir vínculos existentes', async () => {
+      database.query.mockResolvedValue({
+        rows: [
+          { studyId, coordinatorId: researcherId, name: 'Um', email: 'um@example.test' },
+          { studyId, coordinatorId: participationId, name: 'Dois', email: 'dois@example.test' },
+        ],
+        rowCount: 2,
+      });
+
+      await expect(service.getStudyCoordinator(studyId)).rejects.toThrow(
+        'múltiplos Coordenadores',
+      );
+    });
+  });
+
   describe('E01 — listParticipants', () => {
     it('lista participantes do estudo e aplica o filtro de status', async () => {
       const participant = {

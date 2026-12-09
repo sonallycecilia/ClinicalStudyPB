@@ -37,6 +37,21 @@ import type {
 
 interface ParticipantRow extends QueryResultRow, Participant {}
 
+interface StudyCoordinatorRow extends QueryResultRow {
+  studyId: string;
+  coordinatorId: string | null;
+  name: string | null;
+  email: string | null;
+}
+
+interface CoordinatorAccountRow extends QueryResultRow {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  status: string;
+}
+
 interface ScheduledVisitRow extends QueryResultRow {
   id: string;
   studyId: string;
@@ -258,23 +273,127 @@ export class ParticipantVisitsService {
     return rows;
   }
 
-  async assignCoordinator(studyId: string, coordinatorId: string) {
-    const {
-      rows: [link],
-    } = await this.database.query(
-      `INSERT INTO estudos_coordenadores (id_estudo, id_coordenador)
-       SELECT e.id_estudo, u.id_usuario FROM estudos e CROSS JOIN usuarios u
-       WHERE e.id_estudo = $1 AND u.id_usuario = $2
-         AND u.perfil = 'Coordenador' AND u.status = 'Ativo'
-       ON CONFLICT (id_estudo, id_coordenador) DO UPDATE SET id_coordenador = EXCLUDED.id_coordenador
-       RETURNING id_estudo AS "studyId", id_coordenador AS "coordinatorId"`,
-      [studyId, coordinatorId],
+  async getStudyCoordinator(studyId: string) {
+    const { rows } = await this.database.query<StudyCoordinatorRow>(
+      `SELECT e.id_estudo::text AS "studyId",
+              ec.id_coordenador::text AS "coordinatorId",
+              u.nome AS name, u.email
+       FROM estudos e
+       LEFT JOIN estudos_coordenadores ec ON ec.id_estudo = e.id_estudo
+       LEFT JOIN usuarios u ON u.id_usuario = ec.id_coordenador
+       WHERE e.id_estudo = $1
+       ORDER BY ec.id_coordenador`,
+      [studyId],
     );
-    if (!link)
-      throw new NotFoundException(
-        'Estudo ou coordenador ativo não encontrado.',
+    if (!rows[0]) throw new NotFoundException('Estudo não encontrado.');
+    if (rows.length > 1) {
+      throw new ConflictException(
+        'O estudo possui múltiplos Coordenadores. Resolva o conflito de dados antes de consultar ou alterar o vínculo.',
       );
-    return link;
+    }
+
+    const row = rows[0];
+    return {
+      studyId: row.studyId,
+      coordinator: row.coordinatorId
+        ? { id: row.coordinatorId, name: row.name!, email: row.email! }
+        : null,
+    };
+  }
+
+  async assignCoordinator(
+    studyId: string,
+    coordinatorId: string,
+    administratorId: string,
+  ) {
+    return this.database.transaction(async (client) => {
+      const { rows: studies } = await client.query<{ id: string }>(
+        `SELECT id_estudo::text AS id
+         FROM estudos WHERE id_estudo = $1
+         FOR UPDATE`,
+        [studyId],
+      );
+      if (!studies[0]) throw new NotFoundException('Estudo não encontrado.');
+
+      const { rows: existingLinks } = await client.query<{ coordinatorId: string }>(
+        `SELECT id_coordenador::text AS "coordinatorId"
+         FROM estudos_coordenadores
+         WHERE id_estudo = $1
+         FOR UPDATE`,
+        [studyId],
+      );
+      if (existingLinks.length > 1) {
+        throw new ConflictException(
+          'O estudo possui múltiplos Coordenadores. Resolva o conflito de dados antes de substituir o vínculo.',
+        );
+      }
+
+      const { rows: accounts } = await client.query<CoordinatorAccountRow>(
+        `SELECT id_usuario::text AS id, nome AS name, email,
+                perfil AS role, status
+         FROM usuarios
+         WHERE id_usuario = $1
+         FOR SHARE`,
+        [coordinatorId],
+      );
+      const coordinator = accounts[0];
+      if (!coordinator) {
+        throw new NotFoundException('Conta de Coordenador não encontrada.');
+      }
+      if (coordinator.role !== 'Coordenador') {
+        throw new BadRequestException('A conta informada não possui o perfil Coordenador.');
+      }
+      if (coordinator.status !== 'Ativo') {
+        throw new BadRequestException('Somente Coordenadores ativos podem ser vinculados.');
+      }
+
+      await client.query(
+        `INSERT INTO estudos_coordenadores (id_estudo, id_coordenador)
+         VALUES ($1, $2)
+         ON CONFLICT (id_estudo)
+         DO UPDATE SET id_coordenador = EXCLUDED.id_coordenador`,
+        [studyId, coordinatorId],
+      );
+      return {
+        studyId,
+        coordinator: {
+          id: coordinator.id,
+          name: coordinator.name,
+          email: coordinator.email,
+        },
+      };
+    }, administratorId);
+  }
+
+  async removeStudyCoordinator(studyId: string, administratorId: string) {
+    return this.database.transaction(async (client) => {
+      const { rows: studies } = await client.query<{ id: string }>(
+        `SELECT id_estudo::text AS id
+         FROM estudos WHERE id_estudo = $1
+         FOR UPDATE`,
+        [studyId],
+      );
+      if (!studies[0]) throw new NotFoundException('Estudo não encontrado.');
+
+      const { rows: existingLinks } = await client.query<{ coordinatorId: string }>(
+        `SELECT id_coordenador::text AS "coordinatorId"
+         FROM estudos_coordenadores
+         WHERE id_estudo = $1
+         FOR UPDATE`,
+        [studyId],
+      );
+      if (existingLinks.length > 1) {
+        throw new ConflictException(
+          'O estudo possui múltiplos Coordenadores. Resolva o conflito de dados antes de remover o vínculo.',
+        );
+      }
+
+      await client.query(
+        `DELETE FROM estudos_coordenadores WHERE id_estudo = $1`,
+        [studyId],
+      );
+      return { studyId, coordinator: null };
+    }, administratorId);
   }
 
   async getStudyIndicators(studyId: string, userId: string) {

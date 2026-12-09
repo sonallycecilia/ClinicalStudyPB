@@ -20,6 +20,7 @@ describe('Estudos clínicos com PostgreSQL (E2E)', () => {
   let researcher: PublicUser;
   let otherResearcher: PublicUser;
   let admin: PublicUser;
+  let coordinator: PublicUser;
   let researcherToken: string;
   let otherResearcherToken: string;
   let adminToken: string;
@@ -43,7 +44,7 @@ describe('Estudos clínicos com PostgreSQL (E2E)', () => {
     researcherToken = await login(researcher.email);
     otherResearcherToken = await login(otherResearcher.email);
     adminToken = await login(admin.email);
-    const coordinator = await users.create({ ...baseUser, email: 'coordenador@example.test', role: 'Coordenador' });
+    coordinator = await users.create({ ...baseUser, email: 'coordenador@example.test', role: 'Coordenador' });
     const participant = await users.create({ ...baseUser, email: 'participante@example.test', role: 'Participante' });
     coordinatorToken = await login(coordinator.email);
     participantToken = await login(participant.email);
@@ -82,6 +83,88 @@ describe('Estudos clínicos com PostgreSQL (E2E)', () => {
 
     await request(api()).post('/studies').set('Authorization', bearer(researcherToken))
       .send({ ...sample, participantLimit: 0 }).expect(400);
+  });
+
+  it('permite ao Administrador consultar, atribuir, substituir e remover o Coordenador vigente', async () => {
+    const users = fixture.app.get(UsersService);
+    const study = await request(api()).post('/studies')
+      .set('Authorization', bearer(researcherToken))
+      .send({ ...sample, title: 'Estudo com Coordenador' }).expect(201);
+    const secondStudy = await request(api()).post('/studies')
+      .set('Authorization', bearer(researcherToken))
+      .send({ ...sample, title: 'Outro estudo com o mesmo Coordenador' }).expect(201);
+    const replacement = await users.create({
+      name: 'Coordenadora substituta',
+      email: 'coordenadora.substituta@example.test',
+      phone: '83999990001',
+      password: 'Senha123!',
+      role: 'Coordenador',
+    });
+    const inactive = await users.create({
+      name: 'Coordenador inativo',
+      email: 'coordenador.inativo@example.test',
+      phone: '83999990002',
+      password: 'Senha123!',
+      role: 'Coordenador',
+    });
+    await users.update(inactive.id, { status: 'Inativo' });
+
+    await request(api()).get(`/studies/${study.body.id}/coordinators`)
+      .set('Authorization', bearer(adminToken)).expect(200)
+      .expect(({ body }) => expect(body).toEqual({ studyId: study.body.id, coordinator: null }));
+    await request(api()).get(`/studies/${study.body.id}/coordinators`)
+      .set('Authorization', bearer(coordinatorToken)).expect(403);
+    await request(api()).put(`/studies/${study.body.id}/coordinators/${coordinator.id}`)
+      .set('Authorization', bearer(researcherToken)).expect(403);
+
+    await request(api()).put(`/studies/${study.body.id}/coordinators/${coordinator.id}`)
+      .set('Authorization', bearer(adminToken)).expect(200)
+      .expect(({ body }) => expect(body).toEqual({
+        studyId: study.body.id,
+        coordinator: { id: coordinator.id, name: coordinator.name, email: coordinator.email },
+      }));
+    await request(api()).put(`/studies/${secondStudy.body.id}/coordinators/${coordinator.id}`)
+      .set('Authorization', bearer(adminToken)).expect(200);
+    const simultaneousAssignments = await Promise.all([
+      request(api()).put(`/studies/${study.body.id}/coordinators/${coordinator.id}`)
+        .set('Authorization', bearer(adminToken)),
+      request(api()).put(`/studies/${study.body.id}/coordinators/${replacement.id}`)
+        .set('Authorization', bearer(adminToken)),
+    ]);
+    expect(simultaneousAssignments.map((response) => response.status)).toEqual([200, 200]);
+    const current = await request(api()).get(`/studies/${study.body.id}/coordinators`)
+      .set('Authorization', bearer(adminToken)).expect(200);
+    expect([coordinator.id, replacement.id]).toContain(current.body.coordinator.id);
+
+    await request(api()).put(`/studies/${study.body.id}/coordinators/${replacement.id}`)
+      .set('Authorization', bearer(adminToken)).expect(200)
+      .expect(({ body }) => expect(body.coordinator.id).toBe(replacement.id));
+
+    await request(api()).get(`/studies/${secondStudy.body.id}/coordinators`)
+      .set('Authorization', bearer(adminToken)).expect(200)
+      .expect(({ body }) => expect(body.coordinator.id).toBe(coordinator.id));
+    await request(api()).put(`/studies/${study.body.id}/coordinators/00000000-0000-4000-8000-000000000099`)
+      .set('Authorization', bearer(adminToken)).expect(404);
+    await request(api()).put(`/studies/${study.body.id}/coordinators/${researcher.id}`)
+      .set('Authorization', bearer(adminToken)).expect(400);
+    await request(api()).put(`/studies/${study.body.id}/coordinators/${inactive.id}`)
+      .set('Authorization', bearer(adminToken)).expect(400);
+
+    await request(api()).get(`/studies/${study.body.id}/coordinators`)
+      .set('Authorization', bearer(adminToken)).expect(200)
+      .expect(({ body }) => expect(body.coordinator.id).toBe(replacement.id));
+    await request(api()).delete(`/studies/${study.body.id}/coordinators`)
+      .set('Authorization', bearer(coordinatorToken)).expect(403);
+
+    await request(api()).delete(`/studies/${study.body.id}/coordinators`)
+      .set('Authorization', bearer(adminToken)).expect(200)
+      .expect(({ body }) => expect(body).toEqual({ studyId: study.body.id, coordinator: null }));
+    await request(api()).get(`/studies/${study.body.id}/coordinators`)
+      .set('Authorization', bearer(adminToken)).expect(200)
+      .expect(({ body }) => expect(body.coordinator).toBeNull());
+    await request(api()).get(`/studies/${secondStudy.body.id}/coordinators`)
+      .set('Authorization', bearer(adminToken)).expect(200)
+      .expect(({ body }) => expect(body.coordinator.id).toBe(coordinator.id));
   });
 
   it('isola os estudos por pesquisador', async () => {
