@@ -216,7 +216,8 @@ function DashboardMonitoring() {
 }
 
 export function CoordinatorDashboardPage() {
-  const studies = useRecruitmentStudies();
+  // Próximas visitas dos estudos que ainda recebem agendamentos: recrutamento e execução.
+  const studies = useSchedulableStudies();
   const options = studies.status === 'ready' ? studies.options : null;
   const upcoming = useUpcomingVisits(options);
   const [search, setSearch] = useState('');
@@ -236,7 +237,7 @@ export function CoordinatorDashboardPage() {
   if (studies.status === 'loading' || upcoming.state.status === 'loading' || upcoming.state.status === 'idle' && studies.status === 'ready') feedback = <span role="status">Consultando próximas visitas…</span>;
   else if (studies.status === 'error') feedback = <span role="alert">Não foi possível carregar os estudos. Recarregue a página para tentar novamente.</span>;
   else if (studies.status === 'unavailable') feedback = <span role="alert">{studies.message}</span>;
-  else if (options?.length === 0) feedback = <span role="status">Nenhum estudo em recrutamento disponível para consultar visitas.</span>;
+  else if (options?.length === 0) feedback = <span role="status">Nenhum estudo em recrutamento ou em execução disponível para consultar visitas.</span>;
   else if (upcoming.state.status === 'error') feedback = <div role="alert"><p>{upcoming.state.message}</p><button type="button" className="button button-outline coord-secondary-button" onClick={upcoming.reload}>Tentar novamente</button></div>;
   else feedback = <span role="status">{ready?.visits.length ? 'Nenhuma visita encontrada para os filtros selecionados.' : 'Nenhuma visita agendada a partir de agora.'}</span>;
 
@@ -257,7 +258,7 @@ export function CoordinatorDashboardPage() {
           options={[{ value: ALL_STUDIES, label: 'Todos os estudos' }, ...(options ?? []).map((study) => ({ value: study.id, label: study.title }))]} />
         <button type="button" className="icon-button coord-refresh-button" aria-label="Atualizar próximas visitas" title="Atualizar próximas visitas" disabled={!options?.length || upcoming.state.status === 'loading'} onClick={upcoming.reload}><RefreshCw className="coord-refresh-icon" size={16} aria-hidden="true" /></button>
       </div></div>
-      <p id="dashboard-study-help" className="coord-help-copy">Visitas agendadas a partir de agora nos estudos em recrutamento. A consulta dos estudos em execução ainda não está disponível para o coordenador.</p>
+      <p id="dashboard-study-help" className="coord-help-copy">Visitas agendadas a partir de agora nos estudos em recrutamento e em execução.</p>
       <div className="table-scroll coord-table-scroll"><table className="users-table coord-table coord-dashboard-table" aria-label="Próximas visitas" aria-busy={upcoming.state.status === 'loading'}><thead><tr><th>Participante</th><th>Estudo</th><th>Data / horário</th><th>Situação</th><th className="coord-th-actions">Ações</th></tr></thead><tbody>
         {visibleVisits.length ? visibleVisits.map((visit) => <tr key={visit.id}>
           <td><PersonCell name={visit.participantName} initials={initials(visit.participantName)} /></td>

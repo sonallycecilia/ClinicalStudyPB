@@ -126,7 +126,10 @@ describe('CoordinatorDashboardPage', () => {
       if (path === '/studies/study-1/participants?status=Ativo') return json(200, [activeParticipant('p1', 'study-1'), activeParticipant('p2', 'study-1')]);
       if (path === '/studies/study-2/participants?status=Ativo') return json(200, [activeParticipant('p3', 'study-2')]);
       if (path === '/studies/disponiveis-recrutamento') return json(200, dashboardStudies);
-      if (path === '/studies/acompanhamento') return json(200, dashboardStudies.map((study) => ({ ...study, status: 'recrutamento' })));
+      // study-2 está em execução e study-3 encerrado: o painel consulta só os que recebem agendamentos.
+      if (path === '/studies/acompanhamento') return json(200, [
+        { ...dashboardStudies[0], status: 'recrutamento' }, { ...dashboardStudies[1], status: 'execução' }, { id: 'study-3', title: 'Estudo encerrado', status: 'encerrado' },
+      ]);
       const dashboard = /^\/studies\/(study-\d)\/dashboard$/.exec(path);
       if (dashboard) return json(200, dashboard[1] === 'study-1'
         ? { studyId: 'study-1', candidateCount: 5, includedCount: 3, availableSlots: 7, completedVisitCount: 4, pendingVisitCount: 2, withdrawalRatePercent: 12.5 }
@@ -230,15 +233,26 @@ describe('CoordinatorDashboardPage', () => {
     expect(await screen.findByText('Lucas Martins')).toBeTruthy();
   });
 
-  it('informa quando não há estudos em recrutamento nem visitas futuras', async () => {
-    mockRequest.mockImplementation(async (path: string) => path === '/studies/disponiveis-recrutamento' ? json(200, []) : json(200, []));
+  it('informa quando não há estudos em recrutamento ou execução nem visitas futuras', async () => {
+    mockRequest.mockImplementation(async (path: string) => path === '/studies/acompanhamento' ? json(200, [{ id: 'study-9', title: 'Encerrado', status: 'encerrado' }]) : json(200, []));
     const { unmount } = renderCoordinator(<CoordinatorDashboardPage />);
-    expect(await screen.findByText('Nenhum estudo em recrutamento disponível para consultar visitas.')).toBeTruthy();
+    expect(await screen.findByText('Nenhum estudo em recrutamento ou em execução disponível para consultar visitas.')).toBeTruthy();
+    expect(mockRequest.mock.calls.some(([path]) => String(path).startsWith('/studies/study-9/scheduled-visits'))).toBe(false);
     unmount();
-    mockRequest.mockImplementation(async (path: string) => path === '/studies/disponiveis-recrutamento' ? json(200, studyOptions) : json(200, []));
+    mockRequest.mockImplementation(async (path: string) => path === '/studies/acompanhamento' ? json(200, studyOptions) : json(200, []));
     renderCoordinator(<CoordinatorDashboardPage />);
     expect(await screen.findByText('Nenhuma visita agendada a partir de agora.')).toBeTruthy();
     expect(indicator('Participantes ativos')).toBe('00');
+  });
+
+  it('inclui as próximas visitas de estudos em execução e ignora os encerrados (S4-W1-04)', async () => {
+    mockDashboardApi();
+    renderCoordinator(<CoordinatorDashboardPage />);
+    const row = await within(upcomingTable()).findByRole('row', { name: /Mariana Alves/ });
+    expect(within(row).getByText('Outro estudo')).toBeTruthy();
+    expect(screen.getByText('Visitas agendadas a partir de agora nos estudos em recrutamento e em execução.')).toBeTruthy();
+    expect(mockRequest.mock.calls.some(([path]) => String(path).startsWith('/studies/study-3/scheduled-visits'))).toBe(false);
+    expect(mockRequest.mock.calls.some(([path]) => path === '/studies/disponiveis-recrutamento')).toBe(false);
   });
 });
 
