@@ -194,7 +194,7 @@ describe('contrato de inclusão (para integração após autorização)', () => 
 
   it.each([
     [401, 'Sua sessão expirou ou não está autorizada. Entre novamente para continuar.'],
-    [403, 'Você não tem permissão para realizar esta inclusão.'],
+    [403, 'A inclusão não é permitida neste estudo: ele não está mais em recrutamento (por exemplo, foi encerrado) ou está fora do seu acesso. Atualize a lista de estudos.'],
     [404, 'Estudo ou candidato não encontrado.'],
     [500, 'Não foi possível concluir a inclusão. Tente novamente.'],
   ])('preserva HTTP %s sem interpretar code de domínio fora do HTTP 400', async (status, message) => {

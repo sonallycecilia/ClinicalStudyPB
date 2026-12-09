@@ -119,6 +119,19 @@ describe('RF11 — modal com integração HTTP autenticada', () => {
   });
 
   it.each([
+    [1, 5, 'Vagas ocupadas: 1 de 5.'],
+    [2, 2, 'Vagas ocupadas: 2 de 2 — a última vaga do estudo foi preenchida.'],
+  ])('S4-W1-03: confirmação exibe as vagas devolvidas pela API (%i de %i)', async (participantsLinked, participantLimit, expected) => {
+    post = async () => { persistedStatus = 'Incluído'; return json({ ...inclusion, participantsLinked, participantLimit }, 201); };
+    const { dialog } = await open();
+    fireEvent.submit(within(dialog).getByRole('form'));
+    const status = (await within(dialog).findByText(success)).closest('[role="status"]') as HTMLElement;
+    expect(status).toBeTruthy();
+    expect(within(status).getByTestId('inclusion-slots').textContent).toBe(expected);
+    expect(await within(screen.getByRole('row', { name: /Ana Silva/ })).findByText('Incluído')).toBeTruthy();
+  });
+
+  it.each([
     [400, 'CANDIDATE_INELIGIBLE', 'O candidato não atende aos critérios de elegibilidade do estudo.', 'Inelegível'],
     [400, 'ELIGIBILITY_PENDING', 'A avaliação de elegibilidade do candidato ainda não foi concluída.', 'Em avaliação'],
     [400, 'CONSENT_MISSING', 'O consentimento simulado do candidato ainda não foi registrado.', 'Elegível'],
@@ -128,7 +141,7 @@ describe('RF11 — modal com integração HTTP autenticada', () => {
     [400, undefined, 'Não foi possível concluir a inclusão. Tente novamente.', 'Elegível'],
     [400, 'UNKNOWN_CODE', 'Não foi possível concluir a inclusão. Tente novamente.', 'Elegível'],
     [401, undefined, 'Sua sessão expirou ou não está autorizada.', 'Elegível'],
-    [403, undefined, 'Você não tem permissão para realizar esta inclusão.', 'Elegível'],
+    [403, undefined, 'A inclusão não é permitida neste estudo: ele não está mais em recrutamento (por exemplo, foi encerrado) ou está fora do seu acesso. Atualize a lista de estudos.', 'Elegível'],
     [404, undefined, 'Estudo ou candidato não encontrado.', 'Elegível'],
     [500, undefined, 'Não foi possível concluir a inclusão. Tente novamente.', 'Elegível'],
     [0, undefined, 'Não foi possível concluir a inclusão. Tente novamente.', 'Elegível'],

@@ -334,6 +334,7 @@ export interface CandidateInclusion {
 export const INCLUSION_UNAVAILABLE_MESSAGE = 'A inclusão de participantes não está disponível nesta visualização. Nenhuma inclusão será realizada.';
 export const INCLUSION_ERROR_MESSAGE = 'Não foi possível concluir a inclusão. Tente novamente.';
 export const INVALID_INCLUSION_MESSAGE = INCLUSION_ERROR_MESSAGE;
+export const INCLUSION_FORBIDDEN_MESSAGE = 'A inclusão não é permitida neste estudo: ele não está mais em recrutamento (por exemplo, foi encerrado) ou está fora do seu acesso. Atualize a lista de estudos.';
 
 const INCLUSION_ERROR_MESSAGES: Record<string, string> = {
   CANDIDATE_INELIGIBLE: 'O candidato não atende aos critérios de elegibilidade do estudo.',
@@ -377,7 +378,8 @@ const include = async (request: AuthenticatedRequest, studyId: string, candidate
   if (!response.ok) {
     const fallbacks: Record<number, string> = {
       401: 'Sua sessão expirou ou não está autorizada. Entre novamente para continuar.',
-      403: 'Você não tem permissão para realizar esta inclusão.',
+      // O Coordenador recebe 403 quando o estudo deixou o recrutamento (inclusive encerrado) ou está fora do seu acesso.
+      403: INCLUSION_FORBIDDEN_MESSAGE,
       404: 'Estudo ou candidato não encontrado.',
     };
     if (isLegacyCandidateRejection(response.status, body)) throw new CandidateInclusionError(LEGACY_CANDIDATE_MESSAGE, response.status, 'CANDIDATO_SEM_VINCULO');

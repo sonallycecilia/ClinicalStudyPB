@@ -79,7 +79,7 @@ describe('CandidateInclusionForm', () => {
     [400, 'UNKNOWN_CODE', 'Não foi possível concluir a inclusão. Tente novamente.'],
     [404, undefined, 'Estudo ou candidato não encontrado.'],
     [401, undefined, 'Sua sessão expirou ou não está autorizada.'],
-    [403, undefined, 'Você não tem permissão para realizar esta inclusão.'],
+    [403, undefined, 'A inclusão não é permitida neste estudo: ele não está mais em recrutamento (por exemplo, foi encerrado) ou está fora do seu acesso. Atualize a lista de estudos.'],
     [500, undefined, 'Não foi possível concluir a inclusão. Tente novamente.'],
   ])('apresenta um único aviso por recusa (%s: %s) sem sucesso', async (status, code, expected) => {
     const request = vi.fn().mockResolvedValue(new Response(JSON.stringify({ statusCode: status, code, message: 'Texto técnico alterado no servidor.', error: 'Error' }), { status }));
