@@ -9,9 +9,7 @@ ClinicalStudyPB · Release 2 · Sprint 4 · PO: Letícia · 02/12/2026
 > [!IMPORTANT]
 > **Vínculo aprovado.** O Administrador vincula o coordenador ao estudo. Para consultar dados ou efetivar uma ação, o coordenador deve estar ativo e vinculado ao estudo correspondente.
 >
-> **Pendente de inclusão pelo PO:** a referência oficial das fases em que o coordenador pode **consultar** pedidos, painel e relatório e das fases em que pode **decidir** um reagendamento ou **efetivar** uma retirada.
->
-> **Referência da contingência S4:** _o PO acrescentará aqui o link para a política centralizada._
+> **Referência da contingência S4:** [cont-s4-contingencia-coordenador](cont-s4-contingencia-coordenador.md)
 
 ## 1. O que cada frente precisa entregar
 
