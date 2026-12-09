@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { CandidateForm } from '../candidates/CandidateForm';
 import { CandidateEligibilityForm } from '../candidates/CandidateEligibilityForm';
@@ -9,7 +9,7 @@ import { useCandidateConsent } from '../candidates/useCandidateConsent';
 import { useCandidateEligibilityCriteria } from '../candidates/useCandidateEligibilityCriteria';
 import { useRecruitmentStudies } from '../candidates/useRecruitmentStudies';
 import { useCandidateAccounts } from '../candidates/useCandidateAccounts';
-import { candidatesApi, CANDIDATE_STATUSES, type Candidate, type CandidateConsent, type CandidateEligibilityAssessment, type CandidateInclusion, type CandidateStatus } from '../candidates/candidatesApi';
+import { candidatesApi, CANDIDATE_STATUSES, isLegacyCandidate, LEGACY_CANDIDATE_MESSAGE, type Candidate, type CandidateConsent, type CandidateEligibilityAssessment, type CandidateInclusion, type CandidateStatus } from '../candidates/candidatesApi';
 import { useAuth } from '../auth/AuthContext';
 import { IndicatorsPanel } from '../monitoring/IndicatorsPanel';
 import { PendingRequestsPreview, RequestsPanel } from '../monitoring/RequestsPanel';
@@ -19,6 +19,8 @@ import { useMonitoringStudies } from '../monitoring/useMonitoringStudies';
 import { ParticipantFlowSelector, useParticipantFlow } from '../participants/ParticipantFlowSelector';
 import { useStudyCandidates, type StudyCandidatesState } from '../candidates/useStudyCandidates';
 import { useCandidateListStudies } from '../candidates/useCandidateListStudies';
+import type { CandidateStudiesState } from '../candidates/CandidateForm';
+import { isStudyWritable, useFollowUpStudies, type FollowUpStudy } from '../participants/followUpStudies';
 import { visitsApi } from '../studies/visitsApi';
 import { ScheduleVisitForm } from '../visits/ScheduleVisitForm';
 import { formatScheduledAt, SCHEDULED_VISIT_STATUSES, scheduledVisitsApi, type IncludedParticipant, type RegisterWithdrawalInput, type ScheduledVisit, type ScheduledVisitStatus } from '../visits/scheduledVisitsApi';
@@ -171,6 +173,9 @@ function CandidateDetailsModal({ candidate, onClose, onRegistered, onIncluded }:
   const [inclusionSuccess, setInclusionSuccess] = useState<CandidateInclusion | null>(null);
   const submitting = useRef(false);
   const evaluating = view === 'eligibility';
+  // D10: o legado continua consultável, mas as etapas que dependem de conta ficam bloqueadas.
+  const legacy = isLegacyCandidate(candidate);
+  const legacyBlock = legacy ? { disabled: true, 'aria-describedby': 'candidate-legacy-notice' } : {};
   useEffect(() => {
     if (!consentSuccess) return;
     const timer = window.setTimeout(() => setConsentSuccess(null), 6000);
@@ -189,12 +194,13 @@ function CandidateDetailsModal({ candidate, onClose, onRegistered, onIncluded }:
   return <Modal title={evaluating ? 'Avaliar elegibilidade' : view === 'consent' ? 'Registrar consentimento' : view === 'inclusion' ? 'Incluir participante' : 'Detalhes do candidato'} onClose={() => { if (!submitting.current) onClose(); }} wide={view !== 'details'}>
     {view === 'details' && consentSuccess && <div className="notice" role="status"><span>Consentimento simulado registrado com sucesso!</span><button type="button" className="icon-button" aria-label="Fechar confirmação de consentimento" onClick={() => setConsentSuccess(null)}><X size={16} aria-hidden="true" /></button></div>}
     {view === 'details' && eligibilitySuccess && <div className="notice" role="status"><span>Avaliação registrada com sucesso!</span><button type="button" className="icon-button" aria-label="Fechar confirmação de avaliação" onClick={() => setEligibilitySuccess(null)}><X size={16} aria-hidden="true" /></button></div>}
-    {view === 'details' && inclusionSuccess && <div className="notice" role="status"><span>Participante incluído com sucesso!</span><button type="button" className="icon-button" aria-label="Fechar confirmação de inclusão" onClick={() => setInclusionSuccess(null)}><X size={16} aria-hidden="true" /></button></div>}
+    {view === 'details' && inclusionSuccess && <div className="notice" role="status"><div><strong>Participante incluído com sucesso!</strong> <span data-testid="inclusion-slots">Vagas ocupadas: {inclusionSuccess.participantsLinked} de {inclusionSuccess.participantLimit}{inclusionSuccess.participantsLinked >= inclusionSuccess.participantLimit ? ' — a última vaga do estudo foi preenchida.' : '.'}</span></div><button type="button" className="icon-button" aria-label="Fechar confirmação de inclusão" onClick={() => setInclusionSuccess(null)}><X size={16} aria-hidden="true" /></button></div>}
     {(view === 'details' || evaluating) && <CandidateSummary candidate={candidate} status={<StatusBadge status={candidate.status} />} enrollmentDate={view === 'details' ? candidate.enrollmentDate : undefined} />}
+    {view === 'details' && legacy && <p id="candidate-legacy-notice" role="status" className="coord-help-copy">{LEGACY_CANDIDATE_MESSAGE}</p>}
     {evaluating ? <CandidateEligibilitySection candidate={candidate} onBack={() => setView('details')} onRegistered={onRegistered} onSaved={(assessment) => { setEligibilitySuccess(assessment); setView('details'); }} onBusyChange={(busy) => { submitting.current = busy; }} /> : view === 'consent' ? <CandidateConsentSection candidate={candidate} onBack={() => setView('details')} onBusyChange={(busy) => { submitting.current = busy; }} onRegistered={(consent) => { setConsentSuccess(consent); setView('details'); }} /> : view === 'inclusion' ? <CandidateInclusionForm candidate={candidate} onCancel={() => setView('details')} onBusyChange={(busy) => { submitting.current = busy; }} onInclude={(studyId, candidateId, signal) => candidatesApi.include(request, studyId, candidateId, signal)} onIncluded={(inclusion) => { onIncluded(inclusion); setInclusionSuccess(inclusion); setView('details'); }} /> : <div className="modal-actions coord-modal-actions">
-      <button type="button" className="button button-primary" onClick={() => setView('eligibility')}>Avaliar elegibilidade</button>
-      <button type="button" className="button button-outline" onClick={() => setView('consent')}>Registrar consentimento</button>
-      <button type="button" className="button button-outline coord-inclusion-action" disabled={candidate.status === 'Incluído'} onClick={() => setView('inclusion')}>Incluir participante</button>
+      <button type="button" className="button button-primary" {...legacyBlock} onClick={() => setView('eligibility')}>Avaliar elegibilidade</button>
+      <button type="button" className="button button-outline" {...legacyBlock} onClick={() => setView('consent')}>Registrar consentimento</button>
+      <button type="button" className="button button-outline coord-inclusion-action" {...legacyBlock} disabled={legacy || candidate.status === 'Incluído'} onClick={() => setView('inclusion')}>Incluir participante</button>
     </div>}
   </Modal>;
 }
@@ -214,7 +220,8 @@ function DashboardMonitoring() {
 }
 
 export function CoordinatorDashboardPage() {
-  const studies = useRecruitmentStudies();
+  // Próximas visitas dos estudos que ainda recebem agendamentos: recrutamento e execução.
+  const studies = useSchedulableStudies();
   const options = studies.status === 'ready' ? studies.options : null;
   const upcoming = useUpcomingVisits(options);
   const [search, setSearch] = useState('');
@@ -234,7 +241,7 @@ export function CoordinatorDashboardPage() {
   if (studies.status === 'loading' || upcoming.state.status === 'loading' || upcoming.state.status === 'idle' && studies.status === 'ready') feedback = <span role="status">Consultando próximas visitas…</span>;
   else if (studies.status === 'error') feedback = <span role="alert">Não foi possível carregar os estudos. Recarregue a página para tentar novamente.</span>;
   else if (studies.status === 'unavailable') feedback = <span role="alert">{studies.message}</span>;
-  else if (options?.length === 0) feedback = <span role="status">Nenhum estudo em recrutamento disponível para consultar visitas.</span>;
+  else if (options?.length === 0) feedback = <span role="status">Nenhum estudo em recrutamento ou em execução disponível para consultar visitas.</span>;
   else if (upcoming.state.status === 'error') feedback = <div role="alert"><p>{upcoming.state.message}</p><button type="button" className="button button-outline coord-secondary-button" onClick={upcoming.reload}>Tentar novamente</button></div>;
   else feedback = <span role="status">{ready?.visits.length ? 'Nenhuma visita encontrada para os filtros selecionados.' : 'Nenhuma visita agendada a partir de agora.'}</span>;
 
@@ -255,7 +262,7 @@ export function CoordinatorDashboardPage() {
           options={[{ value: ALL_STUDIES, label: 'Todos os estudos' }, ...(options ?? []).map((study) => ({ value: study.id, label: study.title }))]} />
         <button type="button" className="icon-button coord-refresh-button" aria-label="Atualizar próximas visitas" title="Atualizar próximas visitas" disabled={!options?.length || upcoming.state.status === 'loading'} onClick={upcoming.reload}><RefreshCw className="coord-refresh-icon" size={16} aria-hidden="true" /></button>
       </div></div>
-      <p id="dashboard-study-help" className="coord-help-copy">Visitas agendadas a partir de agora nos estudos em recrutamento. A consulta dos estudos em execução ainda não está disponível para o coordenador.</p>
+      <p id="dashboard-study-help" className="coord-help-copy">Visitas agendadas a partir de agora nos estudos em recrutamento e em execução.</p>
       <div className="table-scroll coord-table-scroll"><table className="users-table coord-table coord-dashboard-table" aria-label="Próximas visitas" aria-busy={upcoming.state.status === 'loading'}><thead><tr><th>Participante</th><th>Estudo</th><th>Data / horário</th><th>Situação</th><th className="coord-th-actions">Ações</th></tr></thead><tbody>
         {visibleVisits.length ? visibleVisits.map((visit) => <tr key={visit.id}>
           <td><PersonCell name={visit.participantName} initials={initials(visit.participantName)} /></td>
@@ -303,7 +310,7 @@ function CandidatesTable({ state, search, statusFilter, onOpen, onRetry, allStud
     : 'Nenhum candidato encontrado para os filtros selecionados.'}</span>;
 
   return <div className="table-scroll coord-table-scroll"><table className="users-table coord-table coord-candidates-table" aria-label="Candidatos do estudo" aria-busy={state.status === 'loading'}><thead><tr><th>Pessoa</th><th>Estudo de interesse</th><th>Data de inscrição</th><th>Status</th><th className="coord-candidate-actions">Ações</th></tr></thead><tbody>
-    {visible.length ? visible.map((candidate) => <tr key={`${candidate.studyId}:${candidate.id}`}><td><PersonCell name={candidate.name} initials={initials(candidate.name)} /></td><td>{candidate.studyTitle}</td><td>{candidateDate(candidate.enrollmentDate)}</td><td><StatusBadge status={candidate.status} /></td><td className="coord-candidate-actions"><div className="coord-row-actions"><button type="button" className="coord-text-action" onClick={() => onOpen(candidate)}>Detalhes</button></div></td></tr>) : <EmptyRow columns={5} message={feedback} />}
+    {visible.length ? visible.map((candidate) => <tr key={`${candidate.studyId}:${candidate.id}`}><td><PersonCell name={candidate.name} initials={initials(candidate.name)} />{isLegacyCandidate(candidate) && <small className="coord-cell-note">Legado sem conta · somente consulta</small>}</td><td>{candidate.studyTitle}</td><td>{candidateDate(candidate.enrollmentDate)}</td><td><StatusBadge status={candidate.status} /></td><td className="coord-candidate-actions"><div className="coord-row-actions"><button type="button" className="coord-text-action" onClick={() => onOpen(candidate)}>Detalhes</button></div></td></tr>) : <EmptyRow columns={5} message={feedback} />}
   </tbody></table></div>;
 }
 
@@ -386,10 +393,21 @@ export function CoordinatorCandidatesPage() {
   </div>;
 }
 
-const SCHEDULE_STUDY_HINT = 'São exibidos apenas estudos em recrutamento. A consulta dos estudos em execução ainda não está disponível para o coordenador.';
+const VISITS_STUDY_HINT = 'São exibidos os estudos em recrutamento, em execução e encerrados. Estudos encerrados ficam disponíveis apenas para consulta.';
+const SCHEDULE_STUDY_HINT = 'Somente estudos em recrutamento ou em execução aceitam novos agendamentos.';
 
-function ScheduleVisitModal({ onClose, onScheduled }: { onClose: () => void; onScheduled: (visit: ScheduledVisit) => void }) {
-  const studies = useRecruitmentStudies();
+/** Estudos em que o Coordenador pode agendar: os acompanhados que ainda aceitam alterações (recrutamento e execução). */
+function useSchedulableStudies(): CandidateStudiesState {
+  const { state } = useFollowUpStudies();
+  return useMemo(() => state.status === 'ready'
+    ? { status: 'ready', options: state.options.filter((study) => isStudyWritable(study.status)).map(({ id, title }) => ({ id, title })) }
+    : state, [state]);
+}
+
+function ScheduleVisitModal({ initialStudyId = '', initialParticipationId = '', onClose, onScheduled }: {
+  initialStudyId?: string; initialParticipationId?: string; onClose: () => void; onScheduled: (visit: ScheduledVisit) => void;
+}) {
+  const studies = useSchedulableStudies();
   const { request } = useAuth();
   const busy = useRef(false);
   const close = () => { if (!busy.current) onClose(); };
@@ -397,7 +415,7 @@ function ScheduleVisitModal({ onClose, onScheduled }: { onClose: () => void; onS
   const loadPlannedVisits = useCallback((studyId: string, signal: AbortSignal) => visitsApi.list(request, studyId, signal), [request]);
 
   return <Modal title="Agendar visita" description="Selecione o participante incluído, a visita prevista e a data do agendamento." onClose={close} wide>
-    <ScheduleVisitForm studies={studies} studyHint={SCHEDULE_STUDY_HINT}
+    <ScheduleVisitForm studies={studies} studyHint={SCHEDULE_STUDY_HINT} initialStudyId={initialStudyId} initialParticipationId={initialParticipationId}
       loadParticipants={loadParticipants} loadPlannedVisits={loadPlannedVisits}
       onSchedule={(studyId, input, signal) => scheduledVisitsApi.schedule(request, studyId, input, signal)}
       onScheduled={onScheduled} onCancel={close} onBusyChange={(value) => { busy.current = value; }} />
@@ -411,15 +429,16 @@ function ScheduledVisitNotice({ visit, onClose }: { visit: ScheduledVisit; onClo
   </div>;
 }
 
-function VisitStatusModal({ visit, onClose, onUpdated, onStale }: { visit: ScheduledVisit; onClose: () => void; onUpdated: (visit: ScheduledVisit) => void; onStale: () => void }) {
+function VisitStatusModal({ visit, readOnly = false, onClose, onUpdated, onStale }: { visit: ScheduledVisit; readOnly?: boolean; onClose: () => void; onUpdated: (visit: ScheduledVisit) => void; onStale: () => void }) {
   const { request } = useAuth();
   const busy = useRef(false);
   const close = () => { if (!busy.current) onClose(); };
   const loadResults = useCallback((current: ScheduledVisit, signal: AbortSignal) => scheduledVisitsApi.getResults(request, current, signal), [request]);
-  return <Modal title={visit.status === 'Agendada' ? 'Atualizar situação da visita' : 'Detalhes da visita'} description={`${visit.participantName} · ${visit.plannedVisitName}`} onClose={close} wide>
-    <VisitStatusForm visit={visit} renderStatus={(status) => <StatusBadge status={status} />}
+  return <Modal title={visit.status === 'Agendada' && !readOnly ? 'Atualizar situação da visita' : 'Detalhes da visita'} description={`${visit.participantName} · ${visit.plannedVisitName}`} onClose={close} wide>
+    {readOnly && <p role="status" className="coord-help-copy">Estudo encerrado: a situação da visita pode ser consultada, mas não alterada.</p>}
+    {!readOnly && <VisitStatusForm visit={visit} renderStatus={(status) => <StatusBadge status={status} />}
       onUpdate={(current, input, signal) => scheduledVisitsApi.updateStatus(request, current, input, signal)}
-      onUpdated={onUpdated} onStale={onStale} onCancel={close} onBusyChange={(value) => { busy.current = value; }} />
+      onUpdated={onUpdated} onStale={onStale} onCancel={close} onBusyChange={(value) => { busy.current = value; }} />}
     {/* O Coordenador consulta os resultados (E05); o registro (E06) é exclusivo do Pesquisador proprietário (D-04). */}
     {visit.status !== 'Agendada' && <VisitResultsPanel visit={visit} loadResults={loadResults}
       readOnlyNotice="O registro dos resultados é feito pelo Pesquisador responsável pelo estudo." />}
@@ -428,12 +447,21 @@ function VisitStatusModal({ visit, onClose, onUpdated, onStale }: { visit: Sched
 
 const ALL_VISIT_STATUSES = 'Todas as situações';
 
+const followUpLabel = (study: FollowUpStudy, options: readonly FollowUpStudy[]) => {
+  const title = options.some((other) => other.id !== study.id && other.title === study.title) ? `${study.title} (${study.id})` : study.title;
+  return study.status === 'encerrado' ? `${title} (encerrado)` : title;
+};
+
 export function CoordinatorVisitsPage() {
   const [params, setParams] = useSearchParams();
-  const studies = useRecruitmentStudies();
-  const options = studies.status === 'ready' ? studies.options : [];
+  // Mesma lista da tela de Participantes (recrutamento, execução e encerrados): o estudo escolhido lá chega aqui pela URL.
+  const followUp = useFollowUpStudies();
+  const studies = followUp.state;
+  const options = useMemo(() => studies.status === 'ready' ? studies.options : [], [studies]);
   const requestedStudyId = params.get('studyId') ?? '';
+  const requestedParticipationId = params.get('participationId') ?? '';
   const studyId = options.some((study) => study.id === requestedStudyId) ? requestedStudyId : options[0]?.id ?? '';
+  const writable = isStudyWritable(options.find((study) => study.id === studyId)?.status);
   const agenda = useScheduledVisits(studyId);
   const { request } = useAuth();
   const loadAllParticipants = useCallback((id: string, signal: AbortSignal) => scheduledVisitsApi.listParticipants(request, id, signal), [request]);
@@ -444,9 +472,25 @@ export function CoordinatorVisitsPage() {
   const [statusFilter, setStatusFilter] = useState(ALL_VISIT_STATUSES);
   // A visita aberta fica guardada à parte: recarregar a agenda não fecha o formulário nem apaga o erro exibido.
   const [active, setActive] = useState<ScheduledVisit | null>(null);
-  const [showNew, setShowNew] = useState(false);
+  // Vindo de "Agendar visita" na tela de Participantes, o formulário já abre com o estudo e o participante escolhidos.
+  const [showNew, setShowNew] = useState(Boolean(requestedParticipationId));
   const [notice, setNotice] = useState<string | null>(null);
-  const closeSchedule = useCallback(() => setShowNew(false), []);
+  const closeSchedule = useCallback(() => {
+    setShowNew(false);
+    // A participação na URL só serve para abrir o formulário: recarregar a página não o reabre.
+    setParams((current) => {
+      if (!current.has('participationId')) return current;
+      const next = new URLSearchParams(current); next.delete('participationId'); return next;
+    }, { replace: true });
+  }, [setParams]);
+
+  // Estudo inexistente ou fora do escopo na URL: a seleção volta para o primeiro estudo disponível, sem participação.
+  useEffect(() => {
+    if (studies.status === 'ready' && requestedStudyId && !options.some((study) => study.id === requestedStudyId)) {
+      setShowNew(false);
+      setParams((current) => { const next = new URLSearchParams(current); next.delete('studyId'); next.delete('participationId'); return next; }, { replace: true });
+    }
+  }, [studies.status, options, requestedStudyId, setParams]);
   const visits = agenda.state.status === 'ready' ? agenda.state.visits : [];
   const visible = visits.filter((visit) => visit.participantName.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())
     && (statusFilter === ALL_VISIT_STATUSES || visit.status === statusFilter));
@@ -454,13 +498,13 @@ export function CoordinatorVisitsPage() {
 
   function selectStudy(id: string) {
     setActive(null);
-    setParams((current) => { const next = new URLSearchParams(current); next.set('studyId', id); return next; }, { replace: true });
+    setParams((current) => { const next = new URLSearchParams(current); next.set('studyId', id); next.delete('participationId'); return next; }, { replace: true });
   }
 
   let feedback: ReactNode;
   if (studies.status === 'loading') feedback = <span role="status">Carregando estudos…</span>;
-  else if (studies.status === 'error') feedback = <span role="alert">Não foi possível carregar os estudos. Recarregue a página para tentar novamente.</span>;
-  else if (!studyId) feedback = <span role="status">Nenhum estudo em recrutamento disponível para consultar a agenda.</span>;
+  else if (studies.status === 'error') feedback = <span role="alert">Não foi possível carregar os estudos. Use o ícone de atualização para tentar novamente.</span>;
+  else if (!studyId) feedback = <span role="status">Nenhum estudo disponível para consultar a agenda.</span>;
   else if (agenda.state.status === 'loading') feedback = <span role="status">Consultando visitas agendadas…</span>;
   else if (agenda.state.status === 'error') feedback = <div role="alert"><p>{agenda.state.message}</p><button type="button" className="button button-outline coord-secondary-button" onClick={agenda.reload}>Tentar novamente</button></div>;
   else feedback = <span role="status">{visits.length ? 'Nenhuma visita encontrada para os filtros selecionados.' : 'Nenhuma visita agendada neste estudo.'}</span>;
@@ -474,35 +518,37 @@ export function CoordinatorVisitsPage() {
       <div className="study-list-heading coord-panel-heading"><h2>Agenda de visitas</h2><div className="study-list-tools coord-table-tools">
         <SearchField value={search} onChange={setSearch} placeholder="Buscar participante..." />
         <FilterSelect value={studyId} onChange={selectStudy} label="Filtrar por estudo" disabled={options.length === 0} describedBy="visits-study-help" options={options.length
-          ? options.map((study) => ({ value: study.id, label: options.some((other) => other.id !== study.id && other.title === study.title) ? `${study.title} (${study.id})` : study.title }))
+          ? options.map((study) => ({ value: study.id, label: followUpLabel(study, options) }))
           : [{ value: '', label: studies.status === 'loading' ? 'Carregando estudos…' : 'Nenhum estudo disponível' }]} />
         <FilterSelect value={statusFilter} onChange={setStatusFilter} label="Filtrar por situação" options={[ALL_VISIT_STATUSES, ...SCHEDULED_VISIT_STATUSES]} />
-        <button type="button" className="icon-button coord-refresh-button" aria-label="Atualizar agenda" title="Atualizar agenda" disabled={!studyId || agenda.state.status === 'loading'} onClick={agenda.reload}><RefreshCw className="coord-refresh-icon" size={16} aria-hidden="true" /></button>
+        <button type="button" className="icon-button coord-refresh-button" aria-label="Atualizar agenda" title="Atualizar agenda" disabled={studies.status === 'loading' || agenda.state.status === 'loading'} onClick={studies.status === 'ready' ? agenda.reload : followUp.reload}><RefreshCw className="coord-refresh-icon" size={16} aria-hidden="true" /></button>
       </div></div>
-      <p id="visits-study-help" className="coord-help-copy">{SCHEDULE_STUDY_HINT}</p>
+      <p id="visits-study-help" className="coord-help-copy">{VISITS_STUDY_HINT}</p>
       <div className="table-scroll coord-table-scroll"><table className="users-table coord-table coord-visits-table" aria-label="Agenda de visitas" aria-busy={agenda.state.status === 'loading'}><thead><tr><th>Participante</th><th>Visita prevista</th><th>Data / horário</th><th>Situação</th><th className="coord-th-actions">Ações</th></tr></thead><tbody>
         {visible.length ? visible.map((visit) => <tr key={visit.id}>
           <td><PersonCell name={visit.participantName} initials={initials(visit.participantName)} /></td>
           <td>{`${visit.plannedVisitOrder}. ${visit.plannedVisitName}`}</td>
           <td><time dateTime={visit.scheduledAt}>{formatScheduledAt(visit.scheduledAt)}</time></td>
           <td><StatusBadge status={visit.status} /></td>
-          <td><div className="coord-row-actions"><button type="button" className="coord-text-action" onClick={() => setActive(visit)}>{visit.status === 'Agendada' ? 'Atualizar situação' : 'Detalhes'}</button></div></td>
+          <td><div className="coord-row-actions"><button type="button" className="coord-text-action" onClick={() => setActive(visit)}>{visit.status === 'Agendada' && writable ? 'Atualizar situação' : 'Detalhes'}</button></div></td>
         </tr>) : <EmptyRow columns={5} message={feedback} />}
       </tbody></table></div>
     </section>
     <section className="table-card coord-panel coord-list-panel coord-history-panel" aria-labelledby="coord-history-title">
       <div className="study-list-heading coord-panel-heading"><h2 id="coord-history-title">Histórico por participante</h2></div>
       <p className="coord-help-copy">Visitas, datas, situações e resultados registrados do participante no estudo selecionado acima, em ordem cronológica. Participantes ativos podem ter a retirada registrada aqui.</p>
-      <ParticipantHistoryPanel studyId={studyId} loadParticipants={loadAllParticipants} loadHistory={loadHistory} onWithdraw={withdraw} renderStatus={(status) => <StatusBadge status={status} />} />
+      <ParticipantHistoryPanel studyId={studyId} loadParticipants={loadAllParticipants} loadHistory={loadHistory} onWithdraw={writable ? withdraw : undefined} renderStatus={(status) => <StatusBadge status={status} />} />
     </section>
     </div>
-    {showNew && <ScheduleVisitModal onClose={closeSchedule} onScheduled={(visit) => {
-      setShowNew(false);
+    {/* Espera a lista de estudos: o estudo pré-selecionado precisa estar resolvido quando o formulário abre. */}
+    {showNew && studies.status !== 'loading' && <ScheduleVisitModal initialStudyId={writable ? studyId : ''}
+      initialParticipationId={requestedStudyId === studyId ? requestedParticipationId : ''} onClose={closeSchedule} onScheduled={(visit) => {
+      closeSchedule();
       setNotice(`Visita agendada com sucesso! ${visit.participantName} · ${visit.plannedVisitName} · ${formatScheduledAt(visit.scheduledAt)}`);
       // Mostra o estudo do novo agendamento, já com a agenda consultada de novo na API.
       if (visit.studyId === studyId) agenda.reload(); else selectStudy(visit.studyId);
     }} />}
-    {active && <VisitStatusModal key={active.id} visit={active} onClose={() => setActive(null)} onStale={agenda.reload} onUpdated={(visit) => {
+    {active && <VisitStatusModal key={active.id} visit={active} readOnly={!writable} onClose={() => setActive(null)} onStale={agenda.reload} onUpdated={(visit) => {
       agenda.replace(visit);
       setActive(null);
       setNotice(`Situação atualizada para “${visit.status}”: ${visit.participantName} · ${visit.plannedVisitName}.`);

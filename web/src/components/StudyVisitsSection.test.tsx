@@ -1008,3 +1008,217 @@ describe('StudyVisitsSection — editar visita e recarregar atividades (S3C-W1-0
     expect(screen.queryByRole('button', { name: /Editar visita/ })).toBeNull();
   });
 });
+
+describe('StudyVisitsSection — protocolo atualizado na agenda do estudo (S4-W1-02)', () => {
+  const study: Study = {
+    id: 'study-one', code: 'EST-001', title: 'Qualidade do sono', objective: 'Avaliar padrões de sono.',
+    researcherId: researcher.id, researcher: researcher.name, startDate: '2026-10-01', endDate: '2026-12-31',
+    participantLimit: 20, participantsLinked: 1, status: 'recrutamento', kind: 'Estudo observacional', symbol: 'moon',
+  };
+
+  /** A agenda (E03) devolve o nome e a ordem atuais da visita prevista, como o backend faz com o JOIN. */
+  function openStudyWithSchedule() {
+    const store = routeApi({ visits: [baseline, followUp], activities: [vitals] }, (path) => {
+      if (path === '/studies') return jsonResponse([study]);
+      if (path === '/studies/study-one') return jsonResponse(study);
+      if (path.startsWith('/studies/study-one/scheduled-visits')) {
+        const planned = store.visits.find((visit) => visit.id === 'v1')!;
+        return jsonResponse([{
+          id: 'sv1', studyId: 'study-one', participationId: 'p1', participantName: 'Participante Teste',
+          plannedVisitId: 'v1', plannedVisitName: planned.name, plannedVisitOrder: planned.order,
+          scheduledAt: '2026-12-01T12:00:00.000Z', status: 'Agendada', realizedAt: null, observation: null, createdAt: '2026-11-20T12:00:00.000Z',
+        } satisfies ScheduledVisit]);
+      }
+      if (path.startsWith('/studies/study-one/participants')) return jsonResponse([]);
+      return null;
+    });
+    render(<StudiesPage />);
+    return store;
+  }
+
+  async function details() {
+    fireEvent.click(await screen.findByRole('button', { name: `Ações de ${study.title}` }));
+    fireEvent.click(screen.getByRole('button', { name: /Ver detalhes/ }));
+    return await screen.findByRole('region', { name: 'Visitas agendadas' });
+  }
+
+  const scheduleCalls = () => mockRequest.mock.calls.filter(([path, init]) => path === '/studies/study-one/scheduled-visits' && !init?.method).length;
+
+  it('mostra na agenda o novo nome da visita logo após salvar a edição, sem recarregar a página', async () => {
+    openStudyWithSchedule();
+    const agenda = await details();
+    expect(await within(agenda).findByText(/Visita 1 — Consulta inicial/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar visita Consulta inicial' }));
+    const dialog = screen.getByRole('dialog', { name: 'Editar visita prevista' });
+    fill(dialog, /Nome da visita/, 'Consulta de triagem');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(await screen.findByText('Visita Consulta de triagem atualizada com sucesso.')).toBeTruthy();
+    const refreshed = screen.getByRole('region', { name: 'Visitas agendadas' });
+    expect(await within(refreshed).findByText(/Visita 1 — Consulta de triagem/)).toBeTruthy();
+    expect(within(refreshed).queryByText(/Consulta inicial/)).toBeNull();
+  });
+
+  it('consulta a agenda de novo depois de cadastrar visita ou adicionar atividade', async () => {
+    openStudyWithSchedule();
+    const agenda = await details();
+    await within(agenda).findByText(/Visita 1 — Consulta inicial/);
+    const before = scheduleCalls();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Adicionar atividade à visita Retorno' }));
+    const dialog = screen.getByRole('dialog', { name: 'Adicionar atividade à visita' });
+    fill(dialog, /Nome da atividade/, 'Questionário de sono');
+    fill(dialog, /^Tipo/, 'Questionário');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Adicionar atividade' }));
+
+    expect(await screen.findByText('Atividade adicionada à visita Retorno.')).toBeTruthy();
+    await waitFor(() => expect(scheduleCalls()).toBeGreaterThan(before));
+    // As atividades novas aparecem na visita, prontas para o registro de resultados da agenda.
+    await waitFor(() => expect(within(screen.getByRole('list', { name: 'Atividades de Retorno' })).getByText('Questionário de sono')).toBeTruthy());
+  });
+
+  it('não consulta a agenda de novo quando a edição é cancelada', async () => {
+    openStudyWithSchedule();
+    const agenda = await details();
+    await within(agenda).findByText(/Visita 1 — Consulta inicial/);
+    const before = scheduleCalls();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar visita Consulta inicial' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Editar visita prevista' })).getByRole('button', { name: 'Cancelar' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(within(screen.getByRole('region', { name: 'Visitas agendadas' })).getByText(/Visita 1 — Consulta inicial/)).toBeTruthy();
+    expect(scheduleCalls()).toBe(before);
+  });
+});
+
+describe('StudyVisitsSection — edição de visita e atividades após falha e após recarregar (S4-W1-05)', () => {
+  const noSchedule: Override = (path) => path.startsWith('/studies/study-one/scheduled-visits') ? jsonResponse([]) : null;
+  const methodCalls = (method: string) => mockRequest.mock.calls.filter(([, init]) => init?.method === method);
+
+  /** Desmonta e monta de novo a seção, como ao recarregar a página: só o que o backend gravou volta a aparecer. */
+  async function reload(view: ReturnType<typeof render>, visitName: string) {
+    view.unmount();
+    const next = render(<StudyVisitsSection studyId="study-one" />);
+    const article = await screen.findByRole('article', { name: new RegExp(`Visita \\d+ ${visitName}`) });
+    return { view: next, article };
+  }
+  const activityNames = (article: HTMLElement, visitName: string) => within(within(article).getByRole('list', { name: `Atividades de ${visitName}` }))
+    .getAllByRole('listitem').map((item) => item.querySelector('strong')?.textContent);
+  async function openEdit(visitName: string) {
+    fireEvent.click(await screen.findByRole('button', { name: `Editar visita ${visitName}` }));
+    return screen.getByRole('dialog', { name: 'Editar visita prevista' });
+  }
+  async function openAddActivity(visitName: string) {
+    fireEvent.click(await screen.findByRole('button', { name: `Adicionar atividade à visita ${visitName}` }));
+    return screen.getByRole('dialog', { name: 'Adicionar atividade à visita' });
+  }
+  const value = (dialog: HTMLElement, label: RegExp) => (within(dialog).getByLabelText(label) as HTMLInputElement).value;
+
+  it('edição recusada: ao recarregar, a lista e o formulário mostram os dados persistidos, e a nova edição sobrevive a outra recarga', async () => {
+    let refuse = true;
+    const store = routeApi({ visits: [baseline, followUp], activities: [vitals] }, (path, init) => {
+      if (path.startsWith('/studies/study-one/scheduled-visits')) return jsonResponse([]);
+      return init?.method === 'PATCH' && refuse ? jsonResponse({ statusCode: 400, message: 'Dados inválidos para a visita.' }, 400) : null;
+    });
+    const first = render(<StudyVisitsSection studyId="study-one" />);
+    const dialog = await openEdit('Consulta inicial');
+    fill(dialog, /Nome da visita/, 'Consulta de triagem');
+    fill(dialog, /Descrição da visita/, 'Descrição que não foi salva');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar alterações' }));
+    expect((await within(dialog).findByRole('alert')).textContent).toContain('Dados inválidos para a visita.');
+    expect(value(dialog, /Nome da visita/)).toBe('Consulta de triagem');
+    expect(store.visits[0]).toMatchObject({ name: 'Consulta inicial', description: 'Realizada após a inclusão.' });
+
+    const { view, article } = await reload(first, 'Consulta inicial');
+    expect(screen.queryByText('Consulta de triagem')).toBeNull();
+    expect(within(article).getByText('Realizada após a inclusão.')).toBeTruthy();
+    expect(activityNames(article, 'Consulta inicial')).toEqual(['Coleta de sinais vitais']);
+    const reopened = await openEdit('Consulta inicial');
+    expect(value(reopened, /Nome da visita/)).toBe('Consulta inicial');
+    expect(value(reopened, /Descrição da visita/)).toBe('Realizada após a inclusão.');
+    expect(within(reopened).queryByRole('alert')).toBeNull();
+
+    refuse = false;
+    fill(reopened, /Nome da visita/, 'Consulta de triagem');
+    fireEvent.click(within(reopened).getByRole('button', { name: 'Salvar alterações' }));
+    await screen.findByText('Visita Consulta de triagem atualizada com sucesso.');
+
+    const again = await reload(view, 'Consulta de triagem');
+    expect(within(again.article).getByText('Realizada após a inclusão.')).toBeTruthy();
+    expect(activityNames(again.article, 'Consulta de triagem')).toEqual(['Coleta de sinais vitais']);
+    expect(screen.getByRole('article', { name: /Visita 2 Retorno/ })).toBeTruthy();
+    expect(methodCalls('PATCH')).toHaveLength(2);
+  });
+
+  it('edição gravada com a conexão caindo na resposta: ao recarregar, mostra o que o backend salvou, sem reenviar', async () => {
+    let store!: ReturnType<typeof routeApi>;
+    store = routeApi({ visits: [baseline], activities: [vitals] }, (path, init) => {
+      if (path.startsWith('/studies/study-one/scheduled-visits')) return jsonResponse([]);
+      if (init?.method === 'PATCH') {
+        Object.assign(store.visits[0], JSON.parse(String(init.body)));
+        throw new TypeError('Failed to fetch');
+      }
+      return null;
+    });
+    const first = render(<StudyVisitsSection studyId="study-one" />);
+    const dialog = await openEdit('Consulta inicial');
+    fill(dialog, /Intervalo/, '10');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar alterações' }));
+    await within(dialog).findByRole('alert');
+
+    const { article } = await reload(first, 'Consulta inicial');
+    expect(within(article).getByText('10 dias após a visita anterior')).toBeTruthy();
+    const reopened = await openEdit('Consulta inicial');
+    expect(value(reopened, /Intervalo/)).toBe('10');
+    expect(methodCalls('PATCH')).toHaveLength(1);
+  });
+
+  it('atividade recusada: ao recarregar, mantém só as atividades anteriores e a nova tentativa aparece uma vez após outra recarga', async () => {
+    let fail = true;
+    const store = routeApi({ visits: [baseline], activities: [vitals] }, (path, init) => {
+      if (path.startsWith('/studies/study-one/scheduled-visits')) return jsonResponse([]);
+      return init?.method === 'POST' && fail ? jsonResponse({ message: 'Erro interno' }, 500) : null;
+    });
+    const first = render(<StudyVisitsSection studyId="study-one" />);
+    const dialog = await openAddActivity('Consulta inicial');
+    fill(dialog, /Nome da atividade/, 'Questionário simulado');
+    fill(dialog, /^Tipo/, 'Questionário');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Adicionar atividade' }));
+    await within(dialog).findByRole('alert');
+    expect(value(dialog, /Nome da atividade/)).toBe('Questionário simulado');
+    expect(store.activities).toHaveLength(1);
+
+    const { view, article } = await reload(first, 'Consulta inicial');
+    expect(activityNames(article, 'Consulta inicial')).toEqual(['Coleta de sinais vitais']);
+    fail = false;
+    const retry = await openAddActivity('Consulta inicial');
+    expect(value(retry, /Nome da atividade/)).toBe('');
+    expect(within(retry).queryByRole('alert')).toBeNull();
+    fill(retry, /Nome da atividade/, 'Questionário simulado');
+    fill(retry, /^Tipo/, 'Questionário');
+    fireEvent.click(within(retry).getByRole('button', { name: 'Adicionar atividade' }));
+    await screen.findByText('Atividade adicionada à visita Consulta inicial.');
+
+    const again = await reload(view, 'Consulta inicial');
+    await waitFor(() => expect(activityNames(again.article, 'Consulta inicial')).toEqual(['Coleta de sinais vitais', 'Questionário simulado']));
+    expect(store.activities).toHaveLength(2);
+  });
+
+  it('atividade gravada com a conexão caindo e diálogo fechado sem nova tentativa: ao recarregar, aparece uma única vez', async () => {
+    const store = routeApi({ visits: [baseline], activities: [vitals] }, noSchedule, () => true);
+    const first = render(<StudyVisitsSection studyId="study-one" />);
+    const dialog = await openAddActivity('Consulta inicial');
+    fill(dialog, /Nome da atividade/, 'Questionário simulado');
+    fill(dialog, /^Tipo/, 'Questionário');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Adicionar atividade' }));
+    await within(dialog).findByRole('alert');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+
+    const { article } = await reload(first, 'Consulta inicial');
+    await waitFor(() => expect(activityNames(article, 'Consulta inicial')).toEqual(['Coleta de sinais vitais', 'Questionário simulado']));
+    expect(store.activities).toHaveLength(2);
+    expect(methodCalls('POST')).toHaveLength(1);
+  });
+});

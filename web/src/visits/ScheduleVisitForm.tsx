@@ -42,6 +42,10 @@ export interface ScheduleVisitFormProps {
   onBusyChange?: (busy: boolean) => void;
   /** Texto exibido abaixo do seletor de estudo (ex.: limitação de estudos disponíveis). */
   studyHint?: string;
+  /** Estudo já escolhido na tela de origem; só é usado se estiver entre os estudos disponíveis. */
+  initialStudyId?: string;
+  /** Participação já escolhida na tela de origem; descartada se não estiver entre as participações ativas do estudo. */
+  initialParticipationId?: string;
 }
 
 const ids: Record<FieldName, string> = {
@@ -77,8 +81,10 @@ function validate(values: Values, data: StudyData): FieldErrors {
   return errors;
 }
 
-export function ScheduleVisitForm({ studies, loadParticipants, loadPlannedVisits, onSchedule, onScheduled, onCancel, onBusyChange, studyHint }: ScheduleVisitFormProps) {
-  const [values, setValues] = useState<Values>({ studyId: '', participationId: '', plannedVisitId: '', scheduledAt: '', observation: '' });
+export function ScheduleVisitForm({ studies, loadParticipants, loadPlannedVisits, onSchedule, onScheduled, onCancel, onBusyChange, studyHint, initialStudyId = '', initialParticipationId = '' }: ScheduleVisitFormProps) {
+  const [values, setValues] = useState<Values>({
+    studyId: initialStudyId, participationId: initialStudyId ? initialParticipationId : '', plannedVisitId: '', scheduledAt: '', observation: '',
+  });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [data, setData] = useState<StudyData>({ status: 'idle' });
@@ -93,6 +99,22 @@ export function ScheduleVisitForm({ studies, loadParticipants, loadPlannedVisits
     lifecycle.current = controller;
     return () => controller.abort();
   }, []);
+
+  // O estudo pré-selecionado pode não aceitar agendamentos (ex.: encerrado): nesse caso a escolha volta a ser do usuário.
+  useEffect(() => {
+    if (studies.status === 'loading' || !values.studyId) return;
+    if (studies.status !== 'ready' || !studies.options.some((study) => study.id === values.studyId)) {
+      setValues((current) => ({ ...current, studyId: '', participationId: '', plannedVisitId: '' }));
+    }
+  }, [studies, values.studyId]);
+
+  // A participação pré-selecionada só vale se estiver entre as ativas do estudo.
+  useEffect(() => {
+    if (data.status !== 'ready' || !values.participationId) return;
+    if (!data.participants.some((item) => item.participationId === values.participationId)) {
+      setValues((current) => ({ ...current, participationId: '' }));
+    }
+  }, [data, values.participationId]);
 
   // Participantes e visitas previstas pertencem ao estudo: recarregam a cada troca.
   useEffect(() => {

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { candidatesApi, CANDIDATE_STATUSES, ConsentApiError, EligibilityApiError, CandidateInclusionError, INVALID_INCLUSION_MESSAGE } from './candidatesApi';
+import { candidatesApi, CANDIDATE_STATUSES, ConsentApiError, EligibilityApiError, CandidateInclusionError, INVALID_INCLUSION_MESSAGE, isLegacyCandidate, LEGACY_CANDIDATE_MESSAGE } from './candidatesApi';
 import { toCandidateInput, CandidateSubmissionError } from './candidateValidation';
 
 const candidate = { id: 'candidate-1', studyId: 'study/1', name: 'Ana Silva', email: null, status: 'Novo', registeredAt: '2026-11-07 14:03:00.123+00' };
@@ -194,7 +194,7 @@ describe('contrato de inclusão (para integração após autorização)', () => 
 
   it.each([
     [401, 'Sua sessão expirou ou não está autorizada. Entre novamente para continuar.'],
-    [403, 'Você não tem permissão para realizar esta inclusão.'],
+    [403, 'A inclusão não é permitida neste estudo: ele não está mais em recrutamento (por exemplo, foi encerrado) ou está fora do seu acesso. Atualize a lista de estudos.'],
     [404, 'Estudo ou candidato não encontrado.'],
     [500, 'Não foi possível concluir a inclusão. Tente novamente.'],
   ])('preserva HTTP %s sem interpretar code de domínio fora do HTTP 400', async (status, message) => {
@@ -241,5 +241,48 @@ describe('contrato de consentimento para o Coordenador', () => {
     const request = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(new Response(JSON.stringify({ message: ['Versão inválida.'] }), { status: 400 }));
     await expect(candidatesApi.getConsent(request, 's', 'c')).rejects.toThrow('comunicar');
     await expect(candidatesApi.getConsent(request, 's', 'c')).rejects.toThrow('Versão inválida.');
+  });
+});
+
+describe('candidatos legados sem conta (D10, S4-W1-01)', () => {
+  const legacyRejection = () => new Response(JSON.stringify({
+    codigo: 'CANDIDATO_SEM_VINCULO', mensagem: 'Candidato legado sem conta vinculada: permitido somente consultar (D10).', campo: 'id_usuario',
+  }), { status: 422 });
+
+  it('lê o vínculo da listagem: null marca o legado e a ausência do campo não marca nada', async () => {
+    const request = vi.fn().mockResolvedValue(new Response(JSON.stringify([
+      { ...candidate, id: 'legacy', id_usuario: null },
+      { ...candidate, id: 'linked', id_usuario: 'user-1' },
+      { ...candidate, id: 'unknown' },
+    ])));
+    const [legacy, linked, unknown] = await candidatesApi.listByStudy(request, 'study/1');
+    expect(legacy.accountId).toBeNull();
+    expect(isLegacyCandidate(legacy)).toBe(true);
+    expect(linked.accountId).toBe('user-1');
+    expect(isLegacyCandidate(linked)).toBe(false);
+    expect('accountId' in unknown).toBe(false);
+    expect(isLegacyCandidate(unknown)).toBe(false);
+  });
+
+  it('recusa listagem com vínculo de tipo inválido', async () => {
+    const request = vi.fn().mockResolvedValue(new Response(JSON.stringify([{ ...candidate, id_usuario: 7 }])));
+    await expect(candidatesApi.listByStudy(request, 'study/1')).rejects.toThrow('listagem de candidatos inválida');
+  });
+
+  it('explica a recusa do legado na avaliação, no consentimento e na inclusão', async () => {
+    const request = vi.fn().mockImplementation(async () => legacyRejection());
+    await expect(candidatesApi.registerEligibilityAssessment(request, 'study-1', 'candidate-1', { evaluations: [] }))
+      .rejects.toEqual(new EligibilityApiError(LEGACY_CANDIDATE_MESSAGE, 422));
+    await expect(candidatesApi.registerConsent(request, 'study-1', 'candidate-1', { status: 'Registrado', termVersion: 'v1' }))
+      .rejects.toEqual(new ConsentApiError(LEGACY_CANDIDATE_MESSAGE, 422));
+    const inclusion = await candidatesApi.include(request, 'study-1', 'candidate-1').catch((error: unknown) => error);
+    expect(inclusion).toBeInstanceOf(CandidateInclusionError);
+    expect(inclusion).toMatchObject({ message: LEGACY_CANDIDATE_MESSAGE, status: 422, code: 'CANDIDATO_SEM_VINCULO' });
+  });
+
+  it('mantém a mensagem genérica para outros 422', async () => {
+    const request = vi.fn().mockResolvedValue(new Response(JSON.stringify({ codigo: 'OUTRO' }), { status: 422 }));
+    await expect(candidatesApi.registerEligibilityAssessment(request, 'study-1', 'candidate-1', { evaluations: [] }))
+      .rejects.toThrow('Não foi possível concluir a avaliação');
   });
 });

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { StrictMode, type ReactNode } from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { candidatesApi, type Candidate } from '../candidates/candidatesApi';
 import { CriteriaApiError, type EligibilityCriterion } from '../studies/criteriaApi';
 import {
@@ -15,7 +15,7 @@ import {
 const { mockRequest } = vi.hoisted(() => ({ mockRequest: vi.fn() }));
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ request: mockRequest }) }));
 
-const studyOptions = [{ id: 'study-1', title: 'Estudo em recrutamento' }];
+const studyOptions = [{ id: 'study-1', title: 'Estudo em recrutamento', status: 'recrutamento' }];
 const participantAccounts = [{ id: 'participant-1', name: 'Participante de teste', email: 'participante@example.test' }];
 const json = (status: number, body: unknown) => ({ ok: status < 300, status, json: async () => body } as Response);
 beforeEach(() => {
@@ -89,7 +89,7 @@ function mockScheduleApi(postResponse: () => Response, agenda: () => unknown[] =
 /** Abre o agendamento pelo botão indicado e preenche um agendamento válido. */
 async function fillSchedule(trigger = 'Agendar visita') {
   fireEvent.click(screen.getByRole('button', { name: trigger }));
-  const dialog = screen.getByRole('dialog', { name: 'Agendar visita' });
+  const dialog = await screen.findByRole('dialog', { name: 'Agendar visita' });
   const study = within(dialog).getByLabelText('Estudo') as HTMLSelectElement;
   await waitFor(() => expect(study.disabled).toBe(false));
   fireEvent.change(study, { target: { value: 'study-1' } });
@@ -126,7 +126,10 @@ describe('CoordinatorDashboardPage', () => {
       if (path === '/studies/study-1/participants?status=Ativo') return json(200, [activeParticipant('p1', 'study-1'), activeParticipant('p2', 'study-1')]);
       if (path === '/studies/study-2/participants?status=Ativo') return json(200, [activeParticipant('p3', 'study-2')]);
       if (path === '/studies/disponiveis-recrutamento') return json(200, dashboardStudies);
-      if (path === '/studies/acompanhamento') return json(200, dashboardStudies.map((study) => ({ ...study, status: 'recrutamento' })));
+      // study-2 está em execução e study-3 encerrado: o painel consulta só os que recebem agendamentos.
+      if (path === '/studies/acompanhamento') return json(200, [
+        { ...dashboardStudies[0], status: 'recrutamento' }, { ...dashboardStudies[1], status: 'execução' }, { id: 'study-3', title: 'Estudo encerrado', status: 'encerrado' },
+      ]);
       const dashboard = /^\/studies\/(study-\d)\/dashboard$/.exec(path);
       if (dashboard) return json(200, dashboard[1] === 'study-1'
         ? { studyId: 'study-1', candidateCount: 5, includedCount: 3, availableSlots: 7, completedVisitCount: 4, pendingVisitCount: 2, withdrawalRatePercent: 12.5 }
@@ -230,15 +233,26 @@ describe('CoordinatorDashboardPage', () => {
     expect(await screen.findByText('Lucas Martins')).toBeTruthy();
   });
 
-  it('informa quando não há estudos em recrutamento nem visitas futuras', async () => {
-    mockRequest.mockImplementation(async (path: string) => path === '/studies/disponiveis-recrutamento' ? json(200, []) : json(200, []));
+  it('informa quando não há estudos em recrutamento ou execução nem visitas futuras', async () => {
+    mockRequest.mockImplementation(async (path: string) => path === '/studies/acompanhamento' ? json(200, [{ id: 'study-9', title: 'Encerrado', status: 'encerrado' }]) : json(200, []));
     const { unmount } = renderCoordinator(<CoordinatorDashboardPage />);
-    expect(await screen.findByText('Nenhum estudo em recrutamento disponível para consultar visitas.')).toBeTruthy();
+    expect(await screen.findByText('Nenhum estudo em recrutamento ou em execução disponível para consultar visitas.')).toBeTruthy();
+    expect(mockRequest.mock.calls.some(([path]) => String(path).startsWith('/studies/study-9/scheduled-visits'))).toBe(false);
     unmount();
-    mockRequest.mockImplementation(async (path: string) => path === '/studies/disponiveis-recrutamento' ? json(200, studyOptions) : json(200, []));
+    mockRequest.mockImplementation(async (path: string) => path === '/studies/acompanhamento' ? json(200, studyOptions) : json(200, []));
     renderCoordinator(<CoordinatorDashboardPage />);
     expect(await screen.findByText('Nenhuma visita agendada a partir de agora.')).toBeTruthy();
     expect(indicator('Participantes ativos')).toBe('00');
+  });
+
+  it('inclui as próximas visitas de estudos em execução e ignora os encerrados (S4-W1-04)', async () => {
+    mockDashboardApi();
+    renderCoordinator(<CoordinatorDashboardPage />);
+    const row = await within(upcomingTable()).findByRole('row', { name: /Mariana Alves/ });
+    expect(within(row).getByText('Outro estudo')).toBeTruthy();
+    expect(screen.getByText('Visitas agendadas a partir de agora nos estudos em recrutamento e em execução.')).toBeTruthy();
+    expect(mockRequest.mock.calls.some(([path]) => String(path).startsWith('/studies/study-3/scheduled-visits'))).toBe(false);
+    expect(mockRequest.mock.calls.some(([path]) => path === '/studies/disponiveis-recrutamento')).toBe(false);
   });
 });
 
@@ -593,6 +607,48 @@ describe('CoordinatorCandidatesPage', () => {
       : 'Não foi possível carregar os estudos. Tente novamente mais tarde.');
     expect((screen.getByLabelText(/^Estudo/) as HTMLSelectElement).disabled).toBe(true);
     expect((screen.getByRole('button', { name: 'Cadastrar candidato' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('CoordinatorCandidatesPage — candidatos legados sem conta (D10, S4-W1-01)', () => {
+  const legacyNotice = 'Candidato legado sem conta de participante vinculada: permitido somente consultar. Avaliação, consentimento e inclusão exigem conta.';
+
+  async function openDetails(name: string) {
+    const row = await screen.findByRole('row', { name: new RegExp(name) });
+    fireEvent.click(within(row).getByRole('button', { name: 'Detalhes' }));
+    return { row, dialog: screen.getByRole('dialog', { name: 'Detalhes do candidato' }) };
+  }
+
+  it('marca o legado na lista e só permite consultar os detalhes', async () => {
+    vi.spyOn(candidatesApi, 'listByStudy').mockResolvedValue([
+      { ...candidateRows[1], accountId: null },
+      { ...candidateRows[0], accountId: 'user-1' },
+    ]);
+    renderCoordinator(<CoordinatorCandidatesPage />);
+    await selectStudy();
+
+    const { row, dialog } = await openDetails('Mariana Alves');
+    expect(within(row).getByText('Legado sem conta · somente consulta')).toBeTruthy();
+    expect(within(dialog).getByText('Mariana Alves')).toBeTruthy();
+    expect(within(dialog).getByRole('status').textContent).toBe(legacyNotice);
+    for (const action of ['Avaliar elegibilidade', 'Registrar consentimento', 'Incluir participante']) {
+      const button = within(dialog).getByRole('button', { name: action }) as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      expect(button.getAttribute('aria-describedby')).toBe('candidate-legacy-notice');
+    }
+  });
+
+  it('não altera os candidatos vinculados a uma conta', async () => {
+    vi.spyOn(candidatesApi, 'listByStudy').mockResolvedValue([{ ...candidateRows[1], accountId: 'user-2' }]);
+    renderCoordinator(<CoordinatorCandidatesPage />);
+    await selectStudy();
+
+    const { row, dialog } = await openDetails('Mariana Alves');
+    expect(within(row).queryByText(/Legado sem conta/)).toBeNull();
+    expect(within(dialog).queryByText(legacyNotice)).toBeNull();
+    for (const action of ['Avaliar elegibilidade', 'Registrar consentimento', 'Incluir participante']) {
+      expect((within(dialog).getByRole('button', { name: action }) as HTMLButtonElement).disabled).toBe(false);
+    }
   });
 });
 
@@ -1012,6 +1068,118 @@ describe('CoordinatorVisitsPage', () => {
     expect(await screen.findByText('Não foi possível carregar as visitas agendadas. Tente novamente.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
     expect(await screen.findByText('Bianca Oliveira')).toBeTruthy();
+  });
+});
+
+describe('CoordinatorVisitsPage — seleção de estudo e participante (S4-W1-02)', () => {
+  const followUpStudies = [
+    { id: 'study-1', title: 'Estudo em recrutamento', status: 'recrutamento' },
+    { id: 'study-2', title: 'Sono em execução', status: 'execução' },
+    { id: 'study-3', title: 'Estudo antigo', status: 'encerrado' },
+  ];
+  const activeParticipant = (studyId: string, participationId: string, name: string) => ({
+    participationId, candidateId: `candidate-${participationId}`, studyId, name,
+    participationStatus: 'Ativo', includedAt: '2026-11-06', withdrawnAt: null, withdrawalReason: null,
+  });
+
+  function LocationProbe() {
+    const location = useLocation();
+    return <output data-testid="location">{location.search}</output>;
+  }
+
+  function mockFollowUpApi() {
+    mockRequest.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path === '/studies/acompanhamento') return json(200, followUpStudies);
+      if (path === '/studies/study-2/scheduled-visits' && init?.method === 'POST') {
+        const body = JSON.parse(init.body as string) as { participationId: string; plannedVisitId: string; scheduledAt: string };
+        return json(201, { ...scheduledResponse, id: 'scheduled-9', studyId: 'study-2', participantName: 'Rui Alves', ...body, plannedVisitName: 'Retorno', plannedVisitOrder: 2 });
+      }
+      if (path === '/studies/study-3/scheduled-visits') return json(200, [{ ...scheduledResponse, studyId: 'study-3', status: 'Agendada' }]);
+      if (/^\/studies\/study-\d\/scheduled-visits$/.test(path)) return json(200, []);
+      if (path === '/studies/study-2/participants?status=Ativo') return json(200, [activeParticipant('study-2', 'participation-2', 'Rui Alves')]);
+      if (path === '/studies/study-1/participants?status=Ativo') return json(200, [activeParticipant('study-1', 'participation-1', 'Bianca Oliveira')]);
+      if (/^\/studies\/study-\d\/participants$/.test(path)) return json(200, []);
+      if (path === '/studies/study-2/visits') return json(200, [{ id: 'planned-2', studyId: 'study-2', name: 'Retorno', order: 2, intervalDays: 14, description: null }]);
+      if (path === '/studies/study-1/visits') return json(200, [{ id: 'planned-1', studyId: 'study-1', name: 'Consulta inicial', order: 1, intervalDays: null, description: null }]);
+      return json(404, null);
+    });
+  }
+
+  function renderAt(search: string) {
+    return render(<MemoryRouter initialEntries={[`/coordenador/visitas${search}`]}><CoordinatorVisitsPage /><LocationProbe /></MemoryRouter>);
+  }
+
+  it('lista estudos em recrutamento, execução e encerrados, e consulta a agenda do estudo vindo da URL', async () => {
+    mockFollowUpApi();
+    renderAt('?studyId=study-2');
+    const filter = screen.getByRole('combobox', { name: 'Filtrar por estudo' }) as HTMLSelectElement;
+    await waitFor(() => expect(Array.from(filter.options).map((option) => option.textContent)).toEqual(['Estudo em recrutamento', 'Sono em execução', 'Estudo antigo (encerrado)']));
+    expect(filter.value).toBe('study-2');
+    await waitFor(() => expect(mockRequest).toHaveBeenCalledWith('/studies/study-2/scheduled-visits', expect.objectContaining({ signal: expect.any(AbortSignal) })));
+    expect(mockRequest).not.toHaveBeenCalledWith('/studies/study-1/scheduled-visits', expect.anything());
+  });
+
+  it('vindo de "Agendar visita" em Participantes, abre o formulário com o estudo e o participante escolhidos e agenda nesse estudo', async () => {
+    mockFollowUpApi();
+    renderAt('?studyId=study-2&participationId=participation-2');
+    const dialog = await screen.findByRole('dialog', { name: 'Agendar visita' });
+    const study = within(dialog).getByLabelText('Estudo') as HTMLSelectElement;
+    const participant = within(dialog).getByLabelText('Participante') as HTMLSelectElement;
+    await waitFor(() => expect(participant.disabled).toBe(false));
+    expect(study.value).toBe('study-2');
+    expect(participant.value).toBe('participation-2');
+    // Encerrados não aceitam agendamento e não aparecem no formulário.
+    expect(Array.from(study.options).map((option) => option.value)).toEqual(['', 'study-1', 'study-2']);
+    // As visitas previstas vêm do protocolo atual do estudo escolhido.
+    expect(Array.from((within(dialog).getByLabelText('Visita prevista') as HTMLSelectElement).options).map((option) => option.textContent)).toEqual(['Selecione a visita', '2. Retorno']);
+
+    fireEvent.change(within(dialog).getByLabelText('Visita prevista'), { target: { value: 'planned-2' } });
+    fireEvent.change(within(dialog).getByLabelText('Data e horário'), { target: { value: '2026-11-24T09:00' } });
+    await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: 'Agendar visita' })); });
+
+    const [, init] = mockRequest.mock.calls.find(([path, options]) => path === '/studies/study-2/scheduled-visits' && options?.method === 'POST') as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toMatchObject({ participationId: 'participation-2', plannedVisitId: 'planned-2' });
+    expect(screen.queryByRole('dialog', { name: 'Agendar visita' })).toBeNull();
+    // A agenda do mesmo estudo é consultada de novo e a URL deixa de reabrir o formulário.
+    await waitFor(() => expect(mockRequest.mock.calls.filter(([path, options]) => path === '/studies/study-2/scheduled-visits' && !options?.method)).toHaveLength(2));
+    expect(screen.getByTestId('location').textContent).toBe('?studyId=study-2');
+  });
+
+  it('descarta a participação da URL que não está ativa no estudo', async () => {
+    mockFollowUpApi();
+    renderAt('?studyId=study-2&participationId=participation-antiga');
+    const dialog = await screen.findByRole('dialog', { name: 'Agendar visita' });
+    const participant = within(dialog).getByLabelText('Participante') as HTMLSelectElement;
+    await waitFor(() => expect(participant.disabled).toBe(false));
+    expect(participant.value).toBe('');
+    expect((within(dialog).getByLabelText('Estudo') as HTMLSelectElement).value).toBe('study-2');
+  });
+
+  it('estudo encerrado: agenda somente para consulta e formulário sem estudo pré-selecionado', async () => {
+    mockFollowUpApi();
+    renderAt('?studyId=study-3');
+    const row = await screen.findByRole('row', { name: /Bianca Oliveira/ });
+    expect(within(row).queryByRole('button', { name: 'Atualizar situação' })).toBeNull();
+    fireEvent.click(within(row).getByRole('button', { name: 'Detalhes' }));
+    const details = screen.getByRole('dialog', { name: 'Detalhes da visita' });
+    expect(within(details).getByText('Estudo encerrado: a situação da visita pode ser consultada, mas não alterada.')).toBeTruthy();
+    expect(within(details).queryByRole('button', { name: 'Confirmar situação' })).toBeNull();
+    fireEvent.click(within(details).getByRole('button', { name: /Fechar/ }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Agendar visita' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Agendar visita' });
+    const study = within(dialog).getByLabelText('Estudo') as HTMLSelectElement;
+    await waitFor(() => expect(study.disabled).toBe(false));
+    expect(study.value).toBe('');
+  });
+
+  it('estudo inexistente na URL: volta para o primeiro estudo disponível', async () => {
+    mockFollowUpApi();
+    renderAt('?studyId=study-x&participationId=participation-2');
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe(''));
+    expect((screen.getByRole('combobox', { name: 'Filtrar por estudo' }) as HTMLSelectElement).value).toBe('study-1');
+    await waitFor(() => expect(mockRequest).toHaveBeenCalledWith('/studies/study-1/scheduled-visits', expect.anything()));
+    expect(screen.queryByRole('dialog', { name: 'Agendar visita' })).toBeNull();
   });
 });
 

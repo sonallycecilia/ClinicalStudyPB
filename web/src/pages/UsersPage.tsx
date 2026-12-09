@@ -18,6 +18,7 @@ interface UserForm {
   status: AccountStatus;
 }
 
+const connectionErrorMessage = 'Não foi possível comunicar com o servidor. Tente novamente.';
 const blankForm: UserForm = { name: '', email: '', phone: '', password: '', role: 'Pesquisador', status: 'Ativo' };
 
 export function UsersPage() {
@@ -118,7 +119,7 @@ export function UsersPage() {
           method: editing ? 'PATCH' : 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
           body: JSON.stringify(editing ? payload : { ...payload, password: form.password }),
-        });
+        }).catch(() => { throw new Error(connectionErrorMessage); });
         if (response.status === 409) {
           setEmailError(duplicateEmailMessage);
           return;

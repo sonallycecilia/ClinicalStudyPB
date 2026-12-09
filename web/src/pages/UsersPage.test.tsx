@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { UsersPage } from './UsersPage';
 import type { User, WebUser } from '../types';
 
@@ -262,5 +262,132 @@ describe('UsersPage', () => {
     expect(screen.queryByRole('dialog', { name: 'Excluir usuário?' })).toBeNull();
     expect(screen.getByRole('status').textContent).toContain('você não pode excluir a própria conta');
     expect(mockRequest).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('UsersPage — perfil após falha e após recarregar (S4-W1-05)', () => {
+  type Reply = { status: number; body: unknown } | 'offline';
+  let stored: User[];
+  let nextPost: Reply | null;
+  let nextPatch: Reply | null;
+  const reply = (status: number, body: unknown) => ({ ok: status >= 200 && status < 300, status, json: async () => body }) as Response;
+
+  beforeEach(() => {
+    stored = users.map((entry) => ({ ...entry }));
+    nextPost = null;
+    nextPatch = null;
+    mockRequest.mockReset().mockImplementation(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET';
+      if (url === '/users' && method === 'GET') return reply(200, stored.map((entry) => ({ ...entry })));
+      const body = init?.body ? JSON.parse(init.body as string) as Partial<User> : {};
+      if (url === '/users' && method === 'POST') {
+        const forced = nextPost;
+        nextPost = null;
+        if (forced === 'offline') throw new TypeError('Failed to fetch');
+        if (forced) return reply(forced.status, forced.body);
+        if (stored.some((entry) => entry.email === body.email)) return reply(409, { message: 'Já existe uma conta com este e-mail.' });
+        const created = { id: `user-${stored.length + 1}`, name: body.name!, email: body.email!, phone: body.phone!, role: body.role!, status: 'Ativo', createdAt: '2026-12-09T12:00:00.000Z' } as User;
+        stored.push(created);
+        return reply(201, created);
+      }
+      if (url.startsWith('/users/') && method === 'PATCH') {
+        const forced = nextPatch;
+        nextPatch = null;
+        if (forced === 'offline') throw new TypeError('Failed to fetch');
+        if (forced) return reply(forced.status, forced.body);
+        const id = url.slice('/users/'.length);
+        stored = stored.map((entry) => entry.id === id ? { ...entry, ...body } as User : entry);
+        return reply(200, stored.find((entry) => entry.id === id));
+      }
+      throw new Error(`Requisição inesperada: ${method} ${url}`);
+    });
+  });
+
+  const postCalls = () => mockRequest.mock.calls.filter(([url, init]) => url === '/users' && (init as RequestInit | undefined)?.method === 'POST');
+  const rowOf = (name: string) => screen.getByText(name).closest('tr') as HTMLElement;
+  async function reload(view: ReturnType<typeof render>) {
+    view.unmount();
+    const next = renderUsers();
+    await screen.findByText('Marina Costa');
+    return next;
+  }
+  function fillParticipant(email: string) {
+    fireEvent.click(screen.getByRole('button', { name: 'Novo usuário' }));
+    fireEvent.change(screen.getByLabelText(/Nome completo/), { target: { value: 'Bruno Participante' } });
+    fireEvent.change(screen.getByLabelText('E-mail *'), { target: { value: email } });
+    fireEvent.change(screen.getByLabelText('Telefone *'), { target: { value: '83912345678' } });
+    fireEvent.change(screen.getByLabelText(/Senha/), { target: { value: 'Senha123!' } });
+    fireEvent.change(screen.getByLabelText(/Perfil de acesso/), { target: { value: 'Participante' } });
+  }
+
+  it('após o 409, corrige o e-mail, cadastra uma única conta e a recarga mostra o perfil Participante vindo da API', async () => {
+    const view = renderUsers();
+    await screen.findByText('Marina Costa');
+    fillParticipant('marina@example.test');
+    fireEvent.click(screen.getByRole('button', { name: 'Cadastrar usuário' }));
+    await screen.findByText('Já existe uma conta com este e-mail. Informe outro e-mail.');
+    expect((screen.getByLabelText(/Perfil de acesso/) as HTMLSelectElement).value).toBe('Participante');
+    expect((screen.getByLabelText(/Nome completo/) as HTMLInputElement).value).toBe('Bruno Participante');
+
+    fireEvent.change(screen.getByLabelText('E-mail *'), { target: { value: 'bruno@example.test' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cadastrar usuário' }));
+    await screen.findByText('Usuário cadastrado com sucesso.');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(postCalls()).toHaveLength(2);
+    expect(stored.filter((entry) => entry.name === 'Bruno Participante')).toHaveLength(1);
+
+    await reload(view);
+    const row = rowOf('Bruno Participante');
+    expect(row.textContent).toContain('bruno@example.test');
+    expect(row.textContent).toContain('Participante');
+    expect(row.textContent).toContain('Ativo');
+    expect(screen.getAllByText('Bruno Participante')).toHaveLength(1);
+    fireEvent.change(screen.getByLabelText('Filtrar por perfil'), { target: { value: 'Participante' } });
+    expect(screen.queryByText('Marina Costa')).toBeNull();
+    expect(screen.getByText('Bruno Participante')).toBeTruthy();
+  });
+
+  it('com falha de conexão, mantém o formulário preenchido sem detalhe técnico e a recarga não mostra conta criada', async () => {
+    nextPost = 'offline';
+    const view = renderUsers();
+    await screen.findByText('Marina Costa');
+    fillParticipant('bruno@example.test');
+    fireEvent.click(screen.getByRole('button', { name: 'Cadastrar usuário' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('Não foi possível comunicar com o servidor. Tente novamente.');
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect((screen.getByLabelText('E-mail *') as HTMLInputElement).value).toBe('bruno@example.test');
+    expect((screen.getByLabelText(/Perfil de acesso/) as HTMLSelectElement).value).toBe('Participante');
+    expect((screen.getByRole('button', { name: 'Cadastrar usuário' }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByRole('row', { name: /Bruno Participante/ })).toBeNull();
+
+    await reload(view);
+    expect(screen.queryByText('Bruno Participante')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('com recusa da API ao trocar o perfil, mantém o valor digitado e a recarga mostra o perfil persistido', async () => {
+    nextPatch = { status: 400, body: { message: ['role must be one of the following values'] } };
+    const view = renderUsers();
+    await screen.findByText('Marina Costa');
+    fireEvent.click(within(rowOf('Marina Costa')).getByRole('button', { name: 'Editar' }));
+    fireEvent.change(screen.getByLabelText(/Perfil de acesso/), { target: { value: 'Coordenador' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect((await screen.findByRole('alert')).textContent).toContain('role must be one of the following values');
+    expect((screen.getByLabelText(/Perfil de acesso/) as HTMLSelectElement).value).toBe('Coordenador');
+    expect(rowOf('Marina Costa').textContent).toContain('Pesquisador');
+
+    await reload(view);
+    expect(rowOf('Marina Costa').textContent).toContain('Pesquisador');
+    expect(rowOf('Marina Costa').textContent).not.toContain('Coordenador');
+
+    fireEvent.click(within(rowOf('Marina Costa')).getByRole('button', { name: 'Editar' }));
+    expect((screen.getByLabelText(/Perfil de acesso/) as HTMLSelectElement).value).toBe('Pesquisador');
+    fireEvent.change(screen.getByLabelText(/Perfil de acesso/), { target: { value: 'Coordenador' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    await screen.findByText('Alterações salvas com sucesso.');
+    expect(rowOf('Marina Costa').textContent).toContain('Coordenador');
   });
 });

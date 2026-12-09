@@ -120,6 +120,8 @@ export function StudiesPage() {
   const [criteriaLoadError, setCriteriaLoadError] = useState<CriteriaApiError | null>(null);
   const [criteriaLoadAttempt, setCriteriaLoadAttempt] = useState(0);
   const [criteriaVersions, setCriteriaVersions] = useState<Record<string, number>>({});
+  // Muda a cada gravação de visita prevista ou atividade: a agenda e o histórico são consultados de novo.
+  const [visitsVersions, setVisitsVersions] = useState<Record<string, number>>({});
   const [notice, setNotice] = useState('');
   const pendingCriteria = useRef(new Set<CriterionType>());
   const studyStats = useMemo(() => ({
@@ -566,9 +568,10 @@ export function StudiesPage() {
             </aside>
           </div>
           <StudyCriteriaSection key={`${selectedStudy.id}-${criteriaVersions[selectedStudy.id] ?? 0}`} studyId={selectedStudy.id} />
-          <StudyVisitsSection key={selectedStudy.id} studyId={selectedStudy.id} readOnly={selectedStudy.status === 'encerrado'} />
-          <StudyScheduledVisitsSection key={`scheduled-${selectedStudy.id}`} studyId={selectedStudy.id} readOnly={selectedStudy.status === 'encerrado'} />
-          <StudyParticipantHistorySection key={`history-${selectedStudy.id}`} studyId={selectedStudy.id} readOnly={selectedStudy.status === 'encerrado'} />
+          <StudyVisitsSection key={selectedStudy.id} studyId={selectedStudy.id} readOnly={selectedStudy.status === 'encerrado'}
+            onChanged={() => setVisitsVersions((current) => ({ ...current, [selectedStudy.id]: (current[selectedStudy.id] ?? 0) + 1 }))} />
+          <StudyScheduledVisitsSection key={`scheduled-${selectedStudy.id}-${visitsVersions[selectedStudy.id] ?? 0}`} studyId={selectedStudy.id} readOnly={selectedStudy.status === 'encerrado'} />
+          <StudyParticipantHistorySection key={`history-${selectedStudy.id}-${visitsVersions[selectedStudy.id] ?? 0}`} studyId={selectedStudy.id} readOnly={selectedStudy.status === 'encerrado'} />
         </section>
         {dialogMode === 'edit' && renderStudyForm(true)}
         {dialogMode === 'criteria-recovery' && renderCriteriaRecoveryDialog()}

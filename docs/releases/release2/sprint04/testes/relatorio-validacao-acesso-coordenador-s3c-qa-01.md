@@ -33,7 +33,7 @@ A execução de 07/12 repetiu todos os cenários da task (T01 a T05) e acrescent
 | Reexecução da edição de visita | 06/12/2026 | `43996ef` | 44 aprovados, 2 divergências documentais; depois, com o contrato da Sprint 4 como referência, 2 reprovados (DF-05) |
 | Reexecução completa | 07/12/2026 | `867f408` | 54 aprovados |
 
-A task tem código S3C por ter vindo da Sprint 3, mas foi planejada e executada na Sprint 4, como está no [plano da Sprint 4](../plano-sprint4-release2.md).
+A task tem código S3C por ter vindo da Sprint 3, mas foi planejada e executada na Sprint 4, como está no [plano da Sprint 4](../planejamento.md).
 
 ## 2. Objetivo
 
@@ -49,7 +49,7 @@ Os outros perfis também foram testados, porque a task pede os resultados separa
 
 | Documento | Para que usei |
 |---|---|
-| [Plano da Sprint 4](../plano-sprint4-release2.md) | Definição da task, do PBI S3C-PBI02 e do aceite P06: "Coordenador lê visitas previstas do próprio estudo e agenda. A edição do protocolo continua restrita." |
+| [Plano da Sprint 4](../planejamento.md) | Definição da task, do PBI S3C-PBI02 e do aceite P06: "Coordenador lê visitas previstas do próprio estudo e agenda. A edição do protocolo continua restrita." |
 | [Especificação de contratos e aceite](../especificacao-de-contratos-e-aceite-po-sc3.md) | `GET /studies/7/visits`: "403 para coordenador de outro estudo" (linha 65). `PATCH /studies/7/visits/31`: "403 para coordenador" (linha 66). Roteiro "RF06/RF12 · Permissões": "A API recusa edição do protocolo pelo Coordenador e acesso a estudo alheio" (linha 81) |
 | [Matriz de acesso RF12–RF18](../../Sprint03/matriz-acesso-e-identificacao-participante-rf12-rf18.md) | Regra C1 (fases em que o Coordenador lê) e a regra antiga D-10/L-02, substituída pelo contrato da Sprint 4 (seção 10) |
 | [Contratos da API RF12–RF18](../../Sprint03/contratos-api-rf12-rf18.md) | Contratos X02 e X03 |
