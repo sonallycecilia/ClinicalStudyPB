@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { CoordinatorCandidatesPage } from './coordenatorPage';
-import type { CandidateInclusion, CandidateStatus } from '../candidates/candidatesApi';
+import { LEGACY_CANDIDATE_MESSAGE, type CandidateInclusion, type CandidateStatus } from '../candidates/candidatesApi';
 
 const { request } = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ request, user: { id: 'coordinator-id', name: 'Rafael Lima' } }) }));
@@ -186,5 +186,66 @@ describe('RF11 — modal com integração HTTP autenticada', () => {
     expect(within(dialog).queryByText(success)).toBeNull();
     expect(within(screen.getByRole('row', { name: /Ana Silva/ })).getByText('Elegível')).toBeTruthy();
     expect(request.mock.calls.filter(([url]) => url === '/studies/s1/candidates')).toHaveLength(1);
+  });
+});
+
+describe('RF11 — estado após falha e após recarregar a página (S4-W1-05)', () => {
+  let accountId: string | null | undefined;
+  beforeEach(() => {
+    accountId = 'u1';
+    request.mockReset().mockImplementation(async (url: string) => {
+      if (url === '/studies/disponiveis-recrutamento') return json([{ id: 's1', title: 'Sono' }]);
+      if (url === '/studies/s1/candidates') {
+        return json([{ ...candidate, status: persistedStatus, ...(accountId !== undefined ? { id_usuario: accountId } : {}) }]);
+      }
+      if (url === path) return post();
+      return json({ message: 'Rota não simulada.' }, 404);
+    });
+  });
+
+  it('após recusa por falta de vagas, a recarga mantém o candidato Elegível, sem erro antigo, e permite incluir quando a vaga é liberada', async () => {
+    post = async () => json({ code: 'STUDY_FULL', message: 'Study full' }, 400);
+    const { dialog, view } = await open();
+    fireEvent.submit(within(dialog).getByRole('form'));
+    expect((await within(dialog).findByRole('alert')).textContent).toContain('O estudo não possui vagas disponíveis.');
+    expect(persistedStatus).toBe('Elegível');
+
+    view.unmount();
+    const reloaded = await details();
+    expect(within(reloaded.dialog).queryByRole('alert')).toBeNull();
+    expect(within(within(reloaded.dialog).getByRole('region', { name: 'Resumo do candidato' })).getByText('Elegível')).toBeTruthy();
+    expect(within(screen.getByRole('row', { name: /Ana Silva/ })).getByText('Elegível')).toBeTruthy();
+    fireEvent.click(within(reloaded.dialog).getByRole('button', { name: 'Incluir participante' }));
+    expect(within(reloaded.dialog).queryByRole('alert')).toBeNull();
+
+    post = async () => { persistedStatus = 'Incluído'; return json({ ...inclusion, participantsLinked: 2, participantLimit: 2 }, 201); };
+    fireEvent.submit(within(reloaded.dialog).getByRole('form'));
+    await within(reloaded.dialog).findByText(success);
+    expect(within(reloaded.dialog).getByTestId('inclusion-slots').textContent).toContain('última vaga');
+    expect(await within(screen.getByRole('row', { name: /Ana Silva/ })).findByText('Incluído')).toBeTruthy();
+    expect(posts()).toHaveLength(2);
+  });
+
+  it('com recusa 422 de candidato sem vínculo, explica o bloqueio e, após recarregar, marca o legado e não oferece a inclusão', async () => {
+    accountId = undefined; // listagem antiga, ainda sem o campo de vínculo
+    post = async () => json({ codigo: 'CANDIDATO_SEM_VINCULO', mensagem: 'Candidato sem conta vinculada.', campo: 'id_usuario' }, 422);
+    const { dialog, view } = await open();
+    fireEvent.submit(within(dialog).getByRole('form'));
+    const alert = await within(dialog).findByRole('alert');
+    expect(alert.textContent).toContain(LEGACY_CANDIDATE_MESSAGE);
+    expect(within(dialog).getAllByRole('alert')).toHaveLength(1);
+    expect(within(screen.getByRole('row', { name: /Ana Silva/ })).getByText('Elegível')).toBeTruthy();
+    expect(within(dialog).queryByText(success)).toBeNull();
+
+    accountId = null;
+    view.unmount();
+    const reloaded = await details();
+    expect(within(screen.getByRole('row', { name: /Ana Silva/ })).getByText('Legado sem conta · somente consulta')).toBeTruthy();
+    expect(within(reloaded.dialog).queryByRole('alert')).toBeNull();
+    const include = within(reloaded.dialog).getByRole('button', { name: 'Incluir participante' }) as HTMLButtonElement;
+    expect(include.disabled).toBe(true);
+    fireEvent.click(include);
+    expect(screen.queryByRole('dialog', { name: 'Incluir participante' })).toBeNull();
+    expect(posts()).toHaveLength(1);
   });
 });

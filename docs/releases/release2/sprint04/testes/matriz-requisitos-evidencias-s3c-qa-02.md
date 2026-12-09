@@ -20,7 +20,7 @@ Em 06/12/2026 atualizei as linhas afetadas pela reexecução da S3C-QA-01 e pelo
 | Commit de referência | `958a006` (branch local `feature/documentação_Sprint3`, sem diferença para `origin/main`) |
 | Atualização | 06/12/2026, a partir do relatório S3C-QA-01 reexecutado sobre `43996ef` (branch `feature/QA-zeton`). Ver seção 13. |
 
-Fonte da task: [plano da Sprint 4](../plano-sprint4-release2.md), anexo operacional, tabela de Zeton.
+Fonte da task: [plano da Sprint 4](../planejamento.md), anexo operacional, tabela de Zeton.
 
 ## 2. Objetivo da matriz
 
@@ -28,9 +28,9 @@ Permitir que qualquer pessoa da equipe saia de um RF e chegue à prova concreta 
 
 ## 3. Contexto da Release 2 e da Sprint 4
 
-- A Release 2 tem duas sprints. Na Sprint 3 (10 a 23/11) entraram RF12 a RF18 e o login mobile; na Sprint 4 (24/11 a 07/12) entram RF19 a RF22 e a integração ([plano da Sprint 4](../plano-sprint4-release2.md), seção 1).
+- A Release 2 tem duas sprints. Na Sprint 3 (10 a 23/11) entraram RF12 a RF18 e o login mobile; na Sprint 4 (24/11 a 07/12) entram RF19 a RF22 e a integração ([plano da Sprint 4](../planejamento.md), seção 1).
 - A Sprint 4 também absorve sete PBIs de contingência da Sprint 3 (S3C-PBI01 a S3C-PBI07), que corrigem problemas chamados P01 a P11. A lista original de P01 a P11 não está no repositório; ver a seção 10.
-- Os papéis mudaram de uma sprint para a outra. Na Sprint 3, Zeton era líder técnico e Letícia era QA ([planejamento da Sprint 3](../../Sprint03/planejamento.md), seção 3). Na Sprint 4, Letícia é líder técnica e PO, Zeton é QA/DevOps, Lethycia é backend, Sonally é Web 1, Marcella é Web 2 e Laryssa é mobile ([plano da Sprint 4](../plano-sprint4-release2.md), seção 2). Nesta matriz, o responsável é sempre o da task citada, na sprint dela.
+- Os papéis mudaram de uma sprint para a outra. Na Sprint 3, Zeton era líder técnico e Letícia era QA ([planejamento da Sprint 3](../../Sprint03/planejamento.md), seção 3). Na Sprint 4, Letícia é líder técnica e PO, Zeton é QA/DevOps, Lethycia é backend, Sonally é Web 1, Marcella é Web 2 e Laryssa é mobile ([plano da Sprint 4](../planejamento.md), seção 2). Nesta matriz, o responsável é sempre o da task citada, na sprint dela.
 - No dia 30/11, a Sprint 4 tinha estes itens integrados à `main`:
   - PR #39 (`30506c7`), consulta de contas elegíveis (S3C-BE-01);
   - PR #40 (`594a497`), vínculo obrigatório do candidato (S3C-BE-02);
@@ -41,7 +41,7 @@ Permitir que qualquer pessoa da equipe saia de um RF e chegue à prova concreta 
 
 | Fonte | Caminho | O que forneceu |
 |---|---|---|
-| Plano da Sprint 4 | [plano-sprint4-release2.md](../plano-sprint4-release2.md) | PBIs, tasks, responsáveis, critérios de aceite (seção 6) e P11. |
+| Plano da Sprint 4 | [planejamento.md](../planejamento.md) | PBIs, tasks, responsáveis, critérios de aceite (seção 6) e P11. |
 | Especificação de contratos e aceite da PO, v1.1 | [especificacao-de-contratos-e-aceite-po-sc3.md](../especificacao-de-contratos-e-aceite-po-sc3.md) | Ata D01 a D10, contratos corretivos e roteiro de aceite. Estado do documento: "Em revisão". |
 | Ambiguidades da AB 4128 | [4128-ambiguidades-contrato.md](../4128-ambiguidades-contrato.md) | Itens A01 a A04 sobre o vínculo obrigatório. |
 | Relatório S3C-QA-01 | [relatorio-validacao-acesso-coordenador-s3c-qa-01.md](./relatorio-validacao-acesso-coordenador-s3c-qa-01.md) | Cenários T01 a T05 e divergências DV-01 a DV-04. Ainda não versionado (ver EV-12). Atualizado em 06/12: versionado em `0c58e5c`, com a reexecução registrada em `a385130`. |
@@ -206,7 +206,7 @@ O Git mostra que os commits do usuário `moon-byme` em backend e mobile pertence
 
 | ID | Artefato | Local | Versão | Data | Vínculos | O que comprova |
 |---|---|---|---|---|---|---|
-| EV-01 | Plano da Sprint 4 | [plano-sprint4-release2.md](../plano-sprint4-release2.md) | `f0e96b9`, integrado em `21ffc2a` (PR #41) | 26/11 | Todos os PBIs, tasks e P11 | Planejamento: PBIs, responsáveis e critérios. Não é resultado de teste. |
+| EV-01 | Plano da Sprint 4 | [planejamento.md](../planejamento.md) | `f0e96b9`, integrado em `21ffc2a` (PR #41) | 26/11 | Todos os PBIs, tasks e P11 | Planejamento: PBIs, responsáveis e critérios. Não é resultado de teste. |
 | EV-02 | Especificação de contratos e aceite da PO | [especificacao-de-contratos-e-aceite-po-sc3.md](../especificacao-de-contratos-e-aceite-po-sc3.md) | Versão 1.1, estado "Em revisão"; commits `3c084d9` e `a746fdb`, integrados em `21ffc2a` | 26/11 | D01 a D10, roteiro de aceite, P11 (D08) | Decisões registradas, ainda sem aprovação final. |
 | EV-03 | Ambiguidades da AB 4128 | [4128-ambiguidades-contrato.md](../4128-ambiguidades-contrato.md) | `4ac3d92`, integrado em `594a497` (PR #40) | 27/11 | S3C-PBI01, A01 a A04 | Interpretações da implementação do vínculo. |
 | EV-04 | Contratos da API RF12–RF18 | [contratos-api-rf12-rf18.md](../../Sprint03/contratos-api-rf12-rf18.md) | `b9321e4` | 20/11 | RF12 a RF18, tasks, responsáveis | Definição dos RFs e endpoints. |
@@ -241,7 +241,7 @@ P11 é uma decisão de escopo e fica separada das linhas de RF, PBI, defeito e c
 |---|---|
 | Identificador | P11 |
 | Classificação | DECISÃO DE ESCOPO |
-| Documentos de origem | [Plano da Sprint 4](../plano-sprint4-release2.md): seção 1, seção 3 (linha de S3C-PBI07), seção 6 (linha "P11 e regressão") e a task S3C-PO-01. [Especificação da PO](../especificacao-de-contratos-e-aceite-po-sc3.md): ata, item D08. |
+| Documentos de origem | [Plano da Sprint 4](../planejamento.md): seção 1, seção 3 (linha de S3C-PBI07), seção 6 (linha "P11 e regressão") e a task S3C-PO-01. [Especificação da PO](../especificacao-de-contratos-e-aceite-po-sc3.md): ata, item D08. |
 | Texto do plano | "P11 tem tratamento explícito no registro de decisões: o anexo descartou o pedido de campos complementares. A Fase 0 publica essa decisão (D08)." |
 | Texto da decisão (D08) | "O fluxo após o aceite dispensa coleta de dados complementares, como data de nascimento e escolaridade." |
 | Justificativa registrada | O plano diz apenas que "o anexo descartou o pedido de campos complementares". O anexo não está no repositório, e a ata não traz justificativa própria para D08. A task S3C-PO-01 pede "Registrar a decisão de P11 e sua justificativa". A justificativa formal está PENDENTE. |
