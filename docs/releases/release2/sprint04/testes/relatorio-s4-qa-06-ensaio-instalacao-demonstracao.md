@@ -287,6 +287,8 @@ Com o PostgreSQL do Docker Compose, troque a porta de `DATABASE_URL` no `.env` p
 
 ### P4: `mobile/README.md` (L4)
 
+A P4 foi aplicada e depois substituída pelo texto do S4-MOB-05 (seção 18).
+
 Em "Conta de demonstração", trocar "A autenticação continua usando o backend; depois do login, o modo local disponibiliza o estudo fictício sem exigir vínculo real." por:
 
 ```markdown
@@ -328,7 +330,7 @@ READMEs existentes alterados depois da autorização das propostas P1 a P5:
 | [`README.md`](../../../../../README.md) | P1 | Nova seção "Início rápido", antes de "Documentação" |
 | [`docs/releases/release1/README.md`](../../../release1/README.md) | P2 | Pré-requisitos da §4 com Node.js 24.15.0, Expo Go do SDK 58 e Android SDK; subida em segundo plano e conferência do log na §5.1 |
 | [`backend/README.md`](../../../../../backend/README.md) | P3 | Node.js 24.15.0 nos pré-requisitos; aviso da porta 5433, `db:migrate` e link para o seed |
-| [`mobile/README.md`](../../../../../mobile/README.md) | P4 | Frase da "Conta de demonstração" corrigida: listas vazias sem o modo de demonstração |
+| [`mobile/README.md`](../../../../../mobile/README.md) | P4 | Frase da "Conta de demonstração" corrigida: listas vazias sem o modo de demonstração. Substituída depois pelo texto do S4-MOB-05 (seção 18) |
 | [`README-BD.md`](../../../release1/sprint01/banco_de_dados/README-BD.md) | P5 | Migrations `016` a `025` na §3; exemplo de numeração `026_...`; três tabelas novas na §6; valores de `estudos.status` em minúsculas na §7 |
 
 A correção da §7 do `README-BD.md` não estava na proposta original da P5 e foi incluída a pedido, na própria autorização. Ela segue a migration `016_normalize_status_estudos.sql`, que passou os valores de `estudos.status` para minúsculas. As migrations `017` a `025` foram conferidas e não alteram nenhum outro valor listado na §7.
@@ -368,7 +370,7 @@ Nenhum problema de código foi encontrado no caminho de instalação.
 | Telas dos perfis demonstradas e capturas reais | Atendido |
 | Comandos e pré-requisitos faltantes identificados | Atendido |
 | Propostas de atualização dos READMEs | Atendido |
-| Atualizações documentais autorizadas realizadas | Atendido: P1 a P5 aplicadas, incluindo a correção da §7 do `README-BD.md` |
+| Atualizações documentais autorizadas realizadas | Atendido: P1 a P5 aplicadas, incluindo a correção da §7 do `README-BD.md`. A P4 foi substituída depois pelo S4-MOB-05 (seção 18) |
 | Ambiente temporário limpo ao final | Atendido para o Docker e os processos; ver seção 17 |
 | Ambiente de desenvolvimento original preservado | Atendido |
 
@@ -388,3 +390,20 @@ Ficaram fora do ensaio, e não foram declarados como validados:
 | PostgreSQL nativo do Windows | Não recebeu migrations nem seed. |
 | Pasta `C:\s4qa06` | Ainda presente, com a cópia, os `node_modules` e os logs brutos. A remoção fica para ser feita manualmente; o conteúdo útil já está sanitizado em `evidencias-s4-qa-06/`. |
 | Repositório original | Recebeu este relatório, a pasta de evidências e as alterações autorizadas nos cinco READMEs (seção 14). |
+
+## 18. Atualização de 08/12/2026 (noite)
+
+A branch `mobile-integracao-2` recebeu dois commits da Laryssa depois do ensaio:
+
+| Commit | Task | Conteúdo |
+|---|---|---|
+| `9af9fe0` | S4-MOB-05 | Termo, confirmação de presença, reagendamento e retirada passam a usar a API real. Os adaptadores de demonstração (`src/demo/`, `participantVisitsDemoApi.ts`) e as variáveis `EXPO_PUBLIC_DEMO_*` foram removidos, e o `mobile/README.md` foi reescrito para refletir isso |
+| `414e499` | S4-MOB-06 | Testes de componentes do aplicativo e a pasta `evidencias-s4-mob-06/` |
+
+Os dois entraram na `feature/QA-zeton` pelo merge `2d95bc3`. O `mobile/README.md` deu conflito na frase da "Conta de demonstração", que tinha sido alterada pela P4 e pelo S4-MOB-05. A única diferença do lado da `feature/QA-zeton` nesse arquivo era a frase da P4, e o conflito foi resolvido com a versão do S4-MOB-05. Essa frase da P4 dizia que o modo de demonstração disponibilizava um estudo fictício e apontava para a seção "Demonstração local do consentimento por estudo". Como o modo e a seção não existem mais, o link ficaria quebrado. O texto atual é:
+
+> Contas de Administrador, Pesquisador e Coordenador são recusadas pelo mobile. Os fluxos de termo, visita, reagendamento e retirada exigem dados vinculados à conta Participante retornados pela API.
+
+Com isso, a lacuna L4 deixa de existir: não há mais um modo de demonstração para a documentação descrever de forma incompleta. As propostas P1, P2, P3 e P5 não foram afetadas.
+
+O resultado do ensaio (seções 4 a 11) vale para o commit `dd701be`. Depois do `9af9fe0`, a Bianca continua sem participação nem visitas no seed, então Estudos e Visitas devem continuar vazios no Mobile, mas o ensaio não foi repetido nesse commit. A regressão final da release fica com a S4-QA-05.

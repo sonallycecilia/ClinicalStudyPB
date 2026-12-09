@@ -34,7 +34,7 @@ A medição de cobertura do backend precisa ser confiável:
 
 A task também revisa os gatilhos dos workflows para não gastar minutos do GitHub Actions com execuções sem relação com a mudança.
 
-A meta vem do [plano da Sprint 4](../plano-sprint4-release2.md), seção 5: "cobertura de linhas globais do código de negócio, incluindo arquivos sem testes. Excluir somente código gerado e configuração; falhar abaixo de 80%".
+A meta vem do [plano da Sprint 4](../planejamento.md), seção 5: "cobertura de linhas globais do código de negócio, incluindo arquivos sem testes. Excluir somente código gerado e configuração; falhar abaixo de 80%".
 
 ## 2. Estado inicial
 

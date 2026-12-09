@@ -356,6 +356,8 @@ Os modos demo não foram usados:
 
 O próprio teste mostra isso: com a API real, a tela de Visitas falhou. Com dados de demonstração, ela teria mostrado visitas fictícias.
 
+Atualizado em 08/12/2026: o S4-MOB-05 (`9af9fe0`, integrado na `feature/QA-zeton` pelo merge `2d95bc3`) removeu os dois modos e os arquivos `participantStudyDemoApi.ts`, `participantVisitsDemoApi.ts` e `participantWithdrawalDemoApi.ts`. A verificação do workflow, que recusa a execução se houver alguma variável `EXPO_PUBLIC_DEMO_*`, continua no `s4-qa-03-mobile-e2e.yml`. Ela não atrapalha nada e passa a ser só uma proteção contra a volta dessas variáveis.
+
 ## 26. Reabertura com os dados preservados
 
 A reabertura preservou os dados do app:
