@@ -193,6 +193,17 @@ describe('Visitas — navegação autenticada', () => {
     expect(String(fetchMock.mock.calls[0][0])).toContain("/auth/me");
   });
 
+  it('não envia reagendamento inválido e mantém a data vigente da visita', async () => {
+    await openRescheduleForm();
+    await fireEvent.changeText(screen.getByLabelText('Motivo'), 'Motivo preenchido sem data.');
+    const submit = screen.getByRole('button', { name: 'Enviar solicitação' });
+    expect(submit.props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(submit);
+    expect(mockCreateReschedule).not.toHaveBeenCalled();
+    expect(screen.getByText('Selecione uma nova data.')).toBeTruthy();
+    expect(screen.getByText(/29 Nov 2026/)).toBeTruthy();
+  });
+
   it('mantém os campos após conflito e permite tentar novamente', async () => {
     await openRescheduleForm();
     const suggestedDate = await fillRescheduleForm();

@@ -98,9 +98,6 @@ function StudyWithdrawalSummary({ participation, state, onRetry, onOpen }: {
   </View>;
 
   return <View style={styles.withdrawalCard}>
-    {state.kind === 'disabled' && <Text style={[styles.withdrawalText, type.medium]}>
-      Envio real indisponível nesta versão. A integração está prevista para S4-MOB-05.
-    </Text>}
     <Pressable accessibilityRole="button" accessibilityLabel="Solicitar retirada voluntária" onPress={onOpen}
       style={styles.withdrawalButton}>
       <Text style={[styles.withdrawalButtonText, type.extraBold]}>Solicitar retirada voluntária</Text>

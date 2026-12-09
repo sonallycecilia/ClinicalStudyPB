@@ -5,14 +5,27 @@ import type { StoredRescheduleRequest } from '../visits/participantRescheduleApi
 
 export function PendingRescheduleRequestCard({ request }: { request: StoredRescheduleRequest }) {
   const type = useTypography();
+  const status = request.response.requestStatus;
+  const title = status === 'Pendente'
+    ? 'Pedido de reagendamento pendente'
+    : status === 'Aceita'
+      ? 'Reagendamento aprovado'
+      : status === 'Recusada'
+        ? 'Reagendamento recusado'
+        : 'Pedido de reagendamento';
   return <View accessibilityLiveRegion="polite" style={styles.card}>
-    <Text style={[styles.title, type.extraBold]}>Pedido de reagendamento pendente</Text>
-    {request.simulated && <Text style={[styles.demo, type.bold]}>Simulação local — não enviado ao Backend</Text>}
-    <Text style={[styles.item, type.regular]}>Protocolo{request.simulated ? ' simulado' : ''}: {request.response.requestId}</Text>
+    <Text style={[styles.title, type.extraBold]}>{title}</Text>
+    <Text style={[styles.item, type.regular]}>Protocolo: {request.response.requestId}</Text>
     <Text style={[styles.item, type.regular]}>Data vigente: {dateKeyLabel(request.response.scheduledDate)}</Text>
     <Text style={[styles.item, type.regular]}>Data sugerida: {dateKeyLabel(request.response.suggestedDate)}</Text>
-    <Text style={[styles.item, type.regular]}>Motivo: {request.input.reason}</Text>
-    <Text style={[styles.note, type.medium]}>A visita original continua agendada até a decisão da equipe.</Text>
+    {!!request.input.reason && <Text style={[styles.item, type.regular]}>Motivo: {request.input.reason}</Text>}
+    <Text style={[styles.note, type.medium]}>
+      {status === 'Pendente'
+        ? 'A visita original continua agendada até a decisão da equipe.'
+        : status === 'Aceita'
+          ? 'A nova data foi aplicada. Confirme sua presença novamente.'
+          : 'A data original foi preservada.'}
+    </Text>
   </View>;
 }
 

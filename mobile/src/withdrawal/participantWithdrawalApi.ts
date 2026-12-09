@@ -1,6 +1,4 @@
 import type { AuthenticatedHttpClient } from '../api/http';
-import { isParticipantStudyDemoEnabled } from '../demo/participantStudyDemoApi';
-import { participantWithdrawalDemoService } from '../demo/participantWithdrawalDemoApi';
 import type { ParticipantStudy } from '../studies/participantStudiesApi';
 import { isRecord } from '../api/validation';
 
@@ -63,26 +61,38 @@ export function withdrawalRequestMatchesParticipation(
     && String(request.participationId) === participation.participationId;
 }
 
-const disabledService: ParticipantWithdrawalService = {
-  simulated: false,
-  async getForParticipation() {
-    throw new Error('A simulação local de retirada está desabilitada. A integração real está prevista para S4-MOB-05.');
-  },
-  async requestWithdrawal() {
-    throw new Error('A simulação local de retirada está desabilitada. A integração real está prevista para S4-MOB-05.');
-  },
-};
-
 export const participantWithdrawalService: ParticipantWithdrawalService = {
-  get simulated() {
-    return isParticipantStudyDemoEnabled();
-  },
+  simulated: false,
   async getForParticipation(client, participation) {
-    if (!isParticipantStudyDemoEnabled()) return disabledService.getForParticipation(client, participation);
-    return participantWithdrawalDemoService.getForParticipation(client, participation);
+    const data = await client.get('/me/studies');
+    if (!Array.isArray(data)) throw new Error('O servidor retornou uma lista de estudos inválida.');
+    const current = data.find(value => isRecord(value)
+      && isRecord(value.study)
+      && String(value.participationId) === participation.participationId
+      && String(value.study.id) === participation.study.id);
+    if (!current) return null;
+    const request = current.withdrawalRequest;
+    if (request === null || request === undefined) return null;
+    if (!isParticipantWithdrawalRequest(request)
+      || !withdrawalRequestMatchesParticipation(request, participation)) {
+      throw new Error('O serviço retornou dados inválidos para esta participação.');
+    }
+    return request;
   },
   async requestWithdrawal(client, participation, reason) {
-    if (!isParticipantStudyDemoEnabled()) return disabledService.requestWithdrawal(client, participation, reason);
-    return participantWithdrawalDemoService.requestWithdrawal(client, participation, reason);
+    if (participation.participationStatus !== 'Ativo') {
+      throw new Error('Esta participação não está ativa para uma nova solicitação.');
+    }
+    const body = reason?.trim() ? { reason: reason.trim() } : {};
+    const data = await client.post(
+      `/me/participations/${encodeURIComponent(participation.participationId)}/withdrawal-requests`,
+      body,
+    );
+    if (!isParticipantWithdrawalRequest(data)
+      || !withdrawalRequestMatchesParticipation(data, participation)
+      || data.requestStatus !== 'Pendente') {
+      throw new Error('O serviço retornou uma resposta inválida para a solicitação.');
+    }
+    return data;
   },
 };

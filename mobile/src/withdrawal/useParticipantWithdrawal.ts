@@ -24,7 +24,7 @@ export function useParticipantWithdrawal(
   participation: ParticipantStudy | undefined,
 ) {
   const [state, setState] = useState<ParticipantWithdrawalState>(
-    participantWithdrawalService.simulated ? { kind: 'loading' } : { kind: 'disabled' },
+    { kind: 'loading' },
   );
   const [refreshing, setRefreshing] = useState(false);
   const [sending, setSending] = useState(false);
@@ -35,10 +35,6 @@ export function useParticipantWithdrawal(
   useEffect(() => { stateRef.current = state; }, [state]);
 
   const refresh = useCallback(async () => {
-    if (!participantWithdrawalService.simulated) {
-      setState({ kind: 'disabled' });
-      return;
-    }
     if (!client || !participation) {
       setState({ kind: 'error', message: 'A participação selecionada não está disponível nesta sessão.', previous: null });
       return;
@@ -80,8 +76,7 @@ export function useParticipantWithdrawal(
   const submit = useCallback(async (reason: string) => {
     if (sendingRef.current || !client || !participation
       || participation.participationStatus !== 'Ativo'
-      || state.kind !== 'success' || state.request !== null
-      || !participantWithdrawalService.simulated) return;
+      || state.kind !== 'success'       || state.request !== null) return;
 
     sendingRef.current = true;
     setSending(true);
