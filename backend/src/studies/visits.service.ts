@@ -64,7 +64,7 @@ export class VisitsService {
   ) {}
 
   async list(studyId: string, userId: string): Promise<PlannedVisit[]> {
-    await this.studiesService.assertAssignedTeamStudyReadAccess(studyId, userId, 'visitas previstas');
+    await this.studiesService.assertProtocolReadAccess(studyId, userId);
     const { rows } = await this.database.query<PlannedVisitRow>(
       `SELECT ${PLANNED_VISIT_COLUMNS}
        FROM visitas_previstas
@@ -75,8 +75,8 @@ export class VisitsService {
     return rows;
   }
 
-  async find(studyId: string, visitId: string, researcherId: string): Promise<PlannedVisit> {
-    await this.assertStudyAccess(studyId, researcherId);
+  async find(studyId: string, visitId: string, userId: string): Promise<PlannedVisit> {
+    await this.studiesService.assertProtocolReadAccess(studyId, userId);
     const visit = await this.findForStudy(studyId, visitId);
     if (!visit) throw new NotFoundException('Visita prevista não encontrada neste estudo.');
     return visit;
@@ -202,7 +202,7 @@ export class VisitsService {
     visitId: string,
     userId: string,
   ): Promise<VisitActivity[]> {
-    await this.studiesService.assertAssignedTeamStudyReadAccess(studyId, userId, 'atividades de visitas previstas');
+    await this.studiesService.assertProtocolReadAccess(studyId, userId);
     if (!await this.findForStudy(studyId, visitId)) {
       throw new NotFoundException('Visita prevista não encontrada neste estudo.');
     }
@@ -271,10 +271,6 @@ export class VisitsService {
       if (!rows[0]) throw new Error('O banco não retornou a atividade cadastrada.');
       return rows[0];
     });
-  }
-
-  private async assertStudyAccess(studyId: string, researcherId: string): Promise<void> {
-    await this.studiesService.findById(studyId, researcherId);
   }
 
   private async lockStudyForModification(

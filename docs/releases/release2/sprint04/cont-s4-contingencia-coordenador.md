@@ -20,7 +20,7 @@ O diagnóstico vem de uma revisão de código em modo leitura. Os cenários abai
 
 ## S4-CONT-PO-01 · Regras de negócio e aceite
 
-**Estado da entrega:** V2–V4 aprovadas pela PO. Para V1, a PO prefere um Coordenador por estudo se isso simplificar o desenvolvimento. A especificação adota esse limite como referência, sujeito à conferência do esquema e dos vínculos existentes. Aceite funcional pendente.
+**Estado da entrega:** V1–V4 aprovadas. A cardinalidade definitiva é 1:N: cada estudo tem zero ou um Coordenador vigente, e um Coordenador pode estar vinculado a vários estudos. Aceite funcional pendente.
 
 ### Regras documentadas
 
@@ -32,10 +32,10 @@ O diagnóstico vem de uma revisão de código em modo leitura. Os cenários abai
 
 | ID local | Regra de negócio | Consequência para a equipe |
 |---|---|---|
-| V1 | Cada estudo pode ter zero ou um Coordenador designado por vez. Um Coordenador pode atuar em vários estudos. | Somente o Administrador consulta e gerencia as designações. A troca em um estudo preserva os demais vínculos e o histórico. |
+| V1 | **Aprovada:** cada estudo tem zero ou um Coordenador vigente; um Coordenador pode atuar em vários estudos. | Somente o Administrador consulta e gerencia os vínculos. A troca em um estudo preserva os vínculos dos demais estudos e todos os registros históricos. Não há histórico de designações. |
 | V2 | Estudos antigos sem Coordenador aguardam designação explícita. Permitir a atribuição já em planejamento. | Sem vínculo, o Coordenador recebe lista vazia ou apenas seus outros estudos. O Pesquisador responsável mantém o acesso previsto. |
 | V3 | Reservar RF08–RF11 ao Coordenador vinculado durante recrutamento. | Altera permissões observadas do Pesquisador em RF08 e RF11. Conferir RF09 e RF10 separadamente. Aplicar a restrição na API e na Web. |
-| V4 | Adotar a tabela de fases abaixo para o Coordenador. | Registrar a decisão também no contrato RF19–RF22, que ainda aponta essa definição como pendente. |
+| V4 | **Aprovada:** adotar a tabela de fases abaixo para o Coordenador. | Aplicar as fases na API e manter o contrato RF19–RF22 alinhado. |
 
 ### Operações por fase do estudo · V4 aprovada
 
@@ -115,12 +115,12 @@ O perfil define as ações disponíveis. O vínculo determina em quais estudos o
 
 ### S4-CONT-BE-01 — Corrigir vínculos e autorização na API
 
-- [ ] Reutilizar `estudos_coordenadores`. Conferir restrições e estudos com múltiplos vínculos vigentes antes de aplicar o limite. Se houver conflito, encaminhar à PO a escolha do responsável e o custo da adaptação, sem excluir vínculos automaticamente.
-- [ ] Garantir no banco no máximo uma designação vigente por estudo, inclusive sob concorrência. Fazer a substituição em transação. Se falhar, preservar o vínculo anterior.
-- [ ] Revisar guards, controllers, services e consultas de listagem e acesso por ID.
-- [ ] Conferir RF04–RF16, RF21–RF22 e o processamento dos pedidos de RF19–RF20.
-- [ ] Validar se candidato, participante, visita ou pedido pertence ao estudo autorizado, inclusive quando o cliente altera um ID.
-- [ ] Atualizar OpenAPI e testes automatizados de acesso permitido, negado e revogado.
+- [x] Reutilizar `estudos_coordenadores`. A migration 026 já verifica conflitos e cria índice único por estudo; não remove vínculos automaticamente e não exigiu nova migration.
+- [x] Garantir no banco no máximo uma designação vigente por estudo, inclusive sob concorrência. Fazer a substituição em transação. Se falhar, preservar o vínculo anterior.
+- [x] Revisar guards, controllers, services e consultas de listagem e acesso por ID.
+- [x] Conferir RF04–RF16, RF21–RF22 e o processamento dos pedidos de RF19–RF20.
+- [x] Validar se candidato, participante, visita ou pedido pertence ao estudo autorizado, inclusive quando o cliente altera um ID.
+- [x] Atualizar OpenAPI e testes automatizados de acesso permitido, negado e revogado.
 
 **Aceite:** as listagens retornam somente estudos autorizados. A API rejeita ações indevidas com `403` conforme o contrato, sem gravar alterações. A remoção do vínculo revoga o acesso e preserva os registros históricos.
 
@@ -166,7 +166,7 @@ O perfil define as ações disponíveis. O vínculo determina em quais estudos o
 |---|---|
 | Mesmo Coordenador designado para A e B | Acesso aos dois estudos permitido conforme a fase |
 | Administrador substitui o Coordenador apenas em A | O anterior perde acesso a A e mantém B. O novo acessa A |
-| Duas atribuições simultâneas ao mesmo estudo | No máximo uma designação vigente, sem sobrescrita silenciosa |
+| Duas atribuições simultâneas ao mesmo estudo | Uma operação é aplicada; a concorrente recebe `409`. No máximo uma designação vigente e nenhuma substituição silenciosa. |
 | Falha na substituição | Vínculo anterior preservado |
 | Coordenador A consulta o estudo A | Acesso permitido |
 | Coordenador A lista os estudos disponíveis | B fica fora da lista |

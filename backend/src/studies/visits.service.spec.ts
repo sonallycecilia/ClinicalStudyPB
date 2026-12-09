@@ -48,8 +48,7 @@ describe('VisitsService', () => {
     >;
   };
   let studies: {
-    findById: jest.Mock<(id: string, ownerId: string) => Promise<unknown>>;
-    assertAssignedTeamStudyReadAccess: jest.Mock<(id: string, userId: string) => Promise<unknown>>;
+    assertProtocolReadAccess: jest.Mock<(id: string, userId: string) => Promise<unknown>>;
     assertStudyCanBeModified: jest.Mock<(id: string, ownerId: string) => Promise<unknown>>;
   };
   let service: VisitsService;
@@ -64,8 +63,7 @@ describe('VisitsService', () => {
         operation({ query } as unknown as PoolClient)),
     };
     studies = {
-      findById: jest.fn<(id: string, ownerId: string) => Promise<unknown>>(),
-      assertAssignedTeamStudyReadAccess: jest.fn<(id: string, userId: string) => Promise<unknown>>()
+      assertProtocolReadAccess: jest.fn<(id: string, userId: string) => Promise<unknown>>()
         .mockResolvedValue({}),
       assertStudyCanBeModified: jest.fn<(id: string, ownerId: string) => Promise<unknown>>()
         .mockResolvedValue({ status: StudyStatus.Planejamento }),
@@ -266,7 +264,7 @@ describe('VisitsService', () => {
 
   it('impede consultar atividades de uma visita que não pertence ao estudo', async () => {
     database.query.mockResolvedValue({ rows: [], rowCount: 0 });
-    studies.assertAssignedTeamStudyReadAccess.mockRejectedValue(new NotFoundException());
+    studies.assertProtocolReadAccess.mockRejectedValue(new NotFoundException());
     await expect(service.listActivities(studyId, visitId, researcherId)).rejects.toThrow(NotFoundException);
   });
 

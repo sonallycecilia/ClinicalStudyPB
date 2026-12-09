@@ -48,25 +48,26 @@ export class CriteriaController {
 
   @Get()
   @Roles('Pesquisador', 'Coordenador')
-  @ApiOperation({ summary: 'Listar critérios de estudo próprio ou em recrutamento para o Coordenador (RF09)' })
+  @ApiOperation({ summary: 'Consultar critérios do estudo próprio ou vinculado, em qualquer fase' })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
   @ApiOkResponse({ description: 'Critérios vinculados ao estudo.', type: EligibilityCriterionResponseDto, isArray: true })
   @ApiBadRequestResponse({ description: 'O parâmetro studyId não é um UUID válido.', type: ApiErrorResponseDto })
   @ApiUnauthorizedResponse({ description: 'Token ausente, inválido ou expirado.', type: ApiErrorResponseDto })
-  @ApiForbiddenResponse({ description: 'Exige pesquisador proprietário ou Coordenador ativo em estudo na fase de recrutamento.', type: ApiErrorResponseDto })
+  @ApiForbiddenResponse({ description: 'Exige Pesquisador proprietário ou Coordenador ativo vinculado ao estudo.', type: ApiErrorResponseDto })
   @ApiNotFoundResponse({ description: 'Estudo não encontrado.', type: ApiErrorResponseDto })
   list(@Param('studyId', new ParseUUIDPipe()) studyId: string, @Req() request: AuthenticatedRequest) {
     return this.criteriaService.list(studyId, request.user!.sub);
   }
 
   @Get(':criterionId')
+  @Roles('Pesquisador', 'Coordenador')
   @ApiOperation({ summary: 'Consultar um critério do estudo' })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
   @ApiParam({ name: 'criterionId', description: 'UUID do critério.', format: 'uuid' })
   @ApiOkResponse({ description: 'Critério vinculado ao estudo.', type: EligibilityCriterionResponseDto })
   @ApiBadRequestResponse({ description: 'Um dos parâmetros não é um UUID válido.', type: ApiErrorResponseDto })
   @ApiUnauthorizedResponse({ description: 'Token ausente, inválido ou expirado.', type: ApiErrorResponseDto })
-  @ApiForbiddenResponse({ description: 'Somente o pesquisador proprietário pode consultar os critérios.', type: ApiErrorResponseDto })
+  @ApiForbiddenResponse({ description: 'Exige Pesquisador proprietário ou Coordenador ativo vinculado ao estudo.', type: ApiErrorResponseDto })
   @ApiNotFoundResponse({ description: 'Estudo ou critério não encontrado.', type: ApiErrorResponseDto })
   find(
     @Param('studyId', new ParseUUIDPipe()) studyId: string,

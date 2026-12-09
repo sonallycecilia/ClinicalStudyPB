@@ -59,7 +59,7 @@ const linkageErrorResponse = {
 
 @Controller('studies/:studyId/candidates')
 @UseGuards(AccessTokenGuard, RolesGuard)
-@Roles('Pesquisador')
+@Roles('Coordenador')
 @ApiTags('Candidatos')
 @ApiBearerAuth('bearer')
 @ApiInternalServerErrorResponse({ description: 'Erro interno inesperado ao acessar ou persistir dados.', type: ApiErrorResponseDto })
@@ -67,13 +67,12 @@ export class CandidatesController {
   constructor(private readonly candidatesService: CandidatesService) {}
 
   @Get()
-  @Roles('Pesquisador', 'Coordenador')
-  @ApiOperation({ summary: 'Listar candidatos de estudo próprio ou em recrutamento para o Coordenador' })
+  @ApiOperation({ summary: 'Listar candidatos por Coordenador vinculado durante o recrutamento (RF08)' })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
   @ApiOkResponse({ description: 'Candidatos vinculados ao estudo.', type: CandidateResponseDto, isArray: true })
   @ApiBadRequestResponse({ description: 'O parâmetro studyId não é um UUID válido.', type: ApiErrorResponseDto })
   @ApiUnauthorizedResponse({ description: 'Token ausente, inválido ou expirado.', type: ApiErrorResponseDto })
-  @ApiForbiddenResponse({ description: 'Exige pesquisador proprietário ou Coordenador em estudo na fase de recrutamento.', type: ApiErrorResponseDto })
+  @ApiForbiddenResponse({ description: 'Exige Coordenador ativo vinculado ao estudo em recrutamento.', type: ApiErrorResponseDto })
   @ApiNotFoundResponse({ description: 'Estudo não encontrado.', type: ApiErrorResponseDto })
   list(
     @Param('studyId', new ParseUUIDPipe()) studyId: string,
@@ -83,9 +82,8 @@ export class CandidatesController {
   }
 
   @Post()
-  @Roles('Pesquisador', 'Coordenador')
   @UsePipes(createCandidateValidation)
-  @ApiOperation({ summary: 'Cadastrar candidato em estudo próprio ou em recrutamento para o Coordenador' })
+  @ApiOperation({ summary: 'Cadastrar candidato por Coordenador vinculado durante o recrutamento (RF08)' })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
   @ApiBody({ type: CreateCandidateRequestDto })
   @ApiCreatedResponse({ description: 'Candidato cadastrado e vinculado ao estudo.', type: CandidateResponseDto })
@@ -93,7 +91,7 @@ export class CandidatesController {
   @ApiConflictResponse({ description: 'Conta já vinculada ao mesmo estudo.', type: ApiErrorResponseDto })
   @ApiBadRequestResponse({ description: 'studyId inválido, campos name/email inválidos, campos extras ou estudo encerrado. Erros de id_usuario retornam 422.', type: ApiErrorResponseDto })
   @ApiUnauthorizedResponse({ description: 'Token ausente, inválido ou expirado.', type: ApiErrorResponseDto })
-  @ApiForbiddenResponse({ description: 'Exige pesquisador proprietário ou Coordenador em estudo na fase de recrutamento.', type: ApiErrorResponseDto })
+  @ApiForbiddenResponse({ description: 'Exige Coordenador ativo vinculado ao estudo em recrutamento.', type: ApiErrorResponseDto })
   @ApiNotFoundResponse({ description: 'Estudo não encontrado.', type: ApiErrorResponseDto })
   create(
     @Param('studyId', new ParseUUIDPipe()) studyId: string,
@@ -105,7 +103,6 @@ export class CandidatesController {
 
   @Post(':candidateId/consents')
   @ApiUnprocessableEntityResponse({ description: 'Candidato legado sem conta vinculada: somente consulta (D10).' })
-  @Roles('Pesquisador', 'Coordenador')
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }))
   @ApiOperation({ summary: 'Registrar o consentimento simulado do candidato' })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
@@ -114,7 +111,7 @@ export class CandidatesController {
   @ApiCreatedResponse({ description: 'Estado do consentimento simulado registrado.', type: CandidateConsentResponseDto })
   @ApiBadRequestResponse({ description: 'Estado, versão ou observação inválidos; estudo encerrado.', type: ApiErrorResponseDto })
   @ApiUnauthorizedResponse({ description: 'Token ausente, inválido ou expirado.', type: ApiErrorResponseDto })
-  @ApiForbiddenResponse({ description: 'Exige pesquisador proprietário ou Coordenador ativo em estudo na fase de recrutamento.', type: ApiErrorResponseDto })
+  @ApiForbiddenResponse({ description: 'Exige Coordenador ativo vinculado ao estudo em recrutamento.', type: ApiErrorResponseDto })
   @ApiNotFoundResponse({ description: 'Estudo ou candidato não encontrado neste estudo.', type: ApiErrorResponseDto })
   registerConsent(
     @Param('studyId', new ParseUUIDPipe()) studyId: string,
@@ -126,14 +123,13 @@ export class CandidatesController {
   }
 
   @Get(':candidateId/consents')
-  @Roles('Pesquisador', 'Coordenador')
   @ApiOperation({ summary: 'Consultar o estado mais recente do consentimento simulado' })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
   @ApiParam({ name: 'candidateId', description: 'UUID do candidato.', format: 'uuid' })
   @ApiOkResponse({ description: 'Estado mais recente; status null indica que não há registro.', type: CandidateConsentResponseDto })
   @ApiBadRequestResponse({ description: 'Um dos parâmetros não é um UUID válido.', type: ApiErrorResponseDto })
   @ApiUnauthorizedResponse({ description: 'Token ausente, inválido ou expirado.', type: ApiErrorResponseDto })
-  @ApiForbiddenResponse({ description: 'Exige pesquisador proprietário ou Coordenador ativo em estudo na fase de recrutamento.', type: ApiErrorResponseDto })
+  @ApiForbiddenResponse({ description: 'Exige Coordenador ativo vinculado ao estudo em recrutamento.', type: ApiErrorResponseDto })
   @ApiNotFoundResponse({ description: 'Estudo ou candidato não encontrado neste estudo.', type: ApiErrorResponseDto })
   getConsent(
     @Param('studyId', new ParseUUIDPipe()) studyId: string,
@@ -145,7 +141,6 @@ export class CandidatesController {
 
   @Post(':candidateId/include')
   @ApiUnprocessableEntityResponse({ description: 'Candidato legado sem conta vinculada: somente consulta (D10).' })
-  @Roles('Pesquisador', 'Coordenador')
   @ApiOperation({ summary: 'Incluir candidato elegível como participante do estudo' })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
   @ApiParam({ name: 'candidateId', description: 'UUID do candidato.', format: 'uuid' })
@@ -155,7 +150,7 @@ export class CandidatesController {
     type: CandidateInclusionErrorResponseDto,
   })
   @ApiUnauthorizedResponse({ description: 'Token ausente, inválido ou expirado.', type: ApiErrorResponseDto })
-  @ApiForbiddenResponse({ description: 'Exige Pesquisador proprietário ou Coordenador ativo em estudo em recrutamento.', type: ApiErrorResponseDto })
+  @ApiForbiddenResponse({ description: 'Exige Coordenador ativo vinculado ao estudo em recrutamento.', type: ApiErrorResponseDto })
   @ApiNotFoundResponse({ description: 'Estudo ou candidato não encontrado neste estudo.', type: ApiErrorResponseDto })
   include(
     @Param('studyId', new ParseUUIDPipe()) studyId: string,
@@ -167,7 +162,6 @@ export class CandidatesController {
 
   @Post(':candidateId/eligibility-assessments')
   @ApiUnprocessableEntityResponse({ description: 'Candidato legado sem conta vinculada: somente consulta (D10).' })
-  @Roles('Pesquisador', 'Coordenador')
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }))
   @ApiOperation({ summary: 'Avaliar os critérios ativos de um candidato' })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
@@ -179,7 +173,7 @@ export class CandidatesController {
   })
   @ApiBadRequestResponse({ description: 'Avaliações inválidas, critérios incompletos ou estudo encerrado.', type: ApiErrorResponseDto })
   @ApiUnauthorizedResponse({ description: 'Token ausente, inválido ou expirado.', type: ApiErrorResponseDto })
-  @ApiForbiddenResponse({ description: 'Exige pesquisador proprietário ou Coordenador ativo em estudo na fase de recrutamento.', type: ApiErrorResponseDto })
+  @ApiForbiddenResponse({ description: 'Exige Coordenador ativo vinculado ao estudo em recrutamento.', type: ApiErrorResponseDto })
   @ApiNotFoundResponse({ description: 'Estudo ou candidato não encontrado neste estudo.', type: ApiErrorResponseDto })
   evaluate(
     @Param('studyId', new ParseUUIDPipe()) studyId: string,
@@ -191,7 +185,6 @@ export class CandidatesController {
   }
 
   @Get(':candidateId/eligibility-assessments')
-  @Roles('Pesquisador', 'Coordenador')
   @ApiOperation({ summary: 'Consultar avaliações de elegibilidade do candidato' })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
   @ApiParam({ name: 'candidateId', description: 'UUID do candidato.', format: 'uuid' })
@@ -201,7 +194,7 @@ export class CandidatesController {
   })
   @ApiBadRequestResponse({ description: 'Um dos parâmetros não é um UUID válido.', type: ApiErrorResponseDto })
   @ApiUnauthorizedResponse({ description: 'Token ausente, inválido ou expirado.', type: ApiErrorResponseDto })
-  @ApiForbiddenResponse({ description: 'Exige pesquisador proprietário ou Coordenador ativo em estudo na fase de recrutamento.', type: ApiErrorResponseDto })
+  @ApiForbiddenResponse({ description: 'Exige Coordenador ativo vinculado ao estudo em recrutamento.', type: ApiErrorResponseDto })
   @ApiNotFoundResponse({ description: 'Estudo ou candidato não encontrado neste estudo.', type: ApiErrorResponseDto })
   getEligibilityAssessment(
     @Param('studyId', new ParseUUIDPipe()) studyId: string,

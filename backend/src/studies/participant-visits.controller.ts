@@ -124,7 +124,7 @@ export class ParticipantVisitsController {
     type: ApiErrorResponseDto,
   })
   @ApiConflictResponse({
-    description: 'Dados existentes do estudo contêm múltiplos Coordenadores.',
+    description: 'Outra alteração do vínculo está em andamento ou existem dados legados ambíguos.',
     type: ApiErrorResponseDto,
   })
   assignCoordinator(
@@ -152,7 +152,7 @@ export class ParticipantVisitsController {
   @ApiForbiddenResponse({ description: 'Somente Administradores podem remover vínculos.', type: ApiErrorResponseDto })
   @ApiNotFoundResponse({ description: 'Estudo não encontrado.', type: ApiErrorResponseDto })
   @ApiConflictResponse({
-    description: 'Dados existentes do estudo contêm múltiplos Coordenadores.',
+    description: 'Outra alteração do vínculo está em andamento ou existem dados legados ambíguos.',
     type: ApiErrorResponseDto,
   })
   removeStudyCoordinator(
@@ -206,7 +206,7 @@ export class ParticipantVisitsController {
   @ApiOperation({
     summary: 'Listar pedidos de reagendamento do estudo (RF19)',
     description:
-      'Exige Coordenador ativo vinculado ao estudo. Consulta pedidos do estudo nas fases permitidas pela política de acesso vigente.',
+      'Exige Coordenador ativo vinculado ao estudo. Consulta pedidos em recrutamento, execução ou encerrado (somente leitura), conforme V4.',
   })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
   @ApiQuery({
@@ -241,7 +241,7 @@ export class ParticipantVisitsController {
   @ApiOperation({
     summary: 'Decidir um reagendamento do estudo (RF19)',
     description:
-      'Exige Coordenador ativo vinculado ao estudo nas fases de escrita permitidas. Aceita Aceita ou Recusada, idempotentemente para a mesma decisão; decisões encerradas não podem ser invertidas.',
+      'Exige Coordenador ativo vinculado ao estudo em recrutamento ou execução. Aceita Aceita ou Recusada, idempotentemente para a mesma decisão; decisões encerradas não podem ser invertidas.',
   })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
   @ApiParam({ name: 'requestId', description: 'UUID do pedido.', format: 'uuid' })
@@ -275,7 +275,7 @@ export class ParticipantVisitsController {
   @ApiOperation({
     summary: 'Efetivar pedido de retirada voluntária (RF20)',
     description:
-      'Exige Coordenador ativo vinculado ao estudo em fase de escrita permitida. Reutiliza RF16 na mesma transação; reenvio devolve o resultado original.',
+      'Exige Coordenador ativo vinculado ao estudo em recrutamento ou execução. Reutiliza RF16 na mesma transação; reenvio devolve o resultado original.',
   })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
   @ApiParam({ name: 'requestId', description: 'UUID do pedido.', format: 'uuid' })
@@ -308,7 +308,7 @@ export class ParticipantVisitsController {
   @ApiOperation({
     summary: 'Listar pedidos de retirada voluntária do estudo (RF20)',
     description:
-      'Exige Coordenador ativo vinculado ao estudo. O filtro aceita Pendente ou Efetivada e, por padrão, retorna pedidos pendentes.',
+      'Exige Coordenador ativo vinculado ao estudo em recrutamento, execução ou encerrado (somente leitura). O filtro aceita Pendente ou Efetivada e, por padrão, retorna pedidos pendentes.',
   })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
   @ApiOkResponse({

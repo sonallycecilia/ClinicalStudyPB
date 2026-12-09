@@ -13,6 +13,7 @@ import {
 import type { PoolClient, QueryResultRow } from 'pg';
 import { DatabaseService } from '../database/database.service.js';
 import { StudiesService } from './studies.service.js';
+import { StudyStatus } from './study.types.js';
 import type {
   CreateScheduledVisitInput,
   ListParticipantsQuery,
@@ -307,6 +308,7 @@ export class ParticipantVisitsService {
     administratorId: string,
   ) {
     return this.database.transaction(async (client) => {
+      await this.lockCoordinatorAssignment(client, studyId);
       const { rows: studies } = await client.query<{ id: string }>(
         `SELECT id_estudo::text AS id
          FROM estudos WHERE id_estudo = $1
@@ -367,6 +369,7 @@ export class ParticipantVisitsService {
 
   async removeStudyCoordinator(studyId: string, administratorId: string) {
     return this.database.transaction(async (client) => {
+      await this.lockCoordinatorAssignment(client, studyId);
       const { rows: studies } = await client.query<{ id: string }>(
         `SELECT id_estudo::text AS id
          FROM estudos WHERE id_estudo = $1
@@ -394,6 +397,23 @@ export class ParticipantVisitsService {
       );
       return { studyId, coordinator: null };
     }, administratorId);
+  }
+
+  private async lockCoordinatorAssignment(
+    client: PoolClient,
+    studyId: string,
+  ): Promise<void> {
+    const { rows: [lock] } = await client.query<{ acquired: boolean }>(
+      `SELECT pg_try_advisory_xact_lock(
+         hashtextextended('study-coordinator:' || $1::text, 0)
+       ) AS acquired`,
+      [studyId],
+    );
+    if (!lock?.acquired) {
+      throw new ConflictException(
+        'Outra alteração do vínculo de Coordenador está em andamento para este estudo.',
+      );
+    }
   }
 
   async getStudyIndicators(studyId: string, userId: string) {
@@ -494,9 +514,11 @@ export class ParticipantVisitsService {
     userId: string,
     status = 'Pendente',
   ) {
-    await this.studiesService.assertAssignedTeamStudyReadAccess(
+    await this.studiesService.assertCoordinatorStudyAccess(
       studyId,
       userId,
+      [StudyStatus.Recrutamento, StudyStatus.Execucao, StudyStatus.Encerrado],
+      'pedidos de retirada',
     );
     if (!['Pendente', 'Efetivada'].includes(status)) {
       throw new BadRequestException('Situação de pedido inválida.');
@@ -515,9 +537,11 @@ export class ParticipantVisitsService {
     userId: string,
     status = 'Pendente',
   ) {
-    await this.studiesService.assertAssignedTeamStudyReadAccess(
+    await this.studiesService.assertCoordinatorStudyAccess(
       studyId,
       userId,
+      [StudyStatus.Recrutamento, StudyStatus.Execucao, StudyStatus.Encerrado],
+      'pedidos de reagendamento',
     );
     if (!['Pendente', 'Aceita', 'Recusada', 'Cancelada'].includes(status)) {
       throw new BadRequestException('Situação de pedido inválida.');
@@ -538,23 +562,14 @@ export class ParticipantVisitsService {
     userId: string,
     decision: 'Aceita' | 'Recusada',
   ) {
-    await this.studiesService.assertAssignedTeamStudyReadAccess(
-      studyId,
-      userId,
-    );
     return this.database.transaction(async (client) => {
-      const {
-        rows: [study],
-      } = await client.query(
-        `SELECT e.status FROM estudos e
-         JOIN estudos_coordenadores ec ON ec.id_estudo = e.id_estudo
-         JOIN usuarios u ON u.id_usuario = ec.id_coordenador
-         WHERE e.id_estudo = $1 AND u.id_usuario = $2
-           AND u.perfil = 'Coordenador' AND u.status = 'Ativo' FOR SHARE OF e, ec, u`,
-        [studyId, userId],
+      const study = await this.studiesService.assertCoordinatorStudyAccess(
+        studyId,
+        userId,
+        [StudyStatus.Recrutamento, StudyStatus.Execucao],
+        'decisões de reagendamento',
+        client,
       );
-      if (!study)
-        throw new ForbiddenException('Estudo fora do escopo da conta.');
       const {
         rows: [target],
       } = await client.query(
@@ -648,24 +663,14 @@ export class ParticipantVisitsService {
   }
 
   async completeWithdrawal(studyId: string, requestId: string, userId: string) {
-    await this.studiesService.assertAssignedTeamStudyReadAccess(
-      studyId,
-      userId,
-    );
     return this.database.transaction(async (client) => {
-      const {
-        rows: [access],
-      } = await client.query(
-        `SELECT e.status FROM estudos e
-         JOIN estudos_coordenadores ec ON ec.id_estudo = e.id_estudo
-         JOIN usuarios u ON u.id_usuario = ec.id_coordenador
-         WHERE e.id_estudo = $1 AND u.id_usuario = $2
-           AND u.perfil = 'Coordenador' AND u.status = 'Ativo'
-         FOR SHARE OF e, ec, u`,
-        [studyId, userId],
+      const access = await this.studiesService.assertCoordinatorStudyAccess(
+        studyId,
+        userId,
+        [StudyStatus.Recrutamento, StudyStatus.Execucao],
+        'efetivação de pedidos de retirada',
+        client,
       );
-      if (!access)
-        throw new ForbiddenException('Estudo fora do escopo da conta.');
       const {
         rows: [locked],
       } = await client.query(
@@ -731,6 +736,7 @@ export class ParticipantVisitsService {
     }
 
     return this.database.transaction(async (client) => {
+      await this.studiesService.assertTeamStudyWriteAccess(studyId, userId, client);
       const studyResult = await client.query<LockedStudyRow>(
         `SELECT status, data_fim::text AS "endDate",
                 id_pesquisador::text AS "researcherId"
@@ -1011,6 +1017,7 @@ export class ParticipantVisitsService {
       await this.studiesService.assertTeamStudyWriteAccess(studyId, userId);
 
     return this.database.transaction(async (client) => {
+      await this.studiesService.assertTeamStudyWriteAccess(studyId, userId, client);
       const studyResult = await client.query<LockedStudyRow>(
         `SELECT status, data_fim::text AS "endDate",
                 id_pesquisador::text AS "researcherId"
@@ -1216,6 +1223,7 @@ export class ParticipantVisitsService {
       await this.studiesService.assertTeamStudyWriteAccess(studyId, userId);
 
     return this.database.transaction(async (client) => {
+      await this.studiesService.assertTeamStudyWriteAccess(studyId, userId, client);
       const studyResult = await client.query<LockedStudyRow>(
         `SELECT status, data_fim::text AS "endDate",
                 id_pesquisador::text AS "researcherId"

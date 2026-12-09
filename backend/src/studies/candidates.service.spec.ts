@@ -31,6 +31,7 @@ describe('CandidatesService', () => {
   };
   let transactionClient: TransactionClient;
   let studies: {
+    assertCoordinatorStudyAccess: jest.Mock<(id: string, userId: string, statuses: readonly StudyStatus[], label: string, client?: unknown) => Promise<unknown>>;
     assertInclusionStudyAccess: jest.Mock<(id: string, userId: string) => Promise<unknown>>;
     assertConsentStudyAccess: jest.Mock<(id: string, userId: string, modifying?: boolean) => Promise<unknown>>;
     assertCandidateStudyAccess: jest.Mock<(id: string, userId: string, modifying?: boolean) => Promise<unknown>>;
@@ -53,6 +54,8 @@ describe('CandidatesService', () => {
         .mockImplementation((operation) => operation(transactionClient)),
     };
     studies = {
+      assertCoordinatorStudyAccess: jest.fn<(id: string, userId: string, statuses: readonly StudyStatus[], label: string, client?: unknown) => Promise<unknown>>()
+        .mockResolvedValue({ researcherId, status: StudyStatus.Recrutamento }),
       assertInclusionStudyAccess: jest.fn<(id: string, userId: string) => Promise<unknown>>().mockResolvedValue({ researcherId }),
       assertConsentStudyAccess: jest.fn<(id: string, userId: string, modifying?: boolean) => Promise<unknown>>().mockResolvedValue({ researcherId }),
       assertCandidateStudyAccess: jest.fn<(id: string, userId: string, modifying?: boolean) => Promise<unknown>>().mockResolvedValue({ researcherId }),

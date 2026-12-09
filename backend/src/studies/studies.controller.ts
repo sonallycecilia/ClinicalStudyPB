@@ -50,32 +50,33 @@ export class StudiesController {
   constructor(private readonly studiesService: StudiesService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Listar estudos do pesquisador autenticado' })
-  @ApiOkResponse({ description: 'Estudos pertencentes ao pesquisador, ordenados por data de início.', type: StudyResponseDto, isArray: true })
+  @Roles('Pesquisador', 'Coordenador')
+  @ApiOperation({ summary: 'Listar estudos próprios ou vinculados ao usuário autenticado' })
+  @ApiOkResponse({ description: 'Estudos próprios do Pesquisador ou vinculados ao Coordenador autenticado.', type: StudyResponseDto, isArray: true })
   @ApiUnauthorizedResponse({ description: 'Token ausente, inválido ou expirado.', type: ApiErrorResponseDto })
-  @ApiForbiddenResponse({ description: 'Somente pesquisadores ativos podem consultar estudos.', type: ApiErrorResponseDto })
+  @ApiForbiddenResponse({ description: 'Perfil sem permissão ou conta inativa.', type: ApiErrorResponseDto })
   list(@Req() request: AuthenticatedRequest) {
-    return this.studiesService.listForResearcher(request.user!.sub);
+    return this.studiesService.listForUser(request.user!.sub);
   }
 
   @Get('disponiveis-recrutamento')
   @Roles('Coordenador')
-  @ApiOperation({ summary: 'Listar estudos na fase de recrutamento para vinculação de candidatos' })
-  @ApiOkResponse({ description: 'Somente ID e título dos estudos com fase Recrutamento.', schema: {
+  @ApiOperation({ summary: 'Listar estudos vinculados em recrutamento para RF08–RF11' })
+  @ApiOkResponse({ description: 'Somente estudos vinculados a Coordenador ativo em fase Recrutamento.', schema: {
     type: 'array', items: { type: 'object', properties: {
       id: { type: 'string', format: 'uuid' }, title: { type: 'string' },
     } },
   } })
   @ApiUnauthorizedResponse({ description: 'Sessão ausente ou inválida.', type: ApiErrorResponseDto })
   @ApiForbiddenResponse({ description: 'Consulta restrita ao Coordenador.', type: ApiErrorResponseDto })
-  listAvailableForRecruitment() {
-    return this.studiesService.listAvailableForRecruitment();
+  listAvailableForRecruitment(@Req() request: AuthenticatedRequest) {
+    return this.studiesService.listAvailableForRecruitment(request.user!.sub);
   }
 
   @Get('acompanhamento')
   @Roles('Coordenador')
-  @ApiOperation({ summary: 'Listar estudos em recrutamento, execução ou encerrados para acompanhamento de participantes' })
-  @ApiOkResponse({ description: 'ID, título e fase dos estudos que o Coordenador pode acompanhar. Estudos encerrados são somente leitura.', schema: {
+  @ApiOperation({ summary: 'Listar estudos vinculados para acompanhamento conforme a fase V4' })
+  @ApiOkResponse({ description: 'Estudos em recrutamento, execução ou encerrados. Encerrados são somente leitura; planejamento não é listado.', schema: {
     type: 'array', items: { type: 'object', properties: {
       id: { type: 'string', format: 'uuid' }, title: { type: 'string' },
       status: { type: 'string', enum: ['recrutamento', 'execução', 'encerrado'] },
@@ -83,20 +84,21 @@ export class StudiesController {
   } })
   @ApiUnauthorizedResponse({ description: 'Sessão ausente ou inválida.', type: ApiErrorResponseDto })
   @ApiForbiddenResponse({ description: 'Consulta restrita ao Coordenador.', type: ApiErrorResponseDto })
-  listForFollowUp() {
-    return this.studiesService.listForFollowUp();
+  listForFollowUp(@Req() request: AuthenticatedRequest) {
+    return this.studiesService.listForFollowUp(request.user!.sub);
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Consultar um estudo pelo identificador' })
+  @Roles('Pesquisador', 'Coordenador')
+  @ApiOperation({ summary: 'Consultar um estudo próprio ou vinculado, em qualquer fase' })
   @ApiParam({ name: 'id', description: 'UUID do estudo.', format: 'uuid', example: 'e34e7889-4221-4a63-9f15-5e4d60c5955b' })
-  @ApiOkResponse({ description: 'Estudo pertencente ao pesquisador autenticado.', type: StudyResponseDto })
+  @ApiOkResponse({ description: 'Estudo próprio do Pesquisador ou vinculado ao Coordenador autenticado.', type: StudyResponseDto })
   @ApiBadRequestResponse({ description: 'O parâmetro id não é um UUID válido.', type: ApiErrorResponseDto })
   @ApiUnauthorizedResponse({ description: 'Token ausente, inválido ou expirado.', type: ApiErrorResponseDto })
-  @ApiForbiddenResponse({ description: 'O perfil não é Pesquisador ou o estudo pertence a outro pesquisador.', type: ApiErrorResponseDto })
+  @ApiForbiddenResponse({ description: 'O perfil não tem permissão ou o estudo não está vinculado ao Coordenador.', type: ApiErrorResponseDto })
   @ApiNotFoundResponse({ description: 'Estudo não encontrado.', type: ApiErrorResponseDto })
   findById(@Param('id', new ParseUUIDPipe()) id: string, @Req() request: AuthenticatedRequest) {
-    return this.studiesService.findById(id, request.user!.sub);
+    return this.studiesService.findForUser(id, request.user!.sub);
   }
 
   @Post()

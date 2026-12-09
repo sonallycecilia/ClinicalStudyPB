@@ -69,7 +69,7 @@ export class VisitsController {
   constructor(private readonly visitsService: VisitsService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Listar visitas previstas de um estudo' })
+  @ApiOperation({ summary: 'Consultar visitas previstas do estudo próprio ou vinculado, em qualquer fase' })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
   @ApiOkResponse({ description: 'Visitas previstas em ordem de execução.', type: PlannedVisitResponseDto, isArray: true })
   @ApiBadRequestResponse({ description: 'O parâmetro studyId não é um UUID válido.', type: ApiErrorResponseDto })
@@ -81,14 +81,13 @@ export class VisitsController {
   }
 
   @Get(':visitId')
-  @Roles('Pesquisador')
-  @ApiOperation({ summary: 'Consultar uma visita prevista do estudo' })
+  @ApiOperation({ summary: 'Consultar uma visita prevista do estudo próprio ou vinculado, em qualquer fase' })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
   @ApiParam({ name: 'visitId', description: 'UUID da visita prevista.', format: 'uuid' })
   @ApiOkResponse({ description: 'Visita prevista vinculada ao estudo.', type: PlannedVisitResponseDto })
   @ApiBadRequestResponse({ description: 'Um dos parâmetros não é um UUID válido.', type: ApiErrorResponseDto })
   @ApiUnauthorizedResponse({ description: 'Token ausente, inválido ou expirado.', type: ApiErrorResponseDto })
-  @ApiForbiddenResponse({ description: 'Somente o pesquisador proprietário pode consultar a visita.', type: ApiErrorResponseDto })
+  @ApiForbiddenResponse({ description: 'Exige Pesquisador proprietário ou Coordenador ativo vinculado ao estudo.', type: ApiErrorResponseDto })
   @ApiNotFoundResponse({ description: 'Estudo ou visita prevista não encontrada neste estudo.', type: ApiErrorResponseDto })
   find(
     @Param('studyId', new ParseUUIDPipe()) studyId: string,

@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { QueryResultRow } from 'pg';
+import type { PoolClient, QueryResultRow } from 'pg';
 import { DatabaseService } from '../database/database.service.js';
 import { UsersService } from '../users/users.service.js';
 import type { PublicUser } from '../users/user.types.js';
@@ -57,6 +57,16 @@ const RETURNING_STUDY_COLUMNS = `
   tipo AS kind,
   simbolo AS symbol`;
 
+const FOLLOW_UP_READ_STATUSES = [
+  StudyStatus.Recrutamento,
+  StudyStatus.Execucao,
+  StudyStatus.Encerrado,
+];
+const FOLLOW_UP_WRITE_STATUSES = [
+  StudyStatus.Recrutamento,
+  StudyStatus.Execucao,
+];
+
 function validISODate(date: unknown): date is string {
   if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
   const parsed = new Date(`${date}T00:00:00.000Z`);
@@ -106,13 +116,43 @@ export class StudiesService {
     return rows.map((row) => toStudy(row));
   }
 
-  async listAvailableForRecruitment(): Promise<Pick<Study, 'id' | 'title'>[]> {
+  async listForUser(userId: string): Promise<Study[]> {
+    const user = await this.usersService.findById(userId);
+    if (user.status !== 'Ativo') {
+      throw new ForbiddenException('A conta precisa estar ativa para consultar estudos.');
+    }
+    if (user.role === 'Pesquisador') return this.listForResearcher(userId);
+    if (user.role !== 'Coordenador') {
+      throw new ForbiddenException('Seu perfil não tem permissão para consultar estudos.');
+    }
+    const { rows } = await this.database.query<StudyRow>(
+      `SELECT ${SELECT_STUDY_COLUMNS}
+       FROM estudos e
+       JOIN usuarios u ON u.id_usuario = e.id_pesquisador
+       JOIN estudos_coordenadores ec ON ec.id_estudo = e.id_estudo
+       WHERE ec.id_coordenador = $1
+         AND EXISTS (
+           SELECT 1 FROM usuarios c
+           WHERE c.id_usuario = ec.id_coordenador
+             AND c.perfil = 'Coordenador' AND c.status = 'Ativo'
+         )
+       ORDER BY e.data_inicio, e.criado_em, e.id_estudo`,
+      [userId],
+    );
+    return rows.map((row) => toStudy(row));
+  }
+
+  async listAvailableForRecruitment(userId: string): Promise<Pick<Study, 'id' | 'title'>[]> {
     // A fase persistida (migration 004) é distinta do status provisório calculado por datas.
     const { rows } = await this.database.query<Pick<Study, 'id' | 'title'>>(
-      `SELECT id_estudo::text AS id, titulo AS title
-       FROM estudos WHERE status = $1
-       ORDER BY titulo, id_estudo`,
-      ['recrutamento'],
+      `SELECT e.id_estudo::text AS id, e.titulo AS title
+       FROM estudos e
+       JOIN estudos_coordenadores ec ON ec.id_estudo = e.id_estudo
+       JOIN usuarios c ON c.id_usuario = ec.id_coordenador
+       WHERE e.status = $1 AND ec.id_coordenador = $2
+         AND c.perfil = 'Coordenador' AND c.status = 'Ativo'
+       ORDER BY e.titulo, e.id_estudo`,
+      [StudyStatus.Recrutamento, userId],
     );
     return rows;
   }
@@ -121,14 +161,27 @@ export class StudiesService {
    * Estudos que o Coordenador pode acompanhar (participantes, visitas, retirada).
    * Segue as mesmas fases de assertTeamStudyReadAccess; encerrados são somente leitura.
    */
-  async listForFollowUp(): Promise<Pick<Study, 'id' | 'title' | 'status'>[]> {
+  async listForFollowUp(userId: string): Promise<Pick<Study, 'id' | 'title' | 'status'>[]> {
     const { rows } = await this.database.query<Pick<Study, 'id' | 'title' | 'status'>>(
-      `SELECT id_estudo::text AS id, titulo AS title, status
-       FROM estudos WHERE status = ANY($1::text[])
-       ORDER BY titulo, id_estudo`,
-      [[StudyStatus.Recrutamento, StudyStatus.Execucao, StudyStatus.Encerrado]],
+      `SELECT e.id_estudo::text AS id, e.titulo AS title, e.status
+       FROM estudos e
+       JOIN estudos_coordenadores ec ON ec.id_estudo = e.id_estudo
+       JOIN usuarios c ON c.id_usuario = ec.id_coordenador
+       WHERE e.status = ANY($1::text[]) AND ec.id_coordenador = $2
+         AND c.perfil = 'Coordenador' AND c.status = 'Ativo'
+       ORDER BY e.titulo, e.id_estudo`,
+      [FOLLOW_UP_READ_STATUSES, userId],
     );
     return rows;
+  }
+
+  async findForUser(id: string, userId: string): Promise<Study> {
+    const user = await this.usersService.findById(userId);
+    if (user.role === 'Pesquisador') return this.findById(id, userId);
+    if (user.role !== 'Coordenador' || user.status !== 'Ativo') {
+      throw new ForbiddenException('Seu perfil não tem permissão para acessar este estudo.');
+    }
+    return this.assertCoordinatorStudyAccess(id, userId, Object.values(StudyStatus), 'detalhes do estudo');
   }
 
   async findById(id: string, researcherId: string): Promise<Study> {
@@ -150,58 +203,48 @@ export class StudiesService {
       throw new ForbiddenException('Seu perfil não tem permissão para este recurso.');
     }
 
-    const study = await this.findByIdForOwnerCheck(id);
     if (user.role === 'Pesquisador') {
+      const study = await this.findByIdForOwnerCheck(id);
       if (study.researcherId !== userId) {
         throw new ForbiddenException('Você não tem permissão para acessar este estudo.');
       }
       return study;
     }
 
-    if (![StudyStatus.Recrutamento, StudyStatus.Execucao, StudyStatus.Encerrado].includes(study.status)) {
-      throw new ForbiddenException(
-        `O Coordenador só pode consultar ${resourceLabel} de estudos em recrutamento, execução ou encerrados.`,
-      );
-    }
-    return study;
+    return this.assertCoordinatorStudyAccess(id, userId, FOLLOW_UP_READ_STATUSES, resourceLabel);
   }
 
   async assertAssignedTeamStudyReadAccess(id: string, userId: string, resourceLabel?: string) {
-    const study = await this.assertTeamStudyReadAccess(id, userId, resourceLabel);
-    const { rows: [authorized] } = await this.database.query(
-      `SELECT 1 FROM usuarios u JOIN estudos e ON e.id_estudo = $1
-       WHERE u.id_usuario = $2 AND u.status = 'Ativo' AND (
-         (u.perfil = 'Pesquisador' AND e.id_pesquisador = u.id_usuario)
-         OR (u.perfil = 'Coordenador' AND EXISTS (
-           SELECT 1 FROM estudos_coordenadores ec
-           WHERE ec.id_estudo = e.id_estudo AND ec.id_coordenador = u.id_usuario
-         ))
-       )`,
-      [id, userId],
-    );
-    if (!authorized) throw new ForbiddenException('Estudo fora do escopo da conta.');
-    return study;
+    return this.assertTeamStudyReadAccess(id, userId, resourceLabel);
   }
 
-  async assertTeamStudyWriteAccess(id: string, userId: string): Promise<Study> {
+  async assertProtocolReadAccess(id: string, userId: string): Promise<Study> {
+    const user = await this.usersService.findById(userId);
+    if (user.role === 'Pesquisador') {
+      return this.findById(id, userId);
+    }
+    if (user.role !== 'Coordenador' || user.status !== 'Ativo') {
+      throw new ForbiddenException('Seu perfil não tem permissão para este recurso.');
+    }
+    return this.assertCoordinatorStudyAccess(id, userId, Object.values(StudyStatus), 'protocolo do estudo');
+  }
+
+  async assertTeamStudyWriteAccess(
+    id: string,
+    userId: string,
+    client?: PoolClient,
+  ): Promise<Study> {
     const user = await this.usersService.findById(userId);
     if (user.status !== 'Ativo' || !['Pesquisador', 'Coordenador'].includes(user.role)) {
       throw new ForbiddenException('Seu perfil não tem permissão para este recurso.');
     }
-
-    const study = await this.findByIdForOwnerCheck(id);
-    if (user.role === 'Pesquisador') {
-      if (study.researcherId !== userId) {
-        throw new ForbiddenException('Você não tem permissão para alterar este estudo.');
-      }
-    } else if (study.status !== StudyStatus.Recrutamento && study.status !== StudyStatus.Execucao) {
-      if (study.status !== StudyStatus.Encerrado) {
-        throw new ForbiddenException(
-          'O Coordenador só pode alterar estudos em recrutamento ou execução.',
-        );
-      }
+    if (user.role === 'Coordenador') {
+      return this.assertCoordinatorStudyAccess(id, userId, FOLLOW_UP_WRITE_STATUSES, 'alterações operacionais', client);
     }
-
+    const study = await this.findByIdForOwnerCheck(id, client);
+    if (study.researcherId !== userId) {
+      throw new ForbiddenException('Você não tem permissão para alterar este estudo.');
+    }
     if (study.status === StudyStatus.Encerrado) {
       throw new BadRequestException({
         statusCode: 400,
@@ -213,62 +256,56 @@ export class StudiesService {
     return study;
   }
 
-  /** Exclusivo do RF08: Coordenadores ativos acessam todos os estudos em recrutamento.
-   * Não existe vínculo individual Coordenador–estudo no modelo atual.
-   * As demais operações continuam usando as verificações de propriedade existentes.
-   */
-  async assertCandidateStudyAccess(id: string, userId: string, modifying = false): Promise<Study> {
+  async assertCoordinatorStudyAccess(
+    id: string,
+    userId: string,
+    allowedStatuses: readonly StudyStatus[],
+    resourceLabel: string,
+    client?: PoolClient,
+  ): Promise<Study> {
     const user = await this.usersService.findById(userId);
-    if (user.role === 'Coordenador' && user.status === 'Ativo') {
-      const study = await this.findByIdForOwnerCheck(id);
-      if (study.status !== StudyStatus.Recrutamento) {
-        throw new ForbiddenException('O Coordenador só pode cadastrar e consultar candidatos de estudos em recrutamento.');
-      }
-      return study;
+    if (user.role !== 'Coordenador' || user.status !== 'Ativo') {
+      throw new ForbiddenException('Somente Coordenadores ativos podem acessar este recurso.');
     }
-    // Reutiliza a regra de pesquisador ativo/proprietário e o bloqueio de alteração após encerramento.
-    return modifying ? this.assertStudyCanBeModified(id, userId) : this.findById(id, userId);
+    const lock = client ? 'FOR UPDATE OF e FOR SHARE OF ec, c' : '';
+    const sql = `SELECT ${SELECT_STUDY_COLUMNS}
+       FROM estudos e
+       JOIN usuarios u ON u.id_usuario = e.id_pesquisador
+       JOIN estudos_coordenadores ec ON ec.id_estudo = e.id_estudo
+       JOIN usuarios c ON c.id_usuario = ec.id_coordenador
+       WHERE e.id_estudo = $1 AND ec.id_coordenador = $2
+         AND c.perfil = 'Coordenador' AND c.status = 'Ativo'
+       ${lock}`;
+    const { rows } = client
+      ? await client.query<StudyRow>(sql, [id, userId])
+      : await this.database.query<StudyRow>(sql, [id, userId]);
+    const study = rows[0];
+    if (!study) {
+      await this.findByIdForOwnerCheck(id, client);
+      throw new ForbiddenException('Estudo fora do escopo da conta.');
+    }
+    if (!allowedStatuses.includes(study.status)) {
+      throw new ForbiddenException(
+        `O Coordenador não pode acessar ${resourceLabel} na fase "${study.status}".`,
+      );
+    }
+    return toStudy(study);
   }
 
-  /** RF09 aprovado: somente leitura de critérios e consulta/registro de avaliações.
-   * Não utilizar para edição de critérios, consentimento ou inclusão.
-   */
-  async assertEligibilityStudyAccess(id: string, userId: string, modifying = false): Promise<Study> {
-    const user = await this.usersService.findById(userId);
-    if (user.role === 'Coordenador' && user.status === 'Ativo') {
-      const study = await this.findByIdForOwnerCheck(id);
-      if (study.status !== StudyStatus.Recrutamento) {
-        throw new ForbiddenException('O Coordenador só pode consultar critérios e avaliar candidatos de estudos em recrutamento.');
-      }
-      return study;
-    }
-    return modifying ? this.assertStudyCanBeModified(id, userId) : this.findById(id, userId);
+  async assertCandidateStudyAccess(id: string, userId: string, _modifying = false): Promise<Study> {
+    return this.assertCoordinatorStudyAccess(id, userId, [StudyStatus.Recrutamento], 'candidatos');
   }
 
-  /** Exclusivo do RF10 aprovado: consulta e registro do consentimento simulado. */
-  async assertConsentStudyAccess(id: string, userId: string, modifying = false): Promise<Study> {
-    const user = await this.usersService.findById(userId);
-    if (user.role === 'Coordenador' && user.status === 'Ativo') {
-      const study = await this.findByIdForOwnerCheck(id);
-      if (study.status !== StudyStatus.Recrutamento) {
-        throw new ForbiddenException('O Coordenador só pode consultar e registrar consentimentos de estudos em recrutamento.');
-      }
-      return study;
-    }
-    return modifying ? this.assertStudyCanBeModified(id, userId) : this.findById(id, userId);
+  async assertEligibilityStudyAccess(id: string, userId: string, _modifying = false): Promise<Study> {
+    return this.assertCoordinatorStudyAccess(id, userId, [StudyStatus.Recrutamento], 'avaliações de elegibilidade');
   }
 
-  /** Exclusivo do RF11 aprovado: inclusão de participantes em recrutamento. */
+  async assertConsentStudyAccess(id: string, userId: string, _modifying = false): Promise<Study> {
+    return this.assertCoordinatorStudyAccess(id, userId, [StudyStatus.Recrutamento], 'consentimentos');
+  }
+
   async assertInclusionStudyAccess(id: string, userId: string): Promise<Study> {
-    const user = await this.usersService.findById(userId);
-    if (user.role === 'Coordenador' && user.status === 'Ativo') {
-      const study = await this.findByIdForOwnerCheck(id);
-      if (study.status !== StudyStatus.Recrutamento) {
-        throw new ForbiddenException('O Coordenador só pode incluir participantes de estudos em recrutamento.');
-      }
-      return study;
-    }
-    return this.assertStudyCanBeModified(id, userId);
+    return this.assertCoordinatorStudyAccess(id, userId, [StudyStatus.Recrutamento], 'inclusões');
   }
 
   async create(input: StudyInput, researcherId: string): Promise<Study> {
@@ -378,13 +415,13 @@ export class StudiesService {
     return study;
   }
 
-  private async findByIdForOwnerCheck(id: string): Promise<Study> {
-    const { rows } = await this.database.query<StudyRow>(
-      `SELECT ${SELECT_STUDY_COLUMNS}
+  private async findByIdForOwnerCheck(id: string, client?: PoolClient): Promise<Study> {
+    const sql = `SELECT ${SELECT_STUDY_COLUMNS}
        FROM estudos e JOIN usuarios u ON u.id_usuario = e.id_pesquisador
-       WHERE e.id_estudo = $1`,
-      [id],
-    );
+       WHERE e.id_estudo = $1`;
+    const { rows } = client
+      ? await client.query<StudyRow>(sql, [id])
+      : await this.database.query<StudyRow>(sql, [id]);
     if (!rows[0]) throw new NotFoundException('Estudo não encontrado.');
     return toStudy(rows[0]);
   }
