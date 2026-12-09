@@ -1,6 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '../auth/AuthContext';
-import { isParticipantVisitsDemoEnabled } from './participantVisitsDemoApi';
 import {
   createParticipantRescheduleService,
   isRescheduleRequestResponse,
@@ -12,6 +11,7 @@ import {
   type StoredRescheduleRequest,
 } from './participantRescheduleApi';
 import { useVisits } from './VisitsContext';
+import { localDateKey } from './dateOnly';
 
 const RescheduleRequestsContext = createContext<{
   requestsByVisitId: Record<string, StoredRescheduleRequest>;
@@ -43,6 +43,30 @@ function RescheduleRequestsSession({ children, active, client }: {
     };
   }, []);
 
+  const hydratedRequests = useMemo<Record<string, StoredRescheduleRequest>>(() => {
+    const next: Record<string, StoredRescheduleRequest> = { ...requestsByVisitId };
+    if (visitState.kind !== 'success') return next;
+    for (const visit of visitState.visits) {
+      const latest = visit.latestRescheduleRequest;
+      if (!latest || next[visit.id]) continue;
+      if (latest.requestStatus === 'Pendente' || latest.requestStatus === 'Aceita' || latest.requestStatus === 'Recusada') {
+        const scheduledDate = localDateKey(new Date(visit.scheduledAt));
+        next[visit.id] = {
+          input: { scheduledVisitId: visit.id, reason: '', suggestedDate: latest.suggestedDate ?? '' },
+          response: {
+            requestId: latest.requestId,
+            scheduledVisitId: visit.id,
+            requestStatus: latest.requestStatus,
+            scheduledDate,
+            suggestedDate: latest.suggestedDate ?? scheduledDate,
+          },
+          simulated: false,
+        };
+      }
+    }
+    return next;
+  }, [requestsByVisitId, visitState]);
+
   const requestReschedule = useCallback(async (input: CreateRescheduleRequest) => {
     if (!active || !client) throw new Error('A sessão do participante não está disponível.');
 
@@ -64,8 +88,11 @@ function RescheduleRequestsSession({ children, active, client }: {
 
     const existing = requestsByVisitId[input.scheduledVisitId];
     if (existing) {
-      if (sameRescheduleRequest(existing.input, normalizedInput)) return existing;
-      throw new RescheduleRequestConflictError();
+      if (existing.response.requestStatus === 'Pendente') {
+        if (sameRescheduleRequest(existing.input, normalizedInput)) return existing;
+        throw new RescheduleRequestConflictError();
+      }
+      // A decisão encerrada não bloqueia uma nova solicitação; o backend valida a nova pendência.
     }
     if (sending.current.has(input.scheduledVisitId)) {
       throw new RescheduleRequestConflictError('Já existe um pedido de reagendamento sendo enviado para esta visita.');
@@ -76,7 +103,8 @@ function RescheduleRequestsSession({ children, active, client }: {
     sending.current.set(input.scheduledVisitId, operationToken);
     try {
       const service = createParticipantRescheduleService({
-        demoEnabled: isParticipantVisitsDemoEnabled(),
+        demoEnabled: false,
+        client,
         findVisit: scheduledVisitId => scheduledVisitId === visit.id ? visit : undefined,
       });
       const response = await service.createRequest(normalizedInput);
@@ -103,7 +131,7 @@ function RescheduleRequestsSession({ children, active, client }: {
     }
   }, [active, client, requestsByVisitId, visitState]);
 
-  const value = useMemo(() => ({ requestsByVisitId, requestReschedule }), [requestsByVisitId, requestReschedule]);
+  const value = useMemo(() => ({ requestsByVisitId: hydratedRequests, requestReschedule }), [hydratedRequests, requestReschedule]);
   return <RescheduleRequestsContext.Provider value={value}>{children}</RescheduleRequestsContext.Provider>;
 }
 
