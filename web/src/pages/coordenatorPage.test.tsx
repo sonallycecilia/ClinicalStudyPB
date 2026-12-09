@@ -610,6 +610,48 @@ describe('CoordinatorCandidatesPage', () => {
   });
 });
 
+describe('CoordinatorCandidatesPage — candidatos legados sem conta (D10, S4-W1-01)', () => {
+  const legacyNotice = 'Candidato legado sem conta de participante vinculada: permitido somente consultar. Avaliação, consentimento e inclusão exigem conta.';
+
+  async function openDetails(name: string) {
+    const row = await screen.findByRole('row', { name: new RegExp(name) });
+    fireEvent.click(within(row).getByRole('button', { name: 'Detalhes' }));
+    return { row, dialog: screen.getByRole('dialog', { name: 'Detalhes do candidato' }) };
+  }
+
+  it('marca o legado na lista e só permite consultar os detalhes', async () => {
+    vi.spyOn(candidatesApi, 'listByStudy').mockResolvedValue([
+      { ...candidateRows[1], accountId: null },
+      { ...candidateRows[0], accountId: 'user-1' },
+    ]);
+    renderCoordinator(<CoordinatorCandidatesPage />);
+    await selectStudy();
+
+    const { row, dialog } = await openDetails('Mariana Alves');
+    expect(within(row).getByText('Legado sem conta · somente consulta')).toBeTruthy();
+    expect(within(dialog).getByText('Mariana Alves')).toBeTruthy();
+    expect(within(dialog).getByRole('status').textContent).toBe(legacyNotice);
+    for (const action of ['Avaliar elegibilidade', 'Registrar consentimento', 'Incluir participante']) {
+      const button = within(dialog).getByRole('button', { name: action }) as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      expect(button.getAttribute('aria-describedby')).toBe('candidate-legacy-notice');
+    }
+  });
+
+  it('não altera os candidatos vinculados a uma conta', async () => {
+    vi.spyOn(candidatesApi, 'listByStudy').mockResolvedValue([{ ...candidateRows[1], accountId: 'user-2' }]);
+    renderCoordinator(<CoordinatorCandidatesPage />);
+    await selectStudy();
+
+    const { row, dialog } = await openDetails('Mariana Alves');
+    expect(within(row).queryByText(/Legado sem conta/)).toBeNull();
+    expect(within(dialog).queryByText(legacyNotice)).toBeNull();
+    for (const action of ['Avaliar elegibilidade', 'Registrar consentimento', 'Incluir participante']) {
+      expect((within(dialog).getByRole('button', { name: action }) as HTMLButtonElement).disabled).toBe(false);
+    }
+  });
+});
+
 describe('Avaliação de elegibilidade do candidato', () => {
   beforeEach(() => {
     vi.spyOn(candidatesApi, 'getEligibilityAssessment').mockImplementation(async (_request, studyId, candidateId) => ({

@@ -129,6 +129,8 @@ const people = [
 const participants = {};
 for (const person of people) {
   const email = `qa.${person.key}.${suffix}@example.test`;
+  // Sufixo da execução no nome: sem ele, rodar o script de novo cria contas homônimas (ambíguas no seletor do Coordenador).
+  person.name = `${person.name} ${suffix.slice(-4)}`;
   const account = await call('POST', '/users', A, { name: person.name, email, phone: '83999990000', role: 'Participante', password: PARTICIPANT_PASSWORD });
   const candidate = await call('POST', `/studies/${study.id}/candidates`, C, { id_usuario: account.id, name: person.name, email });
   await call('POST', `/studies/${study.id}/candidates/${candidate.id}/eligibility-assessments`, C, {
@@ -204,6 +206,6 @@ if (outFile) {
 
 console.log(`\nMassa pronta: ${study.code} — ${study.title} (${summary.study.status})`);
 console.log(`Participantes (senha ${PARTICIPANT_PASSWORD}):`);
-for (const value of Object.values(participants)) console.log(`  ${value.name.padEnd(18)} ${value.email}${value.participationId ? '' : '  (não incluído)'}`);
+for (const value of Object.values(participants)) console.log(`  ${value.name.padEnd(23)} ${value.email}${value.participationId ? '' : '  (não incluído)'}`);
 console.log('Agenda:');
 for (const [participant, visit, status, note] of agenda) console.log(`  ${participant.padEnd(6)} ${visit.padEnd(17)} ${status.padEnd(10)} ${note}`);

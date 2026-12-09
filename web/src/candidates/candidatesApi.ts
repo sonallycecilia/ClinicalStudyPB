@@ -14,6 +14,22 @@ export interface Candidate {
   /** registeredAt conforme retornado pela API (data ou timestamp). */
   enrollmentDate: string;
   status: CandidateStatus;
+  /**
+   * Conta de Participante vinculada (id_usuario). `null` identifica o candidato legado,
+   * cadastrado antes do vínculo obrigatório: somente consulta nas etapas que exigem conta (D10).
+   * Ausente quando a origem não informa o vínculo.
+   */
+  accountId?: string | null;
+}
+
+/** Legado sem conta (D10): pode ser consultado, mas não avança em elegibilidade, consentimento ou inclusão. */
+export const isLegacyCandidate = (candidate: Pick<Candidate, 'accountId'>) => candidate.accountId === null;
+
+export const LEGACY_CANDIDATE_MESSAGE = 'Candidato legado sem conta de participante vinculada: permitido somente consultar. Avaliação, consentimento e inclusão exigem conta.';
+
+/** 422 CANDIDATO_SEM_VINCULO: o servidor recusou a etapa porque o candidato é legado (D10). */
+export function isLegacyCandidateRejection(status: number, body: unknown): boolean {
+  return status === 422 && (body as { codigo?: unknown } | null)?.codigo === 'CANDIDATO_SEM_VINCULO';
 }
 
 export type CandidatesByStudyQuery = (
@@ -33,6 +49,7 @@ export interface CandidateResponse {
   email: string | null;
   status: CandidateStatus;
   registeredAt: string;
+  id_usuario?: string | null;
 }
 
 /** Converte os campos internos para o contrato HTTP, incluindo o vínculo obrigatório. */
@@ -48,7 +65,8 @@ function isCandidateResponse(value: unknown): value is CandidateResponse {
     && typeof candidate.studyId === 'string' && typeof candidate.name === 'string'
     && (candidate.email === null || typeof candidate.email === 'string')
     && CANDIDATE_STATUSES.includes(candidate.status as CandidateStatus)
-    && typeof candidate.registeredAt === 'string' && /^\d{4}-\d{2}-\d{2}(?:$|[T ])/.test(candidate.registeredAt);
+    && typeof candidate.registeredAt === 'string' && /^\d{4}-\d{2}-\d{2}(?:$|[T ])/.test(candidate.registeredAt)
+    && (candidate.id_usuario === undefined || candidate.id_usuario === null || typeof candidate.id_usuario === 'string');
 }
 
 async function recruitmentRequest(request: AuthenticatedRequest, studyId: string, options: RequestInit): Promise<unknown> {
@@ -88,6 +106,7 @@ const listByStudy: CandidatesByStudyQuery = async (request, studyId, signal) => 
   return body.filter((candidate) => candidate.studyId === studyId).map((candidate) => ({
     id: candidate.id, studyId: candidate.studyId, name: candidate.name,
     studyTitle: '', enrollmentDate: candidate.registeredAt, status: candidate.status,
+    ...(candidate.id_usuario !== undefined ? { accountId: candidate.id_usuario } : {}),
   }));
 };
 
@@ -177,6 +196,7 @@ async function eligibilityRequest(request: AuthenticatedRequest, studyId: string
       403: 'Você não tem permissão para consultar ou registrar avaliações neste estudo.',
       404: 'Estudo ou candidato não encontrado neste estudo. Atualize a listagem.',
     };
+    if (isLegacyCandidateRejection(response.status, body)) throw new EligibilityApiError(LEGACY_CANDIDATE_MESSAGE, response.status);
     const message = (body as { message?: unknown } | null)?.message;
     const detail = typeof message === 'string' ? message
       : Array.isArray(message) ? message.filter((item): item is string => typeof item === 'string').join(' ') : '';
@@ -273,6 +293,7 @@ async function consentRequest(request: AuthenticatedRequest, studyId: string, ca
       403: 'Você não tem permissão para consultar ou registrar consentimentos neste estudo.',
       404: 'Estudo ou candidato não encontrado neste estudo. Atualize a listagem.',
     };
+    if (isLegacyCandidateRejection(response.status, body)) throw new ConsentApiError(LEGACY_CANDIDATE_MESSAGE, response.status);
     const message = (body as { message?: unknown } | null)?.message;
     const detail = typeof message === 'string' ? message
       : Array.isArray(message) ? message.filter((item): item is string => typeof item === 'string').join(' ') : '';
@@ -359,6 +380,7 @@ const include = async (request: AuthenticatedRequest, studyId: string, candidate
       403: 'Você não tem permissão para realizar esta inclusão.',
       404: 'Estudo ou candidato não encontrado.',
     };
+    if (isLegacyCandidateRejection(response.status, body)) throw new CandidateInclusionError(LEGACY_CANDIDATE_MESSAGE, response.status, 'CANDIDATO_SEM_VINCULO');
     const value = (body as { code?: unknown } | null)?.code;
     const code = typeof value === 'string' ? value : undefined;
     // Só códigos de domínio conhecidos em uma recusa de negócio identificam a causa.

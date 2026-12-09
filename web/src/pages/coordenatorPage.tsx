@@ -9,7 +9,7 @@ import { useCandidateConsent } from '../candidates/useCandidateConsent';
 import { useCandidateEligibilityCriteria } from '../candidates/useCandidateEligibilityCriteria';
 import { useRecruitmentStudies } from '../candidates/useRecruitmentStudies';
 import { useCandidateAccounts } from '../candidates/useCandidateAccounts';
-import { candidatesApi, CANDIDATE_STATUSES, type Candidate, type CandidateConsent, type CandidateEligibilityAssessment, type CandidateInclusion, type CandidateStatus } from '../candidates/candidatesApi';
+import { candidatesApi, CANDIDATE_STATUSES, isLegacyCandidate, LEGACY_CANDIDATE_MESSAGE, type Candidate, type CandidateConsent, type CandidateEligibilityAssessment, type CandidateInclusion, type CandidateStatus } from '../candidates/candidatesApi';
 import { useAuth } from '../auth/AuthContext';
 import { IndicatorsPanel } from '../monitoring/IndicatorsPanel';
 import { PendingRequestsPreview, RequestsPanel } from '../monitoring/RequestsPanel';
@@ -173,6 +173,9 @@ function CandidateDetailsModal({ candidate, onClose, onRegistered, onIncluded }:
   const [inclusionSuccess, setInclusionSuccess] = useState<CandidateInclusion | null>(null);
   const submitting = useRef(false);
   const evaluating = view === 'eligibility';
+  // D10: o legado continua consultável, mas as etapas que dependem de conta ficam bloqueadas.
+  const legacy = isLegacyCandidate(candidate);
+  const legacyBlock = legacy ? { disabled: true, 'aria-describedby': 'candidate-legacy-notice' } : {};
   useEffect(() => {
     if (!consentSuccess) return;
     const timer = window.setTimeout(() => setConsentSuccess(null), 6000);
@@ -193,10 +196,11 @@ function CandidateDetailsModal({ candidate, onClose, onRegistered, onIncluded }:
     {view === 'details' && eligibilitySuccess && <div className="notice" role="status"><span>Avaliação registrada com sucesso!</span><button type="button" className="icon-button" aria-label="Fechar confirmação de avaliação" onClick={() => setEligibilitySuccess(null)}><X size={16} aria-hidden="true" /></button></div>}
     {view === 'details' && inclusionSuccess && <div className="notice" role="status"><span>Participante incluído com sucesso!</span><button type="button" className="icon-button" aria-label="Fechar confirmação de inclusão" onClick={() => setInclusionSuccess(null)}><X size={16} aria-hidden="true" /></button></div>}
     {(view === 'details' || evaluating) && <CandidateSummary candidate={candidate} status={<StatusBadge status={candidate.status} />} enrollmentDate={view === 'details' ? candidate.enrollmentDate : undefined} />}
+    {view === 'details' && legacy && <p id="candidate-legacy-notice" role="status" className="coord-help-copy">{LEGACY_CANDIDATE_MESSAGE}</p>}
     {evaluating ? <CandidateEligibilitySection candidate={candidate} onBack={() => setView('details')} onRegistered={onRegistered} onSaved={(assessment) => { setEligibilitySuccess(assessment); setView('details'); }} onBusyChange={(busy) => { submitting.current = busy; }} /> : view === 'consent' ? <CandidateConsentSection candidate={candidate} onBack={() => setView('details')} onBusyChange={(busy) => { submitting.current = busy; }} onRegistered={(consent) => { setConsentSuccess(consent); setView('details'); }} /> : view === 'inclusion' ? <CandidateInclusionForm candidate={candidate} onCancel={() => setView('details')} onBusyChange={(busy) => { submitting.current = busy; }} onInclude={(studyId, candidateId, signal) => candidatesApi.include(request, studyId, candidateId, signal)} onIncluded={(inclusion) => { onIncluded(inclusion); setInclusionSuccess(inclusion); setView('details'); }} /> : <div className="modal-actions coord-modal-actions">
-      <button type="button" className="button button-primary" onClick={() => setView('eligibility')}>Avaliar elegibilidade</button>
-      <button type="button" className="button button-outline" onClick={() => setView('consent')}>Registrar consentimento</button>
-      <button type="button" className="button button-outline coord-inclusion-action" disabled={candidate.status === 'Incluído'} onClick={() => setView('inclusion')}>Incluir participante</button>
+      <button type="button" className="button button-primary" {...legacyBlock} onClick={() => setView('eligibility')}>Avaliar elegibilidade</button>
+      <button type="button" className="button button-outline" {...legacyBlock} onClick={() => setView('consent')}>Registrar consentimento</button>
+      <button type="button" className="button button-outline coord-inclusion-action" {...legacyBlock} disabled={legacy || candidate.status === 'Incluído'} onClick={() => setView('inclusion')}>Incluir participante</button>
     </div>}
   </Modal>;
 }
@@ -306,7 +310,7 @@ function CandidatesTable({ state, search, statusFilter, onOpen, onRetry, allStud
     : 'Nenhum candidato encontrado para os filtros selecionados.'}</span>;
 
   return <div className="table-scroll coord-table-scroll"><table className="users-table coord-table coord-candidates-table" aria-label="Candidatos do estudo" aria-busy={state.status === 'loading'}><thead><tr><th>Pessoa</th><th>Estudo de interesse</th><th>Data de inscrição</th><th>Status</th><th className="coord-candidate-actions">Ações</th></tr></thead><tbody>
-    {visible.length ? visible.map((candidate) => <tr key={`${candidate.studyId}:${candidate.id}`}><td><PersonCell name={candidate.name} initials={initials(candidate.name)} /></td><td>{candidate.studyTitle}</td><td>{candidateDate(candidate.enrollmentDate)}</td><td><StatusBadge status={candidate.status} /></td><td className="coord-candidate-actions"><div className="coord-row-actions"><button type="button" className="coord-text-action" onClick={() => onOpen(candidate)}>Detalhes</button></div></td></tr>) : <EmptyRow columns={5} message={feedback} />}
+    {visible.length ? visible.map((candidate) => <tr key={`${candidate.studyId}:${candidate.id}`}><td><PersonCell name={candidate.name} initials={initials(candidate.name)} />{isLegacyCandidate(candidate) && <small className="coord-cell-note">Legado sem conta · somente consulta</small>}</td><td>{candidate.studyTitle}</td><td>{candidateDate(candidate.enrollmentDate)}</td><td><StatusBadge status={candidate.status} /></td><td className="coord-candidate-actions"><div className="coord-row-actions"><button type="button" className="coord-text-action" onClick={() => onOpen(candidate)}>Detalhes</button></div></td></tr>) : <EmptyRow columns={5} message={feedback} />}
   </tbody></table></div>;
 }
 

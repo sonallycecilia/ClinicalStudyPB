@@ -38,6 +38,8 @@ npm run seed:qa:rf12-rf15 -- --out massa.json     # grava também os IDs em JSON
 | Bruno Teixeira QA | 1. Consulta inicial | Agendada | Daqui a 7 dias, 09:00 (novo agendamento após a ausência) |
 | Carla Mendes QA | 1. Consulta inicial | Cancelada | Era daqui a 3 dias. Sem resultados |
 
+**Nomes:** cada participante recebe no fim do nome os 4 caracteres da execução (ex.: `Ana Ribeiro QA n02x`), para que rodar o script de novo não crie contas homônimas. Nas tabelas acima, os nomes aparecem sem esse sufixo.
+
 **Contas:** as do seed de demonstração (`marina.costa`, `rafael.lima` `@clinicalstudypb.test`, senha `Demo123!`). Os participantes recebem e-mails `qa.<nome>.<sufixo>@example.test`, com a senha `QaDemo123!`. O script imprime os e-mails ao terminar, e eles servem para o login no app mobile.
 
 ## 3. Roteiro de percurso por perfil
