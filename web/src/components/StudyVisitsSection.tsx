@@ -564,8 +564,11 @@ function useStudyVisits(studyId: string) {
   return { visits, isLoading, loadError, reload: () => setLoadAttempt((attempt) => attempt + 1) };
 }
 
-/** Visitas previstas do estudo, com suas atividades; em estudo encerrado (`readOnly`) o backend recusa novos cadastros. */
-export function StudyVisitsSection({ studyId, readOnly = false }: { studyId: string; readOnly?: boolean }) {
+/**
+ * Visitas previstas do estudo, com suas atividades; em estudo encerrado (`readOnly`) o backend recusa novos cadastros.
+ * `onChanged` avisa a página depois de cada gravação, para que a agenda (RF12) mostre nomes, ordem e atividades atuais.
+ */
+export function StudyVisitsSection({ studyId, readOnly = false, onChanged }: { studyId: string; readOnly?: boolean; onChanged?: () => void }) {
   const { visits, isLoading, loadError, reload } = useStudyVisits(studyId);
   // A agenda só é consultada quando o estudo aceita alterações: ela decide quais visitas recebem atividades (D09).
   const schedule = useScheduledVisits(readOnly ? '' : studyId);
@@ -600,6 +603,7 @@ export function StudyVisitsSection({ studyId, readOnly = false }: { studyId: str
     setNotice(`Visita ${updated.name} atualizada com sucesso.`);
     setEditVisitId(null);
     reload();
+    onChanged?.();
   }
 
   function closeForm(saved: boolean) {
@@ -611,6 +615,7 @@ export function StudyVisitsSection({ studyId, readOnly = false }: { studyId: str
     setIsFormOpen(false);
     setNotice('Visita cadastrada com sucesso.');
     reload();
+    onChanged?.();
   }
 
   function openActivityForm(visitId: string) {
@@ -628,6 +633,7 @@ export function StudyVisitsSection({ studyId, readOnly = false }: { studyId: str
     setNotice(activityVisit ? `Atividade adicionada à visita ${activityVisit.name}.` : 'Atividade adicionada com sucesso.');
     setActivityVisitId(null);
     reload();
+    onChanged?.();
   }
 
   return (

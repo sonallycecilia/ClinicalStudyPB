@@ -1008,3 +1008,87 @@ describe('StudyVisitsSection — editar visita e recarregar atividades (S3C-W1-0
     expect(screen.queryByRole('button', { name: /Editar visita/ })).toBeNull();
   });
 });
+
+describe('StudyVisitsSection — protocolo atualizado na agenda do estudo (S4-W1-02)', () => {
+  const study: Study = {
+    id: 'study-one', code: 'EST-001', title: 'Qualidade do sono', objective: 'Avaliar padrões de sono.',
+    researcherId: researcher.id, researcher: researcher.name, startDate: '2026-10-01', endDate: '2026-12-31',
+    participantLimit: 20, participantsLinked: 1, status: 'recrutamento', kind: 'Estudo observacional', symbol: 'moon',
+  };
+
+  /** A agenda (E03) devolve o nome e a ordem atuais da visita prevista, como o backend faz com o JOIN. */
+  function openStudyWithSchedule() {
+    const store = routeApi({ visits: [baseline, followUp], activities: [vitals] }, (path) => {
+      if (path === '/studies') return jsonResponse([study]);
+      if (path === '/studies/study-one') return jsonResponse(study);
+      if (path.startsWith('/studies/study-one/scheduled-visits')) {
+        const planned = store.visits.find((visit) => visit.id === 'v1')!;
+        return jsonResponse([{
+          id: 'sv1', studyId: 'study-one', participationId: 'p1', participantName: 'Participante Teste',
+          plannedVisitId: 'v1', plannedVisitName: planned.name, plannedVisitOrder: planned.order,
+          scheduledAt: '2026-12-01T12:00:00.000Z', status: 'Agendada', realizedAt: null, observation: null, createdAt: '2026-11-20T12:00:00.000Z',
+        } satisfies ScheduledVisit]);
+      }
+      if (path.startsWith('/studies/study-one/participants')) return jsonResponse([]);
+      return null;
+    });
+    render(<StudiesPage />);
+    return store;
+  }
+
+  async function details() {
+    fireEvent.click(await screen.findByRole('button', { name: `Ações de ${study.title}` }));
+    fireEvent.click(screen.getByRole('button', { name: /Ver detalhes/ }));
+    return await screen.findByRole('region', { name: 'Visitas agendadas' });
+  }
+
+  const scheduleCalls = () => mockRequest.mock.calls.filter(([path, init]) => path === '/studies/study-one/scheduled-visits' && !init?.method).length;
+
+  it('mostra na agenda o novo nome da visita logo após salvar a edição, sem recarregar a página', async () => {
+    openStudyWithSchedule();
+    const agenda = await details();
+    expect(await within(agenda).findByText(/Visita 1 — Consulta inicial/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar visita Consulta inicial' }));
+    const dialog = screen.getByRole('dialog', { name: 'Editar visita prevista' });
+    fill(dialog, /Nome da visita/, 'Consulta de triagem');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(await screen.findByText('Visita Consulta de triagem atualizada com sucesso.')).toBeTruthy();
+    const refreshed = screen.getByRole('region', { name: 'Visitas agendadas' });
+    expect(await within(refreshed).findByText(/Visita 1 — Consulta de triagem/)).toBeTruthy();
+    expect(within(refreshed).queryByText(/Consulta inicial/)).toBeNull();
+  });
+
+  it('consulta a agenda de novo depois de cadastrar visita ou adicionar atividade', async () => {
+    openStudyWithSchedule();
+    const agenda = await details();
+    await within(agenda).findByText(/Visita 1 — Consulta inicial/);
+    const before = scheduleCalls();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Adicionar atividade à visita Retorno' }));
+    const dialog = screen.getByRole('dialog', { name: 'Adicionar atividade à visita' });
+    fill(dialog, /Nome da atividade/, 'Questionário de sono');
+    fill(dialog, /^Tipo/, 'Questionário');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Adicionar atividade' }));
+
+    expect(await screen.findByText('Atividade adicionada à visita Retorno.')).toBeTruthy();
+    await waitFor(() => expect(scheduleCalls()).toBeGreaterThan(before));
+    // As atividades novas aparecem na visita, prontas para o registro de resultados da agenda.
+    await waitFor(() => expect(within(screen.getByRole('list', { name: 'Atividades de Retorno' })).getByText('Questionário de sono')).toBeTruthy());
+  });
+
+  it('não consulta a agenda de novo quando a edição é cancelada', async () => {
+    openStudyWithSchedule();
+    const agenda = await details();
+    await within(agenda).findByText(/Visita 1 — Consulta inicial/);
+    const before = scheduleCalls();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar visita Consulta inicial' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Editar visita prevista' })).getByRole('button', { name: 'Cancelar' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(within(screen.getByRole('region', { name: 'Visitas agendadas' })).getByText(/Visita 1 — Consulta inicial/)).toBeTruthy();
+    expect(scheduleCalls()).toBe(before);
+  });
+});
