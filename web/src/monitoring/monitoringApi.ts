@@ -104,13 +104,13 @@ function parseReschedule(value: unknown, studyId: string): PendingRequest | null
   if (!record(value)) return undefined;
   const id = idText(value.requestId);
   const visitId = idText(value.scheduledVisitId);
-  if (!id || !visitId || !text(value.scheduledDate) || !text(value.suggestedDate)) return undefined;
+  if (!id || !visitId || !text(value.scheduledDate)) return undefined;
   if (value.studyId !== undefined && idText(value.studyId) !== studyId) return undefined;
   if (typeof value.requestStatus === 'string' && value.requestStatus !== 'Pendente') return null;
   return {
     key: `reagendamento:${id}`, id, kind: 'Reagendamento', studyId, participationId: idText(value.participationId), scheduledVisitId: visitId,
     participantName: optionalText(value.participantName), visitName: optionalText(value.visitName),
-    currentDate: value.scheduledDate, suggestedDate: value.suggestedDate, requestedAt: null, reason: optionalText(value.reason),
+    currentDate: value.scheduledDate, suggestedDate: optionalText(value.suggestedDate), requestedAt: null, reason: optionalText(value.reason),
   };
 }
 
