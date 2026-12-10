@@ -1,0 +1,2 @@
+[Nest] 19736  - 07/12/2026, 22:00:54   ERROR [ExceptionsHandler] Error: Connection terminated due to connection timeout
+  [cause]: Error: Connection terminated unexpectedly

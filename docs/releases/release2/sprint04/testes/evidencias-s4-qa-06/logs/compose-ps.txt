@@ -1,0 +1,3 @@
+clinicalstudy-s4-qa-06-202612081600-backend-1|Up 12 seconds (healthy)|127.0.0.1:3010->3000/tcp
+clinicalstudy-s4-qa-06-202612081600-postgres-1|Up 18 seconds (healthy)|127.0.0.1:5443->5432/tcp
+clinicalstudy-s4-qa-06-202612081600-web-1|Up 1 second|127.0.0.1:5183->5173/tcp

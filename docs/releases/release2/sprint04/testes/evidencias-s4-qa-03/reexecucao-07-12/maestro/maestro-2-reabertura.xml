@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="emulator-5554" tests="1" failures="0" time="21.59" timestamp="2026-12-07T22:06:25">
+    <testcase id="S4-QA-03 · reabertura com sessão restaurada e aceite mantido" name="S4-QA-03 · reabertura com sessão restaurada e aceite mantido" classname="S4-QA-03 · reabertura com sessão restaurada e aceite mantido" file=".maestro\flows\s4-qa-03-reabertura.yaml" time="21.555" timestamp="2026-12-07T22:06:25" status="SUCCESS">
+      <properties>
+        <property name="tags" value="s4-qa-03"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,9 @@
+Dispositivo: sdk_gphone64_x86_64 | Android 14 | API 34 | ABI x86_64
+Boot concluído: 1
+Instalação: Success
+Activity de entrada: com.anonymous.clinicalstudypb/.MainActivity
+Tempo de abertura (am start -W): TotalTime: 1548
+Tela de login renderizada ("Bem-vindo de volta") após 5 s.
+Processo ativo 10 s após a renderização (PID 8535).
+Logcat sem FATAL EXCEPTION, ANR ou erro JavaScript não tratado.
+RESULTADO: APROVADO

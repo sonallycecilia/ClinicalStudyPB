@@ -1,6 +1,21 @@
 # Relatório de regressão RF08–RF11 (S3C-QA-03)
 
-As execuções deste relatório foram feitas em 05/12/2026, entre 12:46 e 12:53 (horário de Brasília), na branch `feature/QA-zeton`, commit `4e05dda`. Todos os resultados são dessa rodada. A matriz S3C-QA-02 (30/11) foi usada só para saber o que faltava comprovar. Nenhum código de produção, teste existente, configuração ou documento anterior foi alterado. Criei uma suíte E2E nova, este relatório e a pasta de evidências.
+## Situação atual (07/12/2026)
+
+| Item | Resultado |
+|---|---|
+| Última execução | 07/12/2026, entre 21:03 e 21:24 (horário de Brasília), commit `867f408` da `feature/QA-zeton` |
+| Cenários da task (S3C-QA-03-01 a 04) | 4/4 aprovados |
+| Backend E2E, suítes RF08–RF11 | 65/65 |
+| Backend completo (unitário e E2E) | 39/39 suítes e 453/453 testes |
+| Vitest das telas RF08–RF11 e do seletor de conta | 84/84 e 41/41 |
+| Cypress RF08–RF11 | 27/27, nas duas rodadas da suíte completa |
+| DF-01 | Não reproduzida em `4e05dda` nem em `867f408` |
+| Critério do S3C-PBI07, "RF08–RF11 passam com vínculo obrigatório" | Atendido |
+
+A reexecução de 07/12 está na [seção 17](#17-reexecução-de-07122026). As seções 1 a 16 registram a rodada original de 05/12/2026, feita entre 12:46 e 12:53 no commit `4e05dda`. A matriz S3C-QA-02 (30/11) foi usada só para saber o que faltava comprovar.
+
+A suíte desta task, `s3c-qa-03-rf08-rf11-regression.e2e-spec.ts`, não foi alterada por ninguém depois do commit `d89329d`. Nenhum código de produção, teste existente ou configuração de outra pessoa foi alterado.
 
 ## 1. Identificação da task
 
@@ -301,16 +316,18 @@ Observações que não são defeitos:
 
 ## 15. Pendências e bloqueios
 
-Nenhuma suíte ficou bloqueada.
+Nenhuma suíte ficou bloqueada, e esta task não tem pendências. Os cenários do planejamento ("cadastro com conta, avaliação, consentimento e inclusão" e as rejeições "sem conta, sem consentimento e por falta de vaga") estão automatizados e foram aprovados em 05/12 e em 07/12.
 
-Ficam pendentes, fora do que esta task consegue comprovar com testes automatizados:
+Pontos que estavam nesta seção e mudaram:
 
-- jornada D03 pela interface do navegador: Admin cria a conta na tela, Coordenador escolhe a conta no seletor e conclui o cadastro (B-46 da matriz). Hoje há teste de componente (EV-QA03-05) e de API (EV-QA03-01), mas não um teste de navegador ligado à API real;
-- atualização de B-30, B-32, B-48 e DF-01 na matriz S3C-QA-02, prevista na S4-QA-05;
-- registro do motivo da reversão de 30/11 (`958a006`), que deve ser feito pela equipe de backend ou pela PO;
-- decisões A01 a A04 da matriz (Coordenador do estudo, cadastro pelo Pesquisador, alcance de D10 e código 409), ainda com a PO. Os testes desta rodada seguem o comportamento atual da implementação.
+- Jornada D03 pelo navegador (B-46 da matriz). Não fazia parte da descrição da task. Hoje ela é coberta pela spec Cypress da S4-QA-02, que cria a conta na tela do Administrador e escolhe a conta no seletor do Coordenador, com a API real. A spec passou nas duas rodadas de 07/12.
+- Atualização de B-30, B-32, B-48 e DF-01 na matriz S3C-QA-02: feita em 07/12 ([matriz, seção 15](./matriz-requisitos-evidencias-s3c-qa-02.md#15-atualização-de-07122026)).
+- Vínculo entre Coordenador e estudo (DF-05). O vínculo passou a existir em `67d637a`, mas as rotas de candidatos (`assertCandidateStudyAccess`) não exigem esse vínculo. A suíte desta task continua usando um único Coordenador sem vínculo e passou sem alteração.
 
-Atualizado em 06/12/2026: o DV-01 da S3C-QA-01 foi fechado adotando como referência o contrato de aceite da Sprint 4, escrito pela PO. O Coordenador só pode ler o próprio estudo, e a API ainda não faz essa restrição (defeito DF-05, [relatório S3C-QA-01, seção 14](./relatorio-validacao-acesso-coordenador-s3c-qa-01.md#14-contrato-da-sprint-4-como-referência-para-o-dv-01-06122026)). O contrato trata de visitas previstas (P06, RF06 e RF12). O A01, que trata do cadastro de candidatos, tem a mesma causa, mas a PO ainda não disse se a regra vale para ele. Os resultados desta task não mudam. A suíte `s3c-qa-03-rf08-rf11-regression.e2e-spec.ts` usa um único Coordenador, que atua no estudo do Pesquisador sem vínculo, porque o vínculo ainda não existe. Quando o DF-05 for corrigido, a preparação dos dados da suíte vai precisar vincular esse Coordenador ao estudo.
+Observações registradas para outras pessoas (não são pendências desta task):
+
+- o motivo da reversão de 30/11 (`958a006`) não está escrito no commit nem nos documentos;
+- os itens A01 a A04 das ambiguidades da AB 4128 (Coordenador do estudo, cadastro pelo Pesquisador, alcance de D10 e código 409) dependem da PO. Os testes seguem o comportamento atual da implementação.
 
 ## 16. Conclusão
 
@@ -325,4 +342,28 @@ Na versão `4e05dda`, o fluxo RF08–RF11 com vínculo obrigatório funciona do 
 | Cypress | 27/27 |
 | DF-01 | Não reproduzida em `4e05dda` |
 
-O critério do S3C-PBI07, "RF08–RF11 passam com vínculo obrigatório", foi atendido nesta rodada no nível da API e do banco. A comprovação pelo navegador continua pendente (seção 15).
+O critério do S3C-PBI07, "RF08–RF11 passam com vínculo obrigatório", foi atendido nesta rodada no nível da API e do banco. A jornada pelo navegador foi comprovada depois, pela spec Cypress da S4-QA-02 (seções 15 e 17).
+
+## 17. Reexecução de 07/12/2026
+
+Depois do pull da `main`, da `mobile-integracao` e da `feature/web-sonally`, rodei tudo de novo no commit `867f408`, com PostgreSQL 17 descartável em UTC. Entre `4e05dda` e `867f408` entraram as migrações 022 a 025 (vínculo Coordenador–estudo e acompanhamento), a correção do fuso horário da inclusão (`67d637a`) e mudanças do mobile e da web de outras tasks. A suíte desta task não mudou.
+
+| Verificação | 05/12 (`4e05dda`) | 07/12 (`867f408`) |
+|---|---|---|
+| Suítes backend RF08–RF11 (`candidate-link` 23, `eligible-participants` 10, `eligibility` 6, `consent` 6, `inclusion` 16, `s3c-qa-03` 4) | 65/65 | 65/65 |
+| Backend E2E completo | 160/160 | 172/172 (14 suítes) |
+| Backend completo, unitário e E2E | não medido | 39/39 suítes, 453/453 testes |
+| Vitest das páginas (cadastro 14, elegibilidade 30, consentimento 19, inclusão 21) | 84/84 | 84/84 |
+| Vitest do seletor (accountsApi 5, CandidateForm 24, CandidateFormPage 11, recruitmentFlows 1) | 41/41 | 41/41 |
+| Cypress RF08–RF11 (6 + 6 + 4 + 11) | 27/27 | 27/27 nas duas rodadas da suíte completa |
+
+O Cypress rodou às 21h de Brasília com o banco em UTC, horário em que a data de Brasília e a de UTC são diferentes. A spec de inclusão passou, o que confirma a correção do fuso. Nas rodadas completas houve uma falha intermitente em `fluxo-acesso-usuarios` (CYP-RF03-01), que não é desta task e passou nas reexecuções isoladas.
+
+Evidências desta rodada:
+
+- [07-12-backend-suites.txt](./evidencias-s3c-qa-03/07-12-backend-suites.txt): resumo por suíte das RF08–RF11;
+- [07-12-backend-completo.json](./evidencias-s3c-qa-03/07-12-backend-completo.json): saída `--json` do Jest completo;
+- [07-12-vitest-rf08-rf11-e-selecao-conta.txt](./evidencias-s3c-qa-03/07-12-vitest-rf08-rf11-e-selecao-conta.txt): Vitest das páginas e do seletor;
+- logs do Cypress em [evidencias-s4-qa-02/14](./evidencias-s4-qa-02/14-cypress-suite-07-12-rodada-1-log.txt) e [17](./evidencias-s4-qa-02/17-cypress-suite-07-12-rodada-2-log.txt), que trazem as quatro specs RF08–RF11 dentro da suíte completa.
+
+Resultado: a regressão RF08–RF11 continua aprovada, e a DF-01 não voltou a aparecer.

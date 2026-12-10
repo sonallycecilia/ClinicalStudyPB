@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.anonymous.clinicalstudypb/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.anonymous.clinicalstudypb/.MainActivity
+TotalTime: 1548
+WaitTime: 1583
+Complete

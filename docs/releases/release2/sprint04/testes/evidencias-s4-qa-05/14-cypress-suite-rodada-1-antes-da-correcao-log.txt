@@ -1,0 +1,1035 @@
+
+> clinicalstudypb-web@0.1.0 cypress:run
+> cypress run --browser electron --config baseUrl=http://localhost:5186 --expose apiUrl=http://localhost:3106
+
+
+
+====================================================================================================
+
+  (Run Starting)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Cypress:        16.2.0                                                                         │
+  │ Browser:        Electron 146 (headless) (deprecated)                                           │
+  │ Node Version:   v24.23.0 (C:\Program Files\nodejs\node.exe)                                    │
+  │ Specs:          13 found (fluxo-acesso-usuarios.cy.ts, fluxo-cadastro-estudo.cy.ts, fluxo-crit │
+  │                 erios-visitas.cy.ts, rf05-criterios.cy.ts, rf06-visitas.cy.ts, rf07-estados.cy │
+  │                 .ts, rf08-candidatos.cy.ts, rf09-elegibilidade.cy.ts, rf10-consentimento.cy.ts │
+  │                 , rf11-inclusao.cy.ts, ...)                                                    │
+  │ Searched:       cypress/e2e/**/*.cy.ts                                                         │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+Warning: The Electron browser is deprecated as a test browser and will be removed in a future version of Cypress.
+
+Switch to Chrome or another installed browser to avoid a breaking change when you upgrade.
+
+Read more about supported browsers: https://on.cypress.io/launching-browsers
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  fluxo-acesso-usuarios.cy.ts                                                    (1 of 13)
+
+
+  Task 3209 — fluxo de acesso e usuários
+    √ CYP-RF02-01 — redireciona para o login sem sessão (2751ms)
+    √ CYP-RF02-02 — rejeita credenciais inválidas (1965ms)
+    √ CYP-RF03-01 — bloqueia o Pesquisador na administração de usuários (2467ms)
+    √ CYP-RF03-02 — apresenta menu do Coordenador e restringe páginas de outros perfis (2558ms)
+    √ CYP-RF01-01 — permite ao Administrador cadastrar, pesquisar, editar e excluir usuário (6718ms)
+    √ CYP-S3C-W1-01 — Administrador cria conta Participante que autentica na API e recusa e-mail duplicado (9101ms)
+    √ CYP-RF02-03 — mantém a sessão após recarregar e revoga ao sair (2732ms)
+
+
+  7 passing (29s)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        7                                                                                │
+  │ Passing:      7                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     28 seconds                                                                       │
+  │ Spec Ran:     fluxo-acesso-usuarios.cy.ts                                                      │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  fluxo-cadastro-estudo.cy.ts                                                    (2 of 13)
+
+
+  Task 3210 — fluxo de cadastro de estudo
+    √ CYP-RF04-01 — cadastra estudo e mantém o registro após atualizar a página (8520ms)
+    √ CYP-RF04-02 — edita estudo e mantém as alterações após atualizar a página (11913ms)
+    √ CYP-RF04-03 — rejeita data de término anterior à data de início (6405ms)
+    √ CYP-RF04-04 — rejeita quantidade vinculada acima do limite do estudo (6550ms)
+
+
+  4 passing (34s)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        4                                                                                │
+  │ Passing:      4                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     33 seconds                                                                       │
+  │ Spec Ran:     fluxo-cadastro-estudo.cy.ts                                                      │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  fluxo-criterios-visitas.cy.ts                                                  (3 of 13)
+
+
+  RF05 e RF06 — critérios, visitas e atividades
+    √ CYP-RF05-06-01 — cadastra, edita e consulta critérios persistidos no backend (14046ms)
+    √ CYP-RF06-07-01 — persiste visitas e atividades, valida ordem e bloqueia alterações após encerramento (13087ms)
+    √ CYP-S3C-W1-02 — adiciona atividade a visita existente e mantém as anteriores após recarga (14780ms)
+    √ CYP-S3C-W1-03 — edita visita a partir dos dados gravados e mantém as atividades após recarga (16228ms)
+
+
+  4 passing (59s)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        4                                                                                │
+  │ Passing:      4                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     58 seconds                                                                       │
+  │ Spec Ran:     fluxo-criterios-visitas.cy.ts                                                    │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  rf05-criterios.cy.ts                                                           (4 of 13)
+
+
+  RF05 — critérios de inclusão e exclusão
+    √ CT-RF05-01: cadastra critérios de inclusão e exclusão vinculados ao estudo (402ms)
+    √ CT-RF05-02: consulta critérios sem retornar critérios de outros estudos (403ms)
+    √ CT-RF05-03: impede critérios com tipo ausente ou descrição vazia (179ms)
+    √ CT-RF05-04: impede vínculo do critério com estudo inexistente ou critério de outro estudo (262ms)
+    √ CT-RF05-05: bloqueia consulta ou cadastro sem autenticação e para perfil sem autorização (260ms)
+
+
+  5 passing (2s)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        5                                                                                │
+  │ Passing:      5                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     1 second                                                                         │
+  │ Spec Ran:     rf05-criterios.cy.ts                                                             │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  rf06-visitas.cy.ts                                                             (5 of 13)
+
+
+  RF06 — visitas e atividades previstas
+    √ CT-RF06-01: cadastra visitas e atividades corretamente vinculadas (460ms)
+    √ CT-RF06-02: consulta visitas ordenadas e atividades associadas à visita correta (341ms)
+    √ CT-RF06-03: impede cadastro de visita ou atividade sem campos obrigatórios válidos (473ms)
+    √ CT-RF06-04: impede vínculos com estudo ou visita inexistente ou incompatível (228ms)
+    √ CT-RF06-05: bloqueia consulta e cadastro sem autenticação ou para perfil sem autorização (199ms)
+
+
+  5 passing (2s)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        5                                                                                │
+  │ Passing:      5                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     1 second                                                                         │
+  │ Spec Ran:     rf06-visitas.cy.ts                                                               │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  rf07-estados.cy.ts                                                             (6 of 13)
+
+
+  RF07 — estados do estudo
+    √ CT-RF07-01: cria estudo no estado inicial Planejamento (238ms)
+    √ CT-RF07-02: permite as transições válidas em sequência (676ms)
+    √ CT-RF07-03: rejeita transições inválidas e preserva o estado anterior (333ms)
+    √ CT-RF07-04: consulta o estado persistido após cada transição (302ms)
+    √ CT-RF07-05: impede alterações em estudo inexistente, sem sessão ou sem autorização (279ms)
+
+
+  5 passing (2s)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        5                                                                                │
+  │ Passing:      5                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     1 second                                                                         │
+  │ Spec Ran:     rf07-estados.cy.ts                                                               │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  rf08-candidatos.cy.ts                                                          (7 of 13)
+
+
+  RF08 — cadastro de candidatos
+    1) CT-RF08-01: cadastra candidato com dados válidos vinculado ao estudo selecionado
+    2) CT-RF08-02: lista candidatos por estudo sem incluir candidatos de outro estudo
+    3) CT-RF08-03: impede cadastro sem nome ou com e-mail inválido
+    4) CT-RF08-04: impede cadastro de candidato em estudo inexistente
+    5) CT-RF08-06: rejeita cadastro sem conta de Participante vinculada
+    √ CT-RF08-05: bloqueia cadastro e consulta sem sessão ou sem autorização (513ms)
+
+
+  1 passing (29s)
+  5 failing
+
+  1) RF08 — cadastro de candidatos
+       CT-RF08-01: cadastra candidato com dados válidos vinculado ao estudo selecionado:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+  2) RF08 — cadastro de candidatos
+       CT-RF08-02: lista candidatos por estudo sem incluir candidatos de outro estudo:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+  3) RF08 — cadastro de candidatos
+       CT-RF08-03: impede cadastro sem nome ou com e-mail inválido:
+
+      Timed out retrying after 8000ms
+      + expected - actual
+
+      -403
+      +400
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/e2e/rf08-candidatos.cy.ts:41:27)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+      at wrapped (http://localhost:5186/__cypress/runner/cypress_runner.js:154965:19)
+
+  4) RF08 — cadastro de candidatos
+       CT-RF08-04: impede cadastro de candidato em estudo inexistente:
+
+      Timed out retrying after 8000ms
+      + expected - actual
+
+      -403
+      +404
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/e2e/rf08-candidatos.cy.ts:55:25)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+      at wrapped (http://localhost:5186/__cypress/runner/cypress_runner.js:154965:19)
+
+  5) RF08 — cadastro de candidatos
+       CT-RF08-06: rejeita cadastro sem conta de Participante vinculada:
+
+      Timed out retrying after 8000ms
+      + expected - actual
+
+      -403
+      +422
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/e2e/rf08-candidatos.cy.ts:65:25)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+      at wrapped (http://localhost:5186/__cypress/runner/cypress_runner.js:154965:19)
+
+
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        6                                                                                │
+  │ Passing:      1                                                                                │
+  │ Failing:      5                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  5                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     28 seconds                                                                       │
+  │ Spec Ran:     rf08-candidatos.cy.ts                                                            │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+  (Screenshots)
+
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf08-candidatos.cy.ts\RF08 — cada     (1280x720)
+     stro de candidatos -- CT-RF08-01 cadastra candidato com dados válidos vinculado                
+     ao estudo selecionado (failed).png                                                             
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf08-candidatos.cy.ts\RF08 — cada     (1280x720)
+     stro de candidatos -- CT-RF08-02 lista candidatos por estudo sem incluir candida               
+     tos de outro estudo (failed).png                                                               
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf08-candidatos.cy.ts\RF08 — cada     (1280x720)
+     stro de candidatos -- CT-RF08-03 impede cadastro sem nome ou com e-mail inválido               
+      (failed).png                                                                                  
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf08-candidatos.cy.ts\RF08 — cada     (1280x720)
+     stro de candidatos -- CT-RF08-04 impede cadastro de candidato em estudo inexiste               
+     nte (failed).png                                                                               
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf08-candidatos.cy.ts\RF08 — cada     (1280x720)
+     stro de candidatos -- CT-RF08-06 rejeita cadastro sem conta de Participante vinc               
+     ulada (failed).png                                                                             
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  rf09-elegibilidade.cy.ts                                                       (8 of 13)
+
+
+  RF09 — avaliação de elegibilidade
+    1) CT-RF09-01: considera elegível quem atende inclusão e não atende exclusão
+    2) CT-RF09-02: considera inelegível quem falha inclusão ou atende exclusão
+    3) CT-RF09-03: mantém o candidato Em avaliação quando há respostas pendentes
+    4) CT-RF09-04: retorna avaliação vazia antes da primeira avaliação e consulta as respostas persistidas
+    5) CT-RF09-05: rejeita avaliações incompletas, duplicadas ou ligadas a critérios inválidos
+    6) CT-RF09-06: bloqueia consulta ou avaliação de candidato inexistente, sem sessão ou sem permissão
+
+
+  0 passing (5s)
+  6 failing
+
+  1) RF09 — avaliação de elegibilidade
+       CT-RF09-01: considera elegível quem atende inclusão e não atende exclusão:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+  2) RF09 — avaliação de elegibilidade
+       CT-RF09-02: considera inelegível quem falha inclusão ou atende exclusão:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+  3) RF09 — avaliação de elegibilidade
+       CT-RF09-03: mantém o candidato Em avaliação quando há respostas pendentes:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+  4) RF09 — avaliação de elegibilidade
+       CT-RF09-04: retorna avaliação vazia antes da primeira avaliação e consulta as respostas persistidas:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+  5) RF09 — avaliação de elegibilidade
+       CT-RF09-05: rejeita avaliações incompletas, duplicadas ou ligadas a critérios inválidos:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+  6) RF09 — avaliação de elegibilidade
+       CT-RF09-06: bloqueia consulta ou avaliação de candidato inexistente, sem sessão ou sem permissão:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        6                                                                                │
+  │ Passing:      0                                                                                │
+  │ Failing:      6                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  6                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     5 seconds                                                                        │
+  │ Spec Ran:     rf09-elegibilidade.cy.ts                                                         │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+  (Screenshots)
+
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf09-elegibilidade.cy.ts\RF09 — a     (1280x720)
+     valiação de elegibilidade -- CT-RF09-01 considera elegível quem atende inclusão                
+     e não atende exclusão (failed).png                                                             
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf09-elegibilidade.cy.ts\RF09 — a     (1280x720)
+     valiação de elegibilidade -- CT-RF09-02 considera inelegível quem falha inclusão               
+      ou atende exclusão (failed).png                                                               
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf09-elegibilidade.cy.ts\RF09 — a     (1280x720)
+     valiação de elegibilidade -- CT-RF09-03 mantém o candidato Em avaliação quando h               
+     á respostas pendentes (failed).png                                                             
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf09-elegibilidade.cy.ts\RF09 — a     (1280x720)
+     valiação de elegibilidade -- CT-RF09-04 retorna avaliação vazia antes da primeir               
+     a avaliação e consulta as respostas persistidas (failed).png                                   
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf09-elegibilidade.cy.ts\RF09 — a     (1280x720)
+     valiação de elegibilidade -- CT-RF09-05 rejeita avaliações incompletas, duplicad               
+     as ou ligadas a critérios inválidos (failed).png                                               
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf09-elegibilidade.cy.ts\RF09 — a     (1280x720)
+     valiação de elegibilidade -- CT-RF09-06 bloqueia consulta ou avaliação de candid               
+     ato inexistente, sem sessão ou sem permissão (failed).png                                      
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  rf10-consentimento.cy.ts                                                       (9 of 13)
+
+
+  RF10 — consentimento simulado
+    1) CT-RF10-01: registra consentimento com vínculo e identidade do Pesquisador
+    2) CT-RF10-02: consulta o consentimento registrado ou indica que ainda não há registro
+    3) CT-RF10-03: rejeita campos obrigatórios ausentes ou inválidos
+    4) CT-RF10-04: impede registro associado a candidato inexistente ou sem autorização
+
+
+  0 passing (3s)
+  4 failing
+
+  1) RF10 — consentimento simulado
+       CT-RF10-01: registra consentimento com vínculo e identidade do Pesquisador:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+  2) RF10 — consentimento simulado
+       CT-RF10-02: consulta o consentimento registrado ou indica que ainda não há registro:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+  3) RF10 — consentimento simulado
+       CT-RF10-03: rejeita campos obrigatórios ausentes ou inválidos:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+  4) RF10 — consentimento simulado
+       CT-RF10-04: impede registro associado a candidato inexistente ou sem autorização:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        4                                                                                │
+  │ Passing:      0                                                                                │
+  │ Failing:      4                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  4                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     2 seconds                                                                        │
+  │ Spec Ran:     rf10-consentimento.cy.ts                                                         │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+  (Screenshots)
+
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf10-consentimento.cy.ts\RF10 — c     (1280x720)
+     onsentimento simulado -- CT-RF10-01 registra consentimento com vínculo e identid               
+     ade do Pesquisador (failed).png                                                                
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf10-consentimento.cy.ts\RF10 — c     (1280x720)
+     onsentimento simulado -- CT-RF10-02 consulta o consentimento registrado ou indic               
+     a que ainda não há registro (failed).png                                                       
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf10-consentimento.cy.ts\RF10 — c     (1280x720)
+     onsentimento simulado -- CT-RF10-03 rejeita campos obrigatórios ausentes ou invá               
+     lidos (failed).png                                                                             
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf10-consentimento.cy.ts\RF10 — c     (1280x720)
+     onsentimento simulado -- CT-RF10-04 impede registro associado a candidato inexis               
+     tente ou sem autorização (failed).png                                                          
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  rf11-inclusao.cy.ts                                                           (10 of 13)
+
+
+  RF11 — inclusão de candidatos
+    1) CT-RF11-01: inclui candidato elegível, consentido e com vaga disponível
+    2) CT-RF11-02A: impede inclusão quando candidato não atende critério de inclusão
+    3) CT-RF11-02B: impede inclusão quando candidato atende critério de exclusão
+    4) CT-RF11-03: impede inclusão sem consentimento registrado
+    5) CT-RF11-04: impede inclusão quando o limite de participantes foi atingido
+    6) CT-RF11-05: impede inclusão de candidato ou estudo inexistente e de perfil sem permissão
+    7) CT-RF11-06: preserva estado e contador quando a inclusão falha sem consentimento
+    8) CT-RF11-07: inclusões concorrentes não ultrapassam a última vaga
+    9) CT-RF11-08: impede incluir duas vezes o mesmo candidato
+    10) CT-RF11-09A: valida permissão do Coordenador em estudo recrutável
+    11) CT-RF11-09B: bloqueia Coordenador fora da fase de recrutamento
+
+
+  0 passing (9s)
+  11 failing
+
+  1) RF11 — inclusão de candidatos
+       CT-RF11-01: inclui candidato elegível, consentido e com vaga disponível:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+  2) RF11 — inclusão de candidatos
+       CT-RF11-02A: impede inclusão quando candidato não atende critério de inclusão:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+  3) RF11 — inclusão de candidatos
+       CT-RF11-02B: impede inclusão quando candidato atende critério de exclusão:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+  4) RF11 — inclusão de candidatos
+       CT-RF11-03: impede inclusão sem consentimento registrado:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+  5) RF11 — inclusão de candidatos
+       CT-RF11-04: impede inclusão quando o limite de participantes foi atingido:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+  6) RF11 — inclusão de candidatos
+       CT-RF11-05: impede inclusão de candidato ou estudo inexistente e de perfil sem permissão:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+  7) RF11 — inclusão de candidatos
+       CT-RF11-06: preserva estado e contador quando a inclusão falha sem consentimento:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+  8) RF11 — inclusão de candidatos
+       CT-RF11-07: inclusões concorrentes não ultrapassam a última vaga:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+  9) RF11 — inclusão de candidatos
+       CT-RF11-08: impede incluir duas vezes o mesmo candidato:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+  10) RF11 — inclusão de candidatos
+       CT-RF11-09A: valida permissão do Coordenador em estudo recrutável:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+  11) RF11 — inclusão de candidatos
+       CT-RF11-09B: bloqueia Coordenador fora da fase de recrutamento:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        11                                                                               │
+  │ Passing:      0                                                                                │
+  │ Failing:      11                                                                               │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  11                                                                               │
+  │ Video:        false                                                                            │
+  │ Duration:     8 seconds                                                                        │
+  │ Spec Ran:     rf11-inclusao.cy.ts                                                              │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+  (Screenshots)
+
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf11-inclusao.cy.ts\RF11 — inclus     (1280x720)
+     ão de candidatos -- CT-RF11-01 inclui candidato elegível, consentido e com vaga                
+     disponível (failed).png                                                                        
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf11-inclusao.cy.ts\RF11 — inclus     (1280x720)
+     ão de candidatos -- CT-RF11-02A impede inclusão quando candidato não atende crit               
+     ério de inclusão (failed).png                                                                  
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf11-inclusao.cy.ts\RF11 — inclus     (1280x720)
+     ão de candidatos -- CT-RF11-02B impede inclusão quando candidato atende critério               
+      de exclusão (failed).png                                                                      
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf11-inclusao.cy.ts\RF11 — inclus     (1280x720)
+     ão de candidatos -- CT-RF11-03 impede inclusão sem consentimento registrado (fai               
+     led).png                                                                                       
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf11-inclusao.cy.ts\RF11 — inclus     (1280x720)
+     ão de candidatos -- CT-RF11-04 impede inclusão quando o limite de participantes                
+     foi atingido (failed).png                                                                      
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf11-inclusao.cy.ts\RF11 — inclus     (1280x720)
+     ão de candidatos -- CT-RF11-05 impede inclusão de candidato ou estudo inexistent               
+     e e de perfil sem permissão (failed).png                                                       
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf11-inclusao.cy.ts\RF11 — inclus     (1280x720)
+     ão de candidatos -- CT-RF11-06 preserva estado e contador quando a inclusão falh               
+     a sem consentimento (failed).png                                                               
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf11-inclusao.cy.ts\RF11 — inclus     (1280x720)
+     ão de candidatos -- CT-RF11-07 inclusões concorrentes não ultrapassam a última v               
+     aga (failed).png                                                                               
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf11-inclusao.cy.ts\RF11 — inclus     (1280x720)
+     ão de candidatos -- CT-RF11-08 impede incluir duas vezes o mesmo candidato (fail               
+     ed).png                                                                                        
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf11-inclusao.cy.ts\RF11 — inclus     (1280x720)
+     ão de candidatos -- CT-RF11-09A valida permissão do Coordenador em estudo recrut               
+     ável (failed).png                                                                              
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf11-inclusao.cy.ts\RF11 — inclus     (1280x720)
+     ão de candidatos -- CT-RF11-09B bloqueia Coordenador fora da fase de recrutament               
+     o (failed).png                                                                                 
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  rf12-rf13-agendamento-situacao.cy.ts                                          (11 of 13)
+
+
+  S3-QA-06 — RF12 agendamento → RF13 situação (Web + API + PostgreSQL)
+    1) agenda uma visita pela interface, registra Realizada e confirma a persistência após recarregar
+
+
+  0 passing (2s)
+  1 failing
+
+  1) S3-QA-06 — RF12 agendamento → RF13 situação (Web + API + PostgreSQL)
+       agenda uma visita pela interface, registra Realizada e confirma a persistência após recarregar:
+
+      candidate creation
+      + expected - actual
+
+      -403
+      +201
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:167:55)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+      at tryCatcher (http://localhost:5186/__cypress/runner/cypress_runner.js:1780:23)
+      at Promise.attempt.Promise.try (http://localhost:5186/__cypress/runner/cypress_runner.js:4288:29)
+      at Context.thenFn (http://localhost:5186/__cypress/runner/cypress_runner.js:120864:66)
+      at Context.then (http://localhost:5186/__cypress/runner/cypress_runner.js:121115:21)
+
+
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        1                                                                                │
+  │ Passing:      0                                                                                │
+  │ Failing:      1                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  1                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     1 second                                                                         │
+  │ Spec Ran:     rf12-rf13-agendamento-situacao.cy.ts                                             │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+  (Screenshots)
+
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\rf12-rf13-agendamento-situacao.cy     (1280x720)
+     .ts\S3-QA-06 — RF12 agendamento → RF13 situação (Web + API + PostgreSQL) -- agen               
+     da uma visita pela interface, registra Realizada e confirma a persistência após                
+     recarregar (failed).png                                                                        
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  s4-qa-02-fluxo-completo.cy.ts                                                 (12 of 13)
+
+
+  S4-QA-02 — fluxo E2E completo da conta à visita Realizada (Web + API + PostgreSQL)
+    1) cria conta, estudo, critérios, visita prevista e candidato, avalia, consente, inclui, agenda, registra Realizada e confirma a persistência
+
+
+  0 passing (48s)
+  1 failing
+
+  1) S4-QA-02 — fluxo E2E completo da conta à visita Realizada (Web + API + PostgreSQL)
+       cria conta, estudo, critérios, visita prevista e candidato, avalia, consente, inclui, agenda, registra Realizada e confirma a persistência:
+     AssertionError: expected { Object (studyId, coordinator) } to have property 'coordinatorId'
+      at Proxy.include (http://localhost:5186/__cypress/runner/cypress_runner.js:82995:15)
+      at Proxy.chainableMethodWrapper (http://localhost:5186/__cypress/runner/cypress_runner.js:81785:49)
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/support/rf05-rf11.ts:89:24)
+      at getRet (http://localhost:5186/__cypress/runner/cypress_runner.js:120852:20)
+
+
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        1                                                                                │
+  │ Passing:      0                                                                                │
+  │ Failing:      1                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  1                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     48 seconds                                                                       │
+  │ Spec Ran:     s4-qa-02-fluxo-completo.cy.ts                                                    │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+  (Screenshots)
+
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\s4-qa-02-fluxo-completo.cy.ts\S4-     (1280x720)
+     QA-02 — fluxo E2E completo da conta à visita Realizada (Web + API + PostgreSQL)                
+     -- cria conta, estudo, critérios, visita prevista e candidato, avalia, consente,               
+      inclui, agenda, registra Realizada e confirma a persistência (failed).png                     
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  s4-rf20-rf21.cy.ts                                                            (13 of 13)
+
+
+  Sprint 4: retirada e indicadores
+    √ retorna os indicadores do estudo vazio e aplica as permissões (696ms)
+    √ retorna 404 no relatório com um UUID sem estudo (257ms)
+    √ exige sessão e perfil participante para solicitar retirada (329ms)
+
+
+  3 passing (1s)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        3                                                                                │
+  │ Passing:      3                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     1 second                                                                         │
+  │ Spec Ran:     s4-rf20-rf21.cy.ts                                                               │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+====================================================================================================
+
+  (Run Finished)
+
+
+       Spec                                              Tests  Passing  Failing  Pending  Skipped  
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ ✔  fluxo-acesso-usuarios.cy.ts              00:28        7        7        -        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  fluxo-cadastro-estudo.cy.ts              00:33        4        4        -        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  fluxo-criterios-visitas.cy.ts            00:58        4        4        -        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  rf05-criterios.cy.ts                     00:01        5        5        -        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  rf06-visitas.cy.ts                       00:01        5        5        -        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  rf07-estados.cy.ts                       00:01        5        5        -        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✖  rf08-candidatos.cy.ts                    00:28        6        1        5        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✖  rf09-elegibilidade.cy.ts                 00:05        6        -        6        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✖  rf10-consentimento.cy.ts                 00:02        4        -        4        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✖  rf11-inclusao.cy.ts                      00:08       11        -       11        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✖  rf12-rf13-agendamento-situacao.cy.t      00:01        1        -        1        -        - │
+  │    s                                                                                           │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✖  s4-qa-02-fluxo-completo.cy.ts            00:48        1        -        1        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  s4-rf20-rf21.cy.ts                       00:01        3        3        -        -        - │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+    ✖  6 of 13 failed (46%)                     03:43       62       34       28        -        -  
+

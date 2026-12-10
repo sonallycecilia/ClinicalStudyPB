@@ -10,6 +10,7 @@ describe('RF11 — inclusão autorizada, transacional e concorrente no PostgreSQ
   let ownerToken: string;
   let otherToken: string;
   let coordinatorToken: string;
+  let coordinatorId: string;
   let inactiveToken: string;
   let adminToken: string;
   let participantToken: string;
@@ -48,7 +49,9 @@ describe('RF11 — inclusão autorizada, transacional e concorrente no PostgreSQ
     }
     ({ token: ownerToken } = await account('owner@rf11.test', 'Pesquisador'));
     ({ token: otherToken } = await account('other@rf11.test', 'Pesquisador'));
-    ({ token: coordinatorToken } = await account('coordinator@rf11.test', 'Coordenador'));
+    const coordinator = await account('coordinator@rf11.test', 'Coordenador');
+    coordinatorToken = coordinator.token;
+    coordinatorId = coordinator.user.id;
     ({ token: adminToken } = await account('admin@rf11.test', 'Administrador'));
     ({ token: participantToken } = await account('participant@rf11.test', 'Participante'));
     const inactive = await account('inactive@rf11.test', 'Coordenador');
@@ -59,6 +62,8 @@ describe('RF11 — inclusão autorizada, transacional e concorrente no PostgreSQ
   beforeEach(async () => {
     const study = await request(api()).post('/studies').set('Authorization', auth(ownerToken)).send(studyInput).expect(201);
     studyId = study.body.id;
+    await request(api()).put(`/studies/${studyId}/coordinators/${coordinatorId}`)
+      .set('Authorization', auth(adminToken)).expect(200);
     for (const type of ['Inclusão', 'Exclusão']) {
       const criterion = await request(api()).post(`${studyPath()}/criteria`).set('Authorization', auth(ownerToken)).send({ type, description: `Critério de ${type}` }).expect(201);
       if (type === 'Inclusão') inclusionId = criterion.body.id;
@@ -95,13 +100,13 @@ describe('RF11 — inclusão autorizada, transacional e concorrente no PostgreSQ
     await request(api()).patch(`${studyPath()}/criteria/${inclusionId}`).set('Authorization', auth(coordinatorToken)).send({ active: false }).expect(403);
   });
 
-  it.each(['planejamento', 'execução', 'encerrado'])('nega Coordenador na fase %s e preserva a operação do proprietário', async (status) => {
+  it.each(['planejamento', 'execução', 'encerrado'])('nega RF11 na fase %s e ao Pesquisador proprietário', async (status) => {
     await evaluate(); await consent();
     await db().query('UPDATE estudos SET status = $2 WHERE id_estudo = $1', [studyId, status]);
     await include().expect(403);
     await unchanged('Elegível');
-    await include(ownerToken).expect(status === 'encerrado' ? 400 : 201);
-    await unchanged(status === 'encerrado' ? 'Elegível' : 'Incluído', status === 'encerrado' ? 0 : 1);
+    await include(ownerToken).expect(403);
+    await unchanged('Elegível');
   });
 
   it.each([
@@ -138,6 +143,8 @@ describe('RF11 — inclusão autorizada, transacional e concorrente no PostgreSQ
 
   it('rejeita estudo/candidato inexistente e candidato de outro estudo', async () => {
     const other = await request(api()).post('/studies').set('Authorization', auth(ownerToken)).send(studyInput).expect(201);
+    await request(api()).put(`/studies/${other.body.id}/coordinators/${coordinatorId}`)
+      .set('Authorization', auth(adminToken)).expect(200);
     await request(api()).patch(`/studies/${other.body.id}/status`).set('Authorization', auth(ownerToken)).send({ status: 'recrutamento' }).expect(200);
     for (const path of [
       `${studyPath()}/candidates/00000000-0000-4000-8000-000000000099/include`,
@@ -148,9 +155,9 @@ describe('RF11 — inclusão autorizada, transacional e concorrente no PostgreSQ
     await unchanged('Em avaliação');
   });
 
-  it('serializa inclusões simultâneas do mesmo candidato entre proprietário e Coordenador', async () => {
+  it('serializa inclusões simultâneas do mesmo candidato pelo Coordenador', async () => {
     await evaluate(); await consent();
-    const responses = await Promise.all([include().then((response) => response), include(ownerToken).then((response) => response)]);
+    const responses = await Promise.all([include().then((response) => response), include().then((response) => response)]);
     expect(responses.map(({ status }) => status).sort((left, right) => left - right)).toEqual([201, 400]);
     expect(responses.find(({ status }) => status === 400)?.body.code).toBe('CANDIDATE_ALREADY_INCLUDED');
     await unchanged('Incluído', 1);
@@ -161,7 +168,7 @@ describe('RF11 — inclusão autorizada, transacional e concorrente no PostgreSQ
     const second = await request(api()).post(`${studyPath()}/candidates`).set('Authorization', auth(coordinatorToken)).send({ id_usuario: await candidateAccountId(fixture.app), name: 'Concorrente RF11' }).expect(201);
     await evaluate(second.body.id); await consent('Registrado', second.body.id);
     await db().query('UPDATE estudos SET limite_participantes = 1 WHERE id_estudo = $1', [studyId]);
-    const responses = await Promise.all([include().then((response) => response), include(ownerToken, second.body.id).then((response) => response)]);
+    const responses = await Promise.all([include().then((response) => response), include(coordinatorToken, second.body.id).then((response) => response)]);
     expect(responses.map(({ status }) => status).sort((left, right) => left - right)).toEqual([201, 400]);
     expect(responses.find(({ status }) => status === 400)?.body.code).toBe('STUDY_FULL');
     const stored = await db().query('SELECT c.status_recrutamento AS status, p.id_participacao AS participation FROM candidatos c LEFT JOIN participacoes_estudo p ON p.id_candidato = c.id_candidato WHERE c.id_estudo = $1', [studyId]);

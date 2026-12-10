@@ -36,14 +36,14 @@ describe('RF11 — inclusão de candidatos', () => {
     login().then(({ accessToken }) => {
       createCandidateFixture(accessToken).then((fixture) => {
         const { study, candidate, inclusion, exclusion } = fixture;
-        evaluateCandidate(accessToken, study.id, candidate.id, inclusion, exclusion, 'Não atende', 'Não atende')
+        evaluateCandidate(fixture.token, study.id, candidate.id, inclusion, exclusion, 'Não atende', 'Não atende')
           .then(({ body: assessment }) => {
             expect(assessment.status).to.equal('Inelegível');
-            recordConsent(accessToken, study.id, candidate.id).then(() => {
+            recordConsent(fixture.token, study.id, candidate.id).then(() => {
               includeCandidate(fixture).then(({ status, body }) => {
                 expect(status).to.equal(400);
                 expect(body.code).to.equal('CANDIDATE_INELIGIBLE');
-                assertInclusionUnchanged(accessToken, study.id, candidate.id, 'Inelegível', 0);
+                assertInclusionUnchanged(fixture.token, study.id, candidate.id, 'Inelegível', 0);
               });
             });
           });
@@ -55,14 +55,14 @@ describe('RF11 — inclusão de candidatos', () => {
     login().then(({ accessToken }) => {
       createCandidateFixture(accessToken).then((fixture) => {
         const { study, candidate, inclusion, exclusion } = fixture;
-        evaluateCandidate(accessToken, study.id, candidate.id, inclusion, exclusion, 'Atende', 'Atende')
+        evaluateCandidate(fixture.token, study.id, candidate.id, inclusion, exclusion, 'Atende', 'Atende')
           .then(({ body: assessment }) => {
             expect(assessment.status).to.equal('Inelegível');
-            recordConsent(accessToken, study.id, candidate.id).then(() => {
+            recordConsent(fixture.token, study.id, candidate.id).then(() => {
               includeCandidate(fixture).then(({ status, body }) => {
                 expect(status).to.equal(400);
                 expect(body.code).to.equal('CANDIDATE_INELIGIBLE');
-                assertInclusionUnchanged(accessToken, study.id, candidate.id, 'Inelegível', 0);
+                assertInclusionUnchanged(fixture.token, study.id, candidate.id, 'Inelegível', 0);
               });
             });
           });
@@ -73,7 +73,7 @@ describe('RF11 — inclusão de candidatos', () => {
   it('CT-RF11-03: impede inclusão sem consentimento registrado', () => {
     login().then(({ accessToken }) => {
       createCandidateFixture(accessToken).then((fixture) => {
-        evaluateCandidate(accessToken, fixture.study.id, fixture.candidate.id, fixture.inclusion, fixture.exclusion)
+        evaluateCandidate(fixture.token, fixture.study.id, fixture.candidate.id, fixture.inclusion, fixture.exclusion)
           .then(({ body: assessment }) => {
             expect(assessment.status).to.equal('Elegível');
             includeCandidate(fixture).then(({ status, body }) => {
@@ -91,13 +91,13 @@ describe('RF11 — inclusão de candidatos', () => {
         makeCandidateEligible(fixture).then((eligible) => {
           includeCandidate(eligible).then((firstInclusion) => {
             expect(firstInclusion.status).to.equal(201);
-            createCandidate(accessToken, fixture.study.id, 'Candidato sem vaga').then((candidate) => {
-              evaluateCandidate(accessToken, fixture.study.id, candidate.id, fixture.inclusion, fixture.exclusion)
-                .then(() => recordConsent(accessToken, fixture.study.id, candidate.id)
+            createCandidate(fixture.token, fixture.study.id, 'Candidato sem vaga').then((candidate) => {
+              evaluateCandidate(fixture.token, fixture.study.id, candidate.id, fixture.inclusion, fixture.exclusion)
+                .then(() => recordConsent(fixture.token, fixture.study.id, candidate.id)
                   .then(() => includeCandidate(fixture, candidate.id).then(({ status, body }) => {
                     expect(status).to.equal(400);
                     expect(body.code).to.equal('STUDY_FULL');
-                    assertInclusionUnchanged(accessToken, fixture.study.id, candidate.id, 'Elegível', 1);
+                    assertInclusionUnchanged(fixture.token, fixture.study.id, candidate.id, 'Elegível', 1);
                   })));
             });
           });
@@ -110,9 +110,9 @@ describe('RF11 — inclusão de candidatos', () => {
     login().then(({ accessToken }) => {
       createCandidateFixture(accessToken).then((fixture) => {
         makeCandidateEligible(fixture).then(() => {
-          api('POST', `/studies/${fixture.study.id}/candidates/${missingId}/include`, accessToken)
+          api('POST', `/studies/${fixture.study.id}/candidates/${missingId}/include`, fixture.token)
             .its('status').should('equal', 404);
-          api('POST', `/studies/${missingId}/candidates/${fixture.candidate.id}/include`, accessToken)
+          api('POST', `/studies/${missingId}/candidates/${fixture.candidate.id}/include`, fixture.token)
             .its('status').should('equal', 404);
           api('POST', `/studies/${fixture.study.id}/candidates/${fixture.candidate.id}/include`)
             .its('status').should('equal', 401);
@@ -128,12 +128,12 @@ describe('RF11 — inclusão de candidatos', () => {
   it('CT-RF11-06: preserva estado e contador quando a inclusão falha sem consentimento', () => {
     login().then(({ accessToken }) => {
       createCandidateFixture(accessToken).then((fixture) => {
-        evaluateCandidate(accessToken, fixture.study.id, fixture.candidate.id, fixture.inclusion, fixture.exclusion)
+        evaluateCandidate(fixture.token, fixture.study.id, fixture.candidate.id, fixture.inclusion, fixture.exclusion)
           .then(() => {
             includeCandidate(fixture).then(({ status, body }) => {
               expect(status).to.equal(400);
               expect(body.code).to.equal('CONSENT_MISSING');
-              assertInclusionUnchanged(accessToken, fixture.study.id, fixture.candidate.id, 'Elegível', 0);
+              assertInclusionUnchanged(fixture.token, fixture.study.id, fixture.candidate.id, 'Elegível', 0);
             });
           });
       });
@@ -143,11 +143,11 @@ describe('RF11 — inclusão de candidatos', () => {
   it('CT-RF11-07: inclusões concorrentes não ultrapassam a última vaga', () => {
     login().then(({ accessToken }) => {
       createCandidateFixture(accessToken, 1).then((fixture) => {
-        createCandidate(accessToken, fixture.study.id, 'Candidato concorrente B').then((second) => {
+        createCandidate(fixture.token, fixture.study.id, 'Candidato concorrente B').then((second) => {
           makeCandidateEligible(fixture).then(() => {
-            evaluateCandidate(accessToken, fixture.study.id, second.id, fixture.inclusion, fixture.exclusion)
-              .then(() => recordConsent(accessToken, fixture.study.id, fixture.candidate.id)
-                .then(() => recordConsent(accessToken, fixture.study.id, second.id)
+            evaluateCandidate(fixture.token, fixture.study.id, second.id, fixture.inclusion, fixture.exclusion)
+              .then(() => recordConsent(fixture.token, fixture.study.id, fixture.candidate.id)
+                .then(() => recordConsent(fixture.token, fixture.study.id, second.id)
                   .then(() => {
                     cy.visit('/');
                     cy.window().then((window) => Promise.all([fixture.candidate.id, second.id].map((candidateId) =>
@@ -156,7 +156,7 @@ describe('RF11 — inclusão de candidatos', () => {
                         {
                           method: 'POST',
                           headers: {
-                            Authorization: `Bearer ${accessToken}`,
+                            Authorization: `Bearer ${fixture.token}`,
                             'Content-Type': 'application/json',
                           },
                         },
@@ -164,7 +164,7 @@ describe('RF11 — inclusão de candidatos', () => {
                     ))).then((responses) => {
                       expect(responses.map(({ status }) => status).sort()).to.deep.equal([201, 400]);
                       expect(responses.find(({ status }) => status === 400)?.body.code).to.equal('STUDY_FULL');
-                      api('GET', `/studies/${fixture.study.id}`, accessToken)
+                      api('GET', `/studies/${fixture.study.id}`, fixture.token)
                         .its('body.participantsLinked').should('equal', 1);
                     });
                   })));
@@ -183,7 +183,7 @@ describe('RF11 — inclusão de candidatos', () => {
             includeCandidate(eligible).then(({ status, body }) => {
               expect(status).to.equal(400);
               expect(body.code).to.equal('CANDIDATE_ALREADY_INCLUDED');
-              assertInclusionUnchanged(accessToken, eligible.study.id, eligible.candidate.id, 'Incluído', 1);
+              assertInclusionUnchanged(fixture.token, eligible.study.id, eligible.candidate.id, 'Incluído', 1);
             });
           });
         });
@@ -202,7 +202,7 @@ describe('RF11 — inclusão de candidatos', () => {
               coordinatorToken,
             ).then((allowed) => {
               expect(allowed.status).to.equal(201);
-              assertInclusionUnchanged(accessToken, eligible.study.id, eligible.candidate.id, 'Incluído', 1);
+              assertInclusionUnchanged(fixture.token, eligible.study.id, eligible.candidate.id, 'Incluído', 1);
             });
           });
         });
@@ -213,9 +213,9 @@ describe('RF11 — inclusão de candidatos', () => {
   it('CT-RF11-09B: bloqueia Coordenador fora da fase de recrutamento', () => {
     login().then(({ accessToken }) => {
       createCandidateFixture(accessToken).then((fixture) => {
-        createCandidate(accessToken, fixture.study.id, 'Candidato para estado inválido').then((candidate) => {
-          evaluateCandidate(accessToken, fixture.study.id, candidate.id, fixture.inclusion, fixture.exclusion)
-            .then(() => recordConsent(accessToken, fixture.study.id, candidate.id)
+        createCandidate(fixture.token, fixture.study.id, 'Candidato para estado inválido').then((candidate) => {
+          evaluateCandidate(fixture.token, fixture.study.id, candidate.id, fixture.inclusion, fixture.exclusion)
+            .then(() => recordConsent(fixture.token, fixture.study.id, candidate.id)
               .then(() => login('coordinator').then(({ accessToken: coordinatorToken }) => {
                 transitionStudy(accessToken, fixture.study.id, 'recrutamento').then(() => {
                   transitionStudy(accessToken, fixture.study.id, 'execução').then(() => {
@@ -224,7 +224,8 @@ describe('RF11 — inclusão de candidatos', () => {
                       `/studies/${fixture.study.id}/candidates/${candidate.id}/include`,
                       coordinatorToken,
                     ).its('status').should('equal', 403);
-                    assertInclusionUnchanged(accessToken, fixture.study.id, candidate.id, 'Elegível', 0);
+                    // Fora do recrutamento a lista de candidatos fica bloqueada (V4); o contador é lido pelo Pesquisador.
+                    api('GET', `/studies/${fixture.study.id}`, accessToken).its('body.participantsLinked').should('equal', 0);
                   });
                 });
               })));

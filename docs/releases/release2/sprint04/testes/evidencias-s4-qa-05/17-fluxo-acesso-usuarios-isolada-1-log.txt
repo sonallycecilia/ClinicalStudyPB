@@ -1,0 +1,90 @@
+
+> clinicalstudypb-web@0.1.0 cypress:run
+> cypress run --browser electron --spec cypress/e2e/fluxo-acesso-usuarios.cy.ts --config baseUrl=http://localhost:5186 --expose apiUrl=http://localhost:3106
+
+
+
+====================================================================================================
+
+  (Run Starting)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Cypress:        16.2.0                                                                         │
+  │ Browser:        Electron 146 (headless) (deprecated)                                           │
+  │ Node Version:   v24.23.0 (C:\Program Files\nodejs\node.exe)                                    │
+  │ Specs:          1 found (fluxo-acesso-usuarios.cy.ts)                                          │
+  │ Searched:       C:\dev\ClinicalStudyPB\web\cypress\e2e\fluxo-acesso-usuarios.cy.ts             │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+Warning: The Electron browser is deprecated as a test browser and will be removed in a future version of Cypress.
+
+Switch to Chrome or another installed browser to avoid a breaking change when you upgrade.
+
+Read more about supported browsers: https://on.cypress.io/launching-browsers
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  fluxo-acesso-usuarios.cy.ts                                                     (1 of 1)
+
+
+  Task 3209 — fluxo de acesso e usuários
+    √ CYP-RF02-01 — redireciona para o login sem sessão (3081ms)
+    √ CYP-RF02-02 — rejeita credenciais inválidas (2207ms)
+    √ CYP-RF03-01 — bloqueia o Pesquisador na administração de usuários (2479ms)
+    √ CYP-RF03-02 — apresenta menu do Coordenador e restringe páginas de outros perfis (2852ms)
+    √ CYP-RF01-01 — permite ao Administrador cadastrar, pesquisar, editar e excluir usuário (13717ms)
+    √ CYP-S3C-W1-01 — Administrador cria conta Participante que autentica na API e recusa e-mail duplicado (16838ms)
+    1) CYP-RF02-03 — mantém a sessão após recarregar e revoga ao sair
+
+
+  6 passing (52s)
+  1 failing
+
+  1) Task 3209 — fluxo de acesso e usuários
+       CYP-RF02-03 — mantém a sessão após recarregar e revoga ao sair:
+
+      Timed out retrying after 8000ms
+      + expected - actual
+
+      -'/login'
+      +'/usuarios'
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/e2e/fluxo-acesso-usuarios.cy.ts:180:28)
+
+
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        7                                                                                │
+  │ Passing:      6                                                                                │
+  │ Failing:      1                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  1                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     52 seconds                                                                       │
+  │ Spec Ran:     fluxo-acesso-usuarios.cy.ts                                                      │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+  (Screenshots)
+
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\fluxo-acesso-usuarios.cy.ts\Task      (1280x720)
+     3209 — fluxo de acesso e usuários -- CYP-RF02-03 — mantém a sessão após recarreg               
+     ar e revoga ao sair (failed).png                                                               
+
+
+====================================================================================================
+
+  (Run Finished)
+
+
+       Spec                                              Tests  Passing  Failing  Pending  Skipped  
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ ✖  fluxo-acesso-usuarios.cy.ts              00:52        7        6        1        -        - │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+    ✖  1 of 1 failed (100%)                     00:52        7        6        1        -        -  
+

@@ -1,0 +1,1 @@
+UI hierchary dumped to: /sdcard/s4-qa-01-ui.xml

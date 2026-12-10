@@ -30,6 +30,8 @@ describe('S3C-BE-02 #4128 — vínculo obrigatório e legado D10 no PostgreSQL',
       title: 'Vínculo #4128', objective: 'Validar RF08 e D10 sem alterar históricos',
       startDate: '2099-01-01', endDate: '2099-12-31', participantLimit: 2, participantsLinked: 0,
     }).expect(201);
+    await request(api()).put(`/studies/${result.body.id}/coordinators/${accounts.Coordenador.user.id}`)
+      .set('Authorization', auth('Administrador')).expect(200);
     await request(api()).patch(`/studies/${result.body.id}/status`).set('Authorization', auth('Pesquisador'))
       .send({ status: 'recrutamento' }).expect(200);
     return result.body.id as string;
@@ -116,7 +118,7 @@ describe('S3C-BE-02 #4128 — vínculo obrigatório e legado D10 no PostgreSQL',
       await request(api()).post(path()).set('Authorization', `Bearer ${token}`).send(input()).expect(!token || token === 'invalid' ? 401 : 403);
       expect(await snapshot()).toEqual(before);
     }
-    await request(api()).post(path()).set('Authorization', auth('Pesquisador')).send(input()).expect(201);
+    await request(api()).post(path()).set('Authorization', auth('Pesquisador')).send(input()).expect(403);
   });
 
   it.each(['planejamento', 'execução', 'encerrado'])('nega Coordenador no estado %s sem gravação', async (status) => {

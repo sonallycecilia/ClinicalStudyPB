@@ -44,6 +44,10 @@ describe('Participantes e visitas agendadas (E2E)', () => {
       .send({ ...studyInput, title, endDate })
       .expect(201);
     await request(api())
+      .put(`/studies/${response.body.id}/coordinators/${coordinator.id}`)
+      .set('Authorization', bearer(adminToken))
+      .expect(200);
+    await request(api())
       .patch(`/studies/${response.body.id}/status`)
       .set('Authorization', bearer(researcherToken))
       .send({ status: 'recrutamento' })
@@ -1392,6 +1396,10 @@ describe('Participantes e visitas agendadas (E2E)', () => {
       .expect(201);
 
     await request(api())
+      .delete(`/studies/${study.id}/coordinators`)
+      .set('Authorization', bearer(adminToken))
+      .expect(200);
+    await request(api())
       .get(`/studies/${study.id}/visits`)
       .set('Authorization', bearer(coordinatorToken))
       .expect(403);
@@ -1450,7 +1458,7 @@ describe('Participantes e visitas agendadas (E2E)', () => {
     await request(api())
       .get(`/studies/${study.id}/visits/${visit.id}`)
       .set('Authorization', bearer(coordinatorToken))
-      .expect(403);
+      .expect(200);
     await request(api())
       .post(`/studies/${study.id}/visits`)
       .set('Authorization', bearer(coordinatorToken))
@@ -1468,9 +1476,13 @@ describe('Participantes e visitas agendadas (E2E)', () => {
       .send({ ...studyInput, title: 'D01 estudo em planejamento' })
       .expect(201);
     await request(api())
+      .put(`/studies/${planningStudy.body.id}/coordinators/${coordinator.id}`)
+      .set('Authorization', bearer(adminToken))
+      .expect(200);
+    await request(api())
       .get(`/studies/${planningStudy.body.id}/visits`)
       .set('Authorization', bearer(coordinatorToken))
-      .expect(403);
+      .expect(200);
 
     await request(api())
       .patch(`/studies/${study.id}/status`)
@@ -1498,8 +1510,8 @@ describe('Participantes e visitas agendadas (E2E)', () => {
         plannedVisitId: visit.id,
         scheduledAt: '2025-03-15T10:00:00Z',
       })
-      .expect(400);
-    expect(closedStudyWrite.body.code).toBe('STUDY_CLOSED');
+      .expect(403);
+    expect(closedStudyWrite.body.message).toMatch(/fase/);
   });
 
   it('E05 lista atividades na ordem de cadastro, resultados registrados e leitura do Coordenador', async () => {
@@ -2606,15 +2618,19 @@ describe('Participantes e visitas agendadas (E2E)', () => {
       .set('Authorization', bearer(researcherToken))
       .send({ status: 'encerrado' })
       .expect(200);
-    for (const token of [researcherToken, coordinatorToken]) {
-      const closed = await registerWithdrawalAs(
-        token,
-        closedStudy.id,
-        closedParticipant.participationId,
-        { withdrawalDate: date, reason: 'Estudo encerrado.' },
-      ).expect(400);
-      expect(closed.body.code).toBe('STUDY_CLOSED');
-    }
+    const closed = await registerWithdrawalAs(
+      researcherToken,
+      closedStudy.id,
+      closedParticipant.participationId,
+      { withdrawalDate: date, reason: 'Estudo encerrado.' },
+    ).expect(400);
+    expect(closed.body.code).toBe('STUDY_CLOSED');
+    await registerWithdrawalAs(
+      coordinatorToken,
+      closedStudy.id,
+      closedParticipant.participationId,
+      { withdrawalDate: date, reason: 'Estudo encerrado.' },
+    ).expect(403);
   });
 
   it('E08 serializa retiradas concorrentes e reverte falhas durante a transação', async () => {

@@ -1,0 +1,69 @@
+{
+  "at": "2026-12-09T23:53:30.118Z",
+  "ok": true,
+  "cenarios": [
+    {
+      "id": "RF19-01b",
+      "desc": "Confirmar duas vezes pela API",
+      "expected": "200 e mesmo confirmedAt",
+      "observed": "200/200, mesmo instante=true",
+      "pass": true
+    },
+    {
+      "id": "RF19-04",
+      "desc": "Recusar troca de visita confirmada",
+      "expected": "data 17/12 mantida e confirmação preservada",
+      "observed": "pedido 201, decisão 200, data 2026-12-17, attendanceConfirmed=true",
+      "pass": true
+    },
+    {
+      "id": "RF19-02b",
+      "desc": "Reenvio idêntico e reenvio diferente com pedido pendente",
+      "expected": "201, 200 com o mesmo pedido, 409",
+      "observed": "201, 200 (mesmo=true), 409",
+      "pass": true
+    },
+    {
+      "id": "RF19-05",
+      "desc": "Outro participante na visita do P1; coordenador sem vínculo e pesquisador decidindo",
+      "expected": "403/404 e pedido ainda Pendente",
+      "observed": "P3 confirmar 404, P3 pedir 404, coord sem vínculo 403, pesquisadora 403, pedido Pendente",
+      "pass": true
+    },
+    {
+      "id": "RF19-06",
+      "desc": "Aceitar duas vezes e tentar recusar",
+      "expected": "200, 200, 409; uma única troca de data e um evento",
+      "observed": "200, 200, 409; data 2026-12-21 -> 2027-01-08; eventos 1",
+      "pass": true
+    },
+    {
+      "id": "RF20-02",
+      "desc": "Repetir o pedido de retirada (reenvio) e enviar motivo diferente",
+      "expected": "201, 200 com o mesmo pedido, 409; participação Ativo",
+      "observed": "201, 200 (mesmo=true), 409; participação Ativo",
+      "pass": true
+    },
+    {
+      "id": "RF20-03",
+      "desc": "Outro participante, coordenador sem vínculo e pesquisadora na retirada do P5",
+      "expected": "403/404, sem exposição e pedido pendente",
+      "observed": "P3 pedir 404, coord sem vínculo listar 403, coord sem vínculo efetivar 403, pesquisadora efetivar 403, pendente=true",
+      "pass": true
+    },
+    {
+      "id": "RF20-04",
+      "desc": "Efetivar duas vezes e consultar o app",
+      "expected": "200 e 200 com o mesmo completedAt; um evento de efetivação e um de situação; app com Retirado",
+      "observed": "200, 200, mesmo completedAt=true; eventos efetivação 1, situação 1; app Retirado/Efetivada",
+      "pass": true
+    },
+    {
+      "id": "D05",
+      "desc": "Edição descritiva da visita prevista com agendamento",
+      "expected": "200 e nenhum evento novo de auditoria",
+      "observed": "200; eventos 45 -> 45",
+      "pass": true
+    }
+  ]
+}

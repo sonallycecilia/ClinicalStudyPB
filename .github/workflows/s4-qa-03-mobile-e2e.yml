@@ -1,0 +1,243 @@
+# S4-QA-03: E2E Mobile com Maestro, APK release no emulador, API e PostgreSQL reais de teste.
+# Tudo roda num único job, porque a API (porta 3000 do runner), o PostgreSQL (service) e o emulador
+# (que vê o runner em 10.0.2.2) precisam estar na mesma máquina.
+# Não altera nenhum workflow existente. Os modos demo do app ficam desligados, e a execução falha se
+# algum EXPO_PUBLIC_DEMO_* estiver definido.
+name: S4-QA-03 E2E Mobile
+
+on:
+  # S4-QA-04: roda só quando muda o app, a API usada pelo E2E (código, build, migrations, seed e
+  # dependências), os fluxos Maestro, os scripts ou o próprio workflow. Execução manual continua disponível.
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "mobile/**"
+      - "backend/src/**"
+      - "backend/migrations/**"
+      - "backend/scripts/migrate.mjs"
+      - "backend/scripts/seed-demo.mjs"
+      - "backend/package.json"
+      - "backend/package-lock.json"
+      - "backend/tsconfig*.json"
+      - "backend/nest-cli.json"
+      - "backend/.gitattributes"
+      - ".maestro/**"
+      - ".github/scripts/s4-qa-03-*"
+      - ".github/workflows/s4-qa-03-mobile-e2e.yml"
+  push:
+    branches:
+      - main
+      # S4-QA-05: o workflow ainda não está na main, então workflow_dispatch não aparece na interface.
+      # O push na branch de QA permite rodar o E2E no candidato integrado sem alterar a main.
+      - feature/QA-zeton
+    paths:
+      - "mobile/**"
+      - "backend/src/**"
+      - "backend/migrations/**"
+      - "backend/scripts/migrate.mjs"
+      - "backend/scripts/seed-demo.mjs"
+      - "backend/package.json"
+      - "backend/package-lock.json"
+      - "backend/tsconfig*.json"
+      - "backend/nest-cli.json"
+      - "backend/.gitattributes"
+      - ".maestro/**"
+      - ".github/scripts/s4-qa-03-*"
+      - ".github/workflows/s4-qa-03-mobile-e2e.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: s4-qa-03-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MAESTRO_VERSION: "2.13.0"
+  MAESTRO_SHA256: ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff
+  ANDROID_PACKAGE: com.anonymous.clinicalstudypb
+  API_PORT: "3000"
+  ARTIFACT_RETENTION_DAYS: "14"
+
+jobs:
+  mobile-e2e:
+    name: E2E Mobile (Maestro, API e PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_USER: s4qa03
+          POSTGRES_PASSWORD: s4qa03-${{ github.run_id }}-${{ github.run_attempt }}
+          POSTGRES_DB: clinicalstudypb_s4qa03
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U s4qa03 -d clinicalstudypb_s4qa03"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://s4qa03:s4qa03-${{ github.run_id }}-${{ github.run_attempt }}@localhost:5432/clinicalstudypb_s4qa03
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Pastas e segredo JWT da execução
+        run: |
+          EVIDENCE_DIR="$RUNNER_TEMP/s4-qa-03/evidencias"
+          SECRET_FILE="$RUNNER_TEMP/s4-qa-03-privado/credenciais.env"
+          echo "EVIDENCE_DIR=$EVIDENCE_DIR" >> "$GITHUB_ENV"
+          echo "SECRET_FILE=$SECRET_FILE" >> "$GITHUB_ENV"
+          mkdir -p "$EVIDENCE_DIR" "$(dirname "$SECRET_FILE")"
+          secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$secret"
+          echo "AUTH_JWT_SECRET=$secret" >> "$GITHUB_ENV"
+
+      - name: Recusar modos demo
+        run: |
+          if env | grep -q '^EXPO_PUBLIC_DEMO_'; then
+            echo "Variável EXPO_PUBLIC_DEMO_* definida: o E2E precisa da API real." >&2
+            exit 1
+          fi
+          echo "Nenhuma variável EXPO_PUBLIC_DEMO_* definida." | tee "$EVIDENCE_DIR/modos-demo.txt"
+
+      - name: Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.15.0"
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Backend · dependências, migrations, seed e build
+        working-directory: backend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run db:migrate 2>&1 | tee "$EVIDENCE_DIR/migrations.txt"
+          ALLOW_DEMO_SEED=true npm run db:seed:demo 2>&1 | tee "$EVIDENCE_DIR/seed.txt"
+          npm run build
+
+      - name: Backend · iniciar a API real
+        working-directory: backend
+        run: |
+          PORT="$API_PORT" ALLOW_DEMO_SEED=false nohup npm run start:prod > "$RUNNER_TEMP/api.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/api.pid"
+          for attempt in $(seq 1 60); do
+            status="$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$API_PORT/auth/me" || true)"
+            [ "$status" = "401" ] && break
+            sleep 2
+          done
+          echo "GET /auth/me sem token: $status (esperado 401)" | tee "$EVIDENCE_DIR/api-disponivel.txt"
+          [ "$status" = "401" ]
+
+      - name: Massa de dados pela API e pré-condições
+        env:
+          S4QA03_API_URL: http://localhost:${{ env.API_PORT }}
+        run: |
+          node .github/scripts/s4-qa-03-fixture.mjs "$EVIDENCE_DIR" "$SECRET_FILE"
+          node .github/scripts/s4-qa-03-verify.mjs pre "$EVIDENCE_DIR"
+
+      - name: Mobile · dependências e prebuild com o plugin de teste
+        working-directory: mobile
+        env:
+          EXPO_PUBLIC_API_URL: http://10.0.2.2:${{ env.API_PORT }}
+        run: |
+          npm ci --no-audit --no-fund
+          # app.config.js temporário: aplica o app.json sem alterá-lo e libera HTTP só para 10.0.2.2.
+          cat > app.config.js <<'JS'
+          const withS4qa03Cleartext = require('../.github/scripts/s4-qa-03-cleartext-plugin.js');
+          module.exports = ({ config }) => withS4qa03Cleartext(config);
+          JS
+          npx expo prebuild --platform android --no-install
+          grep -q "applicationId \"$ANDROID_PACKAGE\"\|applicationId '$ANDROID_PACKAGE'" android/app/build.gradle
+          grep -q 'android:networkSecurityConfig="@xml/s4qa03_network_security_config"' android/app/src/main/AndroidManifest.xml
+          echo "applicationId: $ANDROID_PACKAGE | networkSecurityConfig de teste aplicado" | tee "$EVIDENCE_DIR/prebuild.txt"
+          # O APK testado precisa usar o mesmo motor JS da entrega (Hermes, padrão do Expo).
+          grep -qx 'hermesEnabled=true' android/gradle.properties
+          echo "hermesEnabled=true em android/gradle.properties" | tee -a "$EVIDENCE_DIR/prebuild.txt"
+
+      - name: Mobile · build do APK release (x86_64)
+        working-directory: mobile/android
+        env:
+          EXPO_PUBLIC_API_URL: http://10.0.2.2:${{ env.API_PORT }}
+        run: |
+          ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon 2>&1 | tee "$EVIDENCE_DIR/gradle-assembleRelease.txt" | tail -n 80
+          apk=app/build/outputs/apk/release/app-release.apk
+          mkdir -p "$RUNNER_TEMP/s4-qa-03/apk"
+          cp "$apk" "$RUNNER_TEMP/s4-qa-03/apk/clinicalstudypb-s4-qa-03-x86_64.apk"
+          sha256sum "$apk" | tee "$EVIDENCE_DIR/apk-sha256.txt"
+          unzip -p "$apk" assets/index.android.bundle > "$RUNNER_TEMP/bundle.js"
+          grep -q "http://10.0.2.2:$API_PORT" "$RUNNER_TEMP/bundle.js"
+          echo "URL da API no bundle: http://10.0.2.2:$API_PORT" | tee "$EVIDENCE_DIR/apk-api-url.txt"
+
+      - name: Maestro CLI ${{ env.MAESTRO_VERSION }}
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/maestro/bin/maestro" --version
+
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Emulador Android e fluxos Maestro
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: "1"
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash .github/scripts/s4-qa-03-android-e2e.sh "$RUNNER_TEMP/s4-qa-03/apk/clinicalstudypb-s4-qa-03-x86_64.apk" "$EVIDENCE_DIR" "$SECRET_FILE"
+
+      - name: Encerrar a API e limpar arquivos temporários
+        if: always()
+        run: |
+          [ -f "$RUNNER_TEMP/api.pid" ] && kill "$(cat "$RUNNER_TEMP/api.pid")" 2>/dev/null || true
+          [ -f "$RUNNER_TEMP/api.log" ] && cp "$RUNNER_TEMP/api.log" "$EVIDENCE_DIR/api-log.txt" || true
+          if [ -f "$SECRET_FILE" ]; then
+            password="$(grep '^S4QA03_PASSWORD=' "$SECRET_FILE" | cut -d= -f2-)"
+            [ -n "$password" ] && grep -rlF -- "$password" "$EVIDENCE_DIR" 2>/dev/null | xargs -r sed -i "s/$password/***/g"
+            rm -f "$SECRET_FILE"
+          fi
+          rm -f mobile/app.config.js
+          {
+            echo "Commit: $GITHUB_SHA"
+            echo "Execução: $GITHUB_RUN_ID (tentativa $GITHUB_RUN_ATTEMPT)"
+            echo "Maestro: $MAESTRO_VERSION"
+          } > "$EVIDENCE_DIR/execucao.txt"
+          if [ -f "$EVIDENCE_DIR/e2e-resultado.txt" ]; then
+            { echo '### S4-QA-03 E2E Mobile'; echo '```'; cat "$EVIDENCE_DIR/e2e-resultado.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Publicar evidências
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s4-qa-03-evidencias-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.EVIDENCE_DIR }}
+          if-no-files-found: warn
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+
+      - name: Publicar APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s4-qa-03-apk-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/s4-qa-03/apk
+          if-no-files-found: warn
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}

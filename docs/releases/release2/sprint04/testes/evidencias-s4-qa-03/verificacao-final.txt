@@ -1,0 +1,16 @@
+S4-QA-03 · verificação final · 2026-12-07T15:57:33.289Z
+OK    aceite continua único depois da reabertura (1 linha(s))
+OK    mesmo registro de aceite de antes da reabertura
+OK    usuário e estudo corretos
+OK    versão correta (1.0)
+OK    data e hora do aceite preenchidas e inalteradas (2026-12-07T15:55:05.742Z)
+OK    sem duplicidade para usuário, estudo e versão (1)
+OK    reabertura sem novo login (mesmo número de sessões) (1 → 1)
+OK    login da verificação na API (201)
+OK    GET /me/consents: estado aceito (200 aceito)
+OK    GET /me/consents: versão correta (1.0)
+OK    GET /me/consents: aceito_em igual ao do banco (2026-12-07T15:55:05.742Z)
+OK    GET /me/visits?scope=upcoming: visita da participação e do estudo corretos (200)
+INFO  contrato de /me/visits com attendanceConfirmed e confirmedAt: não (bloqueio B1)
+OK    logout da verificação (201)
+RESULTADO: APROVADO

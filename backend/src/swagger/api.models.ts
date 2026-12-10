@@ -208,6 +208,29 @@ export class EligibleParticipantAccountResponseDto implements EligibleParticipan
   email!: string;
 }
 
+export class CoordinatorSummaryResponseDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 'Rafael Lima' })
+  name!: string;
+
+  @ApiProperty({ example: 'rafael.lima@clinicalstudypb.test', format: 'email' })
+  email!: string;
+}
+
+export class StudyCoordinatorResponseDto {
+  @ApiProperty({ format: 'uuid' })
+  studyId!: string;
+
+  @ApiProperty({
+    type: CoordinatorSummaryResponseDto,
+    nullable: true,
+    description: 'Coordenador vigente ou null quando o estudo não possui vínculo.',
+  })
+  coordinator!: CoordinatorSummaryResponseDto | null;
+}
+
 export class PublicUserResponseDto {
   @ApiProperty({
     format: 'uuid',

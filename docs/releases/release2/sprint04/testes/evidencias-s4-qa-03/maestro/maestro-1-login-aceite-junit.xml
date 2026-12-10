@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="emulator-5554" tests="1" failures="0" time="57.011" timestamp="2026-12-07T12:54:14">
+    <testcase id="S4-QA-03 · login e aceite do termo" name="S4-QA-03 · login e aceite do termo" classname="S4-QA-03 · login e aceite do termo" file=".maestro\flows\s4-qa-03-login-aceite.yaml" time="56.908" timestamp="2026-12-07T12:54:14" status="SUCCESS">
+      <properties>
+        <property name="tags" value="s4-qa-03"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>

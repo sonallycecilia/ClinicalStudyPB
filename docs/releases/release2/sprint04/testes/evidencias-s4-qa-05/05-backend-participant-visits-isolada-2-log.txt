@@ -1,0 +1,86 @@
+
+> clinicalstudypb-api@0.0.1 test
+> node --env-file-if-exists=.env --experimental-vm-modules node_modules/jest/bin/jest.js --config ./jest-coverage.config.cjs --runInBand test/participant-visits.e2e-spec.ts
+
+(node:14448) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+[Nest] 14448  - 09/12/2026, 20:21:57   ERROR [ExceptionsHandler] error: new row for relation "visitas" violates check constraint "e2e_visit_update_failure_7f2fea05b00a4fcc9a66fd68910c7dd4"
+    at C:\dev\ClinicalStudyPB\backend\node_modules\pg\lib\client.js:694:17
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at C:\dev\ClinicalStudyPB\backend\src\studies\participant-visits.service.ts:1337:22
+    at DatabaseService.transaction (C:\dev\ClinicalStudyPB\backend\src\database\database.service.ts:45:22)
+    at C:\dev\ClinicalStudyPB\backend\node_modules\@nestjs\core\router\router-execution-context.js:68:62
+    at ParticipantVisitsController.updateScheduledVisitStatus (C:\dev\ClinicalStudyPB\backend\node_modules\@nestjs\core\router\router-proxy.js:6:17) {
+  length: 534,
+  severity: 'ERROR',
+  code: '23514',
+  detail: 'Failing row contains (7f2fea05-b00a-4fcc-9a66-fd68910c7dd4, 8849bfd1-05ea-4518-946d-d13152ca45e0, 03c40724-43e8-4605-989e-96e99d31affa, 2025-03-15 13:00:00+00, null, Ausente, Esta alteração deve sofrer rollback., 2026-12-09 23:21:57.437753+00).',
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: 'test_930bf791cfac4b1fa0794f9536adaa01',
+  table: 'visitas',
+  column: undefined,
+  dataType: undefined,
+  constraint: 'e2e_visit_update_failure_7f2fea05b00a4fcc9a66fd68910c7dd4',
+  file: 'execMain.c',
+  line: '2074',
+  routine: 'ExecConstraints'
+}
+[Nest] 14448  - 09/12/2026, 20:21:59   ERROR [ExceptionsHandler] error: failure after result insert
+    at C:\dev\ClinicalStudyPB\backend\node_modules\pg\lib\client.js:694:17
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at C:\dev\ClinicalStudyPB\backend\src\studies\participant-visits.service.ts:1531:22
+    at DatabaseService.transaction (C:\dev\ClinicalStudyPB\backend\src\database\database.service.ts:45:22)
+    at C:\dev\ClinicalStudyPB\backend\node_modules\@nestjs\core\router\router-execution-context.js:68:62
+    at ParticipantVisitsController.registerAssessmentResult (C:\dev\ClinicalStudyPB\backend\node_modules\@nestjs\core\router\router-proxy.js:6:17) {
+  length: 175,
+  severity: 'ERROR',
+  code: 'P0001',
+  detail: undefined,
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: 'PL/pgSQL function e2e_fail_result_418e284d2b9440b7b24e7a557511a2bb() line 3 at RAISE',
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'pl_exec.c',
+  line: '3897',
+  routine: 'exec_stmt_raise'
+}
+[Nest] 14448  - 09/12/2026, 20:22:01   ERROR [ExceptionsHandler] error: failure after withdrawal update
+    at C:\dev\ClinicalStudyPB\backend\node_modules\pg\lib\client.js:694:17
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at ParticipantVisitsService.applyWithdrawal (C:\dev\ClinicalStudyPB\backend\src\studies\participant-visits.service.ts:831:21)
+    at DatabaseService.transaction (C:\dev\ClinicalStudyPB\backend\src\database\database.service.ts:45:22)
+    at C:\dev\ClinicalStudyPB\backend\node_modules\@nestjs\core\router\router-execution-context.js:68:62
+    at ParticipantVisitsController.registerParticipantWithdrawal (C:\dev\ClinicalStudyPB\backend\node_modules\@nestjs\core\router\router-proxy.js:6:17) {
+  length: 183,
+  severity: 'ERROR',
+  code: 'P0001',
+  detail: undefined,
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: 'PL/pgSQL function e2e_fail_withdrawal_a5219933681c41d7bfb5d40e595c3959() line 3 at RAISE',
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'pl_exec.c',
+  line: '3897',
+  routine: 'exec_stmt_raise'
+}
+Test Suites: 1 passed, 1 total
+Tests:       28 passed, 28 total
+Snapshots:   0 total
+Time:        11.179 s, estimated 12 s
+Ran all test suites matching test/participant-visits.e2e-spec.ts.

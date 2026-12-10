@@ -1,0 +1,4 @@
+Mobile (commit 957dbb3), 07/12/2026 12:32
+npx jest --runInBand: 20/20 suítes, 207/207 testes
+npm run lint: sem erros
+npm run typecheck: sem erros

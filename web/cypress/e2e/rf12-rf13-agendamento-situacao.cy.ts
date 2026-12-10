@@ -1,5 +1,5 @@
 import {
-  accounts, api, assignDemoCoordinator, createCandidate, createCriterion, evaluateCandidate, login, recordConsent, transitionStudy, visitDateTimeToday,
+  accounts, api, coordinatorFor, createCandidate, createCriterion, evaluateCandidate, login, recordConsent, transitionStudy, visitDateTimeToday,
 } from '../support/rf05-rf11';
 import type { Candidate, Criterion, Inclusion, Study, Visit } from '../support/rf05-rf11';
 
@@ -42,24 +42,26 @@ function createFixture(): Cypress.Chainable<Fixture> {
           expect(visitStatus, 'create planned visit').to.equal(201);
           return createCriterion(researcherToken, study.id, 'Inclusão')
             .then((inclusion: Criterion) => createCriterion(researcherToken, study.id, 'Exclusão')
-              .then((exclusion: Criterion) => createCandidate(researcherToken, study.id, participantName)
-                .then((candidate: Candidate) => evaluateCandidate(
-                  researcherToken, study.id, candidate.id, inclusion, exclusion,
-                ).then(({ status: assessmentStatus }) => {
-                  expect(assessmentStatus, 'make candidate eligible').to.equal(201);
-                  return recordConsent(researcherToken, study.id, candidate.id).then(({ status: consentStatus }) => {
-                    expect(consentStatus, 'record consent').to.equal(201);
-                    return api<Inclusion>(
-                      'POST',
-                      `/studies/${study.id}/candidates/${candidate.id}/include`,
-                      researcherToken,
-                    ).then(({ status: inclusionStatus, body }) => {
-                      expect(inclusionStatus, 'include participant').to.equal(201);
-                      expect(body.participationStatus).to.equal('Ativo');
-                      return assignDemoCoordinator(study.id).then(() => ({ researcherToken, study, participantName, plannedVisitName }));
+              // Desde b88197b, RF08–RF11 são do Coordenador vinculado ao estudo.
+              .then((exclusion: Criterion) => coordinatorFor(study.id).then(({ accessToken: coordinatorToken }) =>
+                createCandidate(coordinatorToken, study.id, participantName)
+                  .then((candidate: Candidate) => evaluateCandidate(
+                    coordinatorToken, study.id, candidate.id, inclusion, exclusion,
+                  ).then(({ status: assessmentStatus }) => {
+                    expect(assessmentStatus, 'make candidate eligible').to.equal(201);
+                    return recordConsent(coordinatorToken, study.id, candidate.id).then(({ status: consentStatus }) => {
+                      expect(consentStatus, 'record consent').to.equal(201);
+                      return api<Inclusion>(
+                        'POST',
+                        `/studies/${study.id}/candidates/${candidate.id}/include`,
+                        coordinatorToken,
+                      ).then(({ status: inclusionStatus, body }) => {
+                        expect(inclusionStatus, 'include participant').to.equal(201);
+                        expect(body.participationStatus).to.equal('Ativo');
+                        return { researcherToken, study, participantName, plannedVisitName };
+                      });
                     });
-                  });
-                }))));
+                  })))));
       });
     });
   }));

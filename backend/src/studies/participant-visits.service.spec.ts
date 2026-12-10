@@ -7,6 +7,7 @@ import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service.js';
 import { StudiesService } from './studies.service.js';
 import { ParticipantVisitsService } from './participant-visits.service.js';
+import { StudyStatus } from './study.types.js';
 import type {
   CreateScheduledVisitInput,
   ListScheduledVisitsQuery,
@@ -50,6 +51,9 @@ describe('ParticipantVisitsService — RF12, RF13 e RF16', () => {
     >;
   };
   let studies: {
+    assertCoordinatorStudyAccess: jest.Mock<
+      (id: string, userId: string, statuses: readonly StudyStatus[], label: string, client?: PoolClient) => Promise<Record<string, unknown>>
+    >;
     assertTeamStudyReadAccess: jest.Mock<
       (
         id: string,
@@ -65,7 +69,7 @@ describe('ParticipantVisitsService — RF12, RF13 e RF16', () => {
       ) => Promise<{ researcherId: string }>
     >;
     assertTeamStudyWriteAccess: jest.Mock<
-      (id: string, userId: string) => Promise<{ researcherId: string }>
+      (id: string, userId: string, client?: PoolClient) => Promise<{ researcherId: string }>
     >;
   };
   let service: ParticipantVisitsService;
@@ -82,6 +86,11 @@ describe('ParticipantVisitsService — RF12, RF13 e RF16', () => {
       ),
     };
     studies = {
+      assertCoordinatorStudyAccess: jest
+        .fn<
+          (id: string, userId: string, statuses: readonly StudyStatus[], label: string, client?: PoolClient) => Promise<Record<string, unknown>>
+        >()
+        .mockResolvedValue({ researcherId, status: StudyStatus.Recrutamento }),
       assertTeamStudyReadAccess: jest
         .fn<
           (
@@ -102,7 +111,7 @@ describe('ParticipantVisitsService — RF12, RF13 e RF16', () => {
         .mockResolvedValue({ researcherId }),
       assertTeamStudyWriteAccess: jest
         .fn<
-          (id: string, userId: string) => Promise<{ researcherId: string }>
+          (id: string, userId: string, client?: PoolClient) => Promise<{ researcherId: string }>
         >()
         .mockResolvedValue({ researcherId }),
     };
@@ -110,6 +119,112 @@ describe('ParticipantVisitsService — RF12, RF13 e RF16', () => {
       database as unknown as DatabaseService,
       studies as unknown as StudiesService,
     );
+  });
+
+  describe('gestão administrativa de Coordenadores', () => {
+    it('consulta um estudo sem vínculo como coordinator null', async () => {
+      database.query.mockResolvedValue({
+        rows: [{ studyId, coordinatorId: null, name: null, email: null }],
+        rowCount: 1,
+      });
+
+      await expect(service.getStudyCoordinator(studyId)).resolves.toEqual({
+        studyId,
+        coordinator: null,
+      });
+    });
+
+    it('substitui o vínculo sob lock e valida a conta dentro da transação', async () => {
+      database.query
+        .mockResolvedValueOnce({ rows: [{ acquired: true }], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [{ id: studyId }], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 })
+        .mockResolvedValueOnce({
+          rows: [{
+            id: '00000000-0000-4000-8000-000000000007',
+            name: 'Coordenador válido',
+            email: 'coordenador@example.test',
+            role: 'Coordenador',
+            status: 'Ativo',
+          }],
+          rowCount: 1,
+        })
+        .mockResolvedValueOnce({ rows: [], rowCount: 1 });
+
+      await expect(
+        service.assignCoordinator(
+          studyId,
+          '00000000-0000-4000-8000-000000000007',
+          researcherId,
+        ),
+      ).resolves.toEqual({
+        studyId,
+        coordinator: {
+          id: '00000000-0000-4000-8000-000000000007',
+          name: 'Coordenador válido',
+          email: 'coordenador@example.test',
+        },
+      });
+
+      expect(database.transaction).toHaveBeenCalledTimes(1);
+      expect(database.query.mock.calls[0]?.[0]).toContain('pg_try_advisory_xact_lock');
+      expect(database.query.mock.calls[1]?.[0]).toContain('FOR UPDATE');
+      expect(database.query.mock.calls[2]?.[0]).toContain('FOR UPDATE');
+      expect(database.query.mock.calls[3]?.[0]).toContain('FOR SHARE');
+      expect(database.query.mock.calls[4]?.[0]).toContain('ON CONFLICT (id_estudo)');
+      expect(database.query.mock.calls[4]?.[1]).toEqual([
+        studyId,
+        '00000000-0000-4000-8000-000000000007',
+      ]);
+    });
+
+    it('não substitui o Coordenador quando a conta tem perfil incompatível', async () => {
+      database.query
+        .mockResolvedValueOnce({ rows: [{ acquired: true }], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [{ id: studyId }], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 })
+        .mockResolvedValueOnce({
+          rows: [{
+            id: researcherId,
+            name: 'Pesquisador',
+            email: 'pesquisador@example.test',
+            role: 'Pesquisador',
+            status: 'Ativo',
+          }],
+          rowCount: 1,
+        });
+
+      await expect(
+        service.assignCoordinator(studyId, researcherId, researcherId),
+      ).rejects.toThrow(BadRequestException);
+      expect(database.query).toHaveBeenCalledTimes(4);
+    });
+
+    it('rejeita alteração concorrente do vínculo sem sobrescrever o Coordenador vigente', async () => {
+      database.query.mockResolvedValue({
+        rows: [{ acquired: false }],
+        rowCount: 1,
+      });
+
+      await expect(
+        service.assignCoordinator(studyId, participationId, researcherId),
+      ).rejects.toThrow('Outra alteração do vínculo de Coordenador está em andamento');
+      expect(database.query).toHaveBeenCalledTimes(1);
+    });
+
+    it('bloqueia leitura ambígua sem escolher nem excluir vínculos existentes', async () => {
+      database.query.mockResolvedValue({
+        rows: [
+          { studyId, coordinatorId: researcherId, name: 'Um', email: 'um@example.test' },
+          { studyId, coordinatorId: participationId, name: 'Dois', email: 'dois@example.test' },
+        ],
+        rowCount: 2,
+      });
+
+      await expect(service.getStudyCoordinator(studyId)).rejects.toThrow(
+        'múltiplos Coordenadores',
+      );
+    });
   });
 
   describe('E01 — listParticipants', () => {
@@ -1092,10 +1207,6 @@ describe('ParticipantVisitsService — RF12, RF13 e RF16', () => {
       const requestId = '00000000-0000-4000-8000-000000000102';
       database.query
         .mockResolvedValueOnce({
-          rows: [{ status: 'execução' }],
-          rowCount: 1,
-        })
-        .mockResolvedValueOnce({
           rows: [{ status: 'Ativo' }],
           rowCount: 1,
         })
@@ -1130,8 +1241,8 @@ describe('ParticipantVisitsService — RF12, RF13 e RF16', () => {
       expect(database.query.mock.calls.some(([sql]) =>
         String(sql).includes('UPDATE visitas'),
       )).toBe(false);
-      expect(database.query.mock.calls[1]?.[0]).toContain('FOR UPDATE OF p');
-      expect(database.query.mock.calls[2]?.[0]).toContain('FOR UPDATE OF v, s');
+      expect(database.query.mock.calls[0]?.[0]).toContain('FOR UPDATE OF p');
+      expect(database.query.mock.calls[1]?.[0]).toContain('FOR UPDATE OF v, s');
     });
 
     it('lista retiradas pendentes ou efetivadas pelo filtro', async () => {
@@ -1158,10 +1269,6 @@ describe('ParticipantVisitsService — RF12, RF13 e RF16', () => {
     it('reenvia efetivação já concluída com o resultado original', async () => {
       const requestId = '00000000-0000-4000-8000-000000000104';
       database.query
-        .mockResolvedValueOnce({
-          rows: [{ status: 'execução' }],
-          rowCount: 1,
-        })
         .mockResolvedValueOnce({
           rows: [{
             participationId,

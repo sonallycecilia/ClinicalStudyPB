@@ -1,0 +1,8 @@
+Picked up JAVA_TOOL_OPTIONS: -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8
+Picked up JAVA_TOOL_OPTIONS: -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8
+
+Waiting for flows to complete...
+[Passed] S4-QA-03 · reabertura com sessão restaurada e aceite mantido (23s)
+
+1/1 Flow Passed in 23s
+

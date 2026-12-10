@@ -121,6 +121,9 @@ export class CandidatesService {
     }
     try {
       return await this.database.transaction(async (client) => {
+        await this.studiesService.assertCoordinatorStudyAccess(
+          studyId, userId, [StudyStatus.Recrutamento], 'candidatos', client,
+        );
         const locked = await client.query<{ status: StudyStatus }>(
           'SELECT status FROM estudos WHERE id_estudo = $1 AND id_pesquisador = $2 FOR SHARE',
           [studyId, study.researcherId],
@@ -167,6 +170,9 @@ export class CandidatesService {
     this.validateConsent(input);
 
     return this.database.transaction(async (client) => {
+      await this.studiesService.assertCoordinatorStudyAccess(
+        studyId, registrarId, [StudyStatus.Recrutamento], 'consentimentos', client,
+      );
       const locked = await client.query<{ status: StudyStatus }>(
         'SELECT status FROM estudos WHERE id_estudo = $1 AND id_pesquisador = $2 FOR SHARE',
         [studyId, study.researcherId],
@@ -242,6 +248,9 @@ export class CandidatesService {
     const authorizedStudy = await this.studiesService.assertInclusionStudyAccess(studyId, userId);
 
     return this.database.transaction(async (client) => {
+      await this.studiesService.assertCoordinatorStudyAccess(
+        studyId, userId, [StudyStatus.Recrutamento], 'inclusões', client,
+      );
       const studyResult = await client.query<StudyInclusionRow>(
         `SELECT
            status,
@@ -386,6 +395,9 @@ export class CandidatesService {
     this.validateEvaluations(input);
 
     return this.database.transaction(async (client) => {
+      await this.studiesService.assertCoordinatorStudyAccess(
+        studyId, evaluatorId, [StudyStatus.Recrutamento], 'avaliações de elegibilidade', client,
+      );
       const studyResult = await client.query<{ status: StudyStatus }>(
         `SELECT status
          FROM estudos

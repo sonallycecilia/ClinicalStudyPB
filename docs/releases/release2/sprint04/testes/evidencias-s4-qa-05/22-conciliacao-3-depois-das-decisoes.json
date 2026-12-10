@@ -1,0 +1,319 @@
+{
+  "label": "depois das decisões na Web",
+  "at": "2026-12-09T23:51:07.284Z",
+  "studies": {
+    "A": {
+      "code": "EST-004",
+      "title": "S4-QA-05 A r9pat",
+      "direct": {
+        "raw": {
+          "limit": 10,
+          "linkedCounter": 8,
+          "participationsByStatus": {
+            "Ativo": 6,
+            "Retirado": 2
+          }
+        },
+        "summary": {
+          "candidateCount": 12,
+          "includedCount": 8,
+          "availableSlots": 2,
+          "completedVisitCount": 4,
+          "pendingVisitCount": 3,
+          "withdrawalRatePercent": 25
+        },
+        "recruitment": [
+          {
+            "status": "Incluído",
+            "count": 8
+          },
+          {
+            "status": "Inelegível",
+            "count": 4
+          }
+        ],
+        "visits": [
+          {
+            "status": "Agendada",
+            "count": 3
+          },
+          {
+            "status": "Cancelada",
+            "count": 1
+          },
+          {
+            "status": "Realizada",
+            "count": 4
+          }
+        ]
+      },
+      "checks": [
+        {
+          "profile": "pesquisador",
+          "dashboardStatus": 200,
+          "reportStatus": 200,
+          "dashboard": {
+            "candidateCount": 12,
+            "includedCount": 8,
+            "availableSlots": 2,
+            "completedVisitCount": 4,
+            "pendingVisitCount": 3,
+            "withdrawalRatePercent": 25
+          },
+          "dashboardIgualBanco": true,
+          "reportSummaryIgualDashboard": true,
+          "reportStudyCorreto": true,
+          "reportRecruitmentIgualBanco": true,
+          "reportVisitsIgualBanco": true,
+          "somaRecrutamentoIgualCandidatos": true,
+          "generatedAt": "2026-12-09T23:51:07.335Z",
+          "ok": true
+        },
+        {
+          "profile": "coordenador",
+          "dashboardStatus": 200,
+          "reportStatus": 200,
+          "dashboard": {
+            "candidateCount": 12,
+            "includedCount": 8,
+            "availableSlots": 2,
+            "completedVisitCount": 4,
+            "pendingVisitCount": 3,
+            "withdrawalRatePercent": 25
+          },
+          "dashboardIgualBanco": true,
+          "reportSummaryIgualDashboard": true,
+          "reportStudyCorreto": true,
+          "reportRecruitmentIgualBanco": true,
+          "reportVisitsIgualBanco": true,
+          "somaRecrutamentoIgualCandidatos": true,
+          "generatedAt": "2026-12-09T23:51:07.387Z",
+          "ok": true
+        }
+      ]
+    },
+    "B": {
+      "code": "EST-005",
+      "title": "S4-QA-05 B vazio r9pat",
+      "direct": {
+        "raw": {
+          "limit": 10,
+          "linkedCounter": 0,
+          "participationsByStatus": {}
+        },
+        "summary": {
+          "candidateCount": 0,
+          "includedCount": 0,
+          "availableSlots": 10,
+          "completedVisitCount": 0,
+          "pendingVisitCount": 0,
+          "withdrawalRatePercent": null
+        },
+        "recruitment": [],
+        "visits": []
+      },
+      "checks": [
+        {
+          "profile": "pesquisador",
+          "dashboardStatus": 200,
+          "reportStatus": 200,
+          "dashboard": {
+            "candidateCount": 0,
+            "includedCount": 0,
+            "availableSlots": 10,
+            "completedVisitCount": 0,
+            "pendingVisitCount": 0,
+            "withdrawalRatePercent": null
+          },
+          "dashboardIgualBanco": true,
+          "reportSummaryIgualDashboard": true,
+          "reportStudyCorreto": true,
+          "reportRecruitmentIgualBanco": true,
+          "reportVisitsIgualBanco": true,
+          "somaRecrutamentoIgualCandidatos": true,
+          "generatedAt": "2026-12-09T23:51:07.445Z",
+          "ok": true
+        },
+        {
+          "profile": "coordenador",
+          "dashboardStatus": 200,
+          "reportStatus": 200,
+          "dashboard": {
+            "candidateCount": 0,
+            "includedCount": 0,
+            "availableSlots": 10,
+            "completedVisitCount": 0,
+            "pendingVisitCount": 0,
+            "withdrawalRatePercent": null
+          },
+          "dashboardIgualBanco": true,
+          "reportSummaryIgualDashboard": true,
+          "reportStudyCorreto": true,
+          "reportRecruitmentIgualBanco": true,
+          "reportVisitsIgualBanco": true,
+          "somaRecrutamentoIgualCandidatos": true,
+          "generatedAt": "2026-12-09T23:51:07.491Z",
+          "ok": true
+        }
+      ]
+    },
+    "C": {
+      "code": "EST-006",
+      "title": "S4-QA-05 C contador r9pat",
+      "direct": {
+        "raw": {
+          "limit": 10,
+          "linkedCounter": 9,
+          "participationsByStatus": {}
+        },
+        "summary": {
+          "candidateCount": 0,
+          "includedCount": 0,
+          "availableSlots": 1,
+          "completedVisitCount": 0,
+          "pendingVisitCount": 0,
+          "withdrawalRatePercent": null
+        },
+        "recruitment": [],
+        "visits": []
+      },
+      "checks": [
+        {
+          "profile": "pesquisador",
+          "dashboardStatus": 200,
+          "reportStatus": 200,
+          "dashboard": {
+            "candidateCount": 0,
+            "includedCount": 0,
+            "availableSlots": 1,
+            "completedVisitCount": 0,
+            "pendingVisitCount": 0,
+            "withdrawalRatePercent": null
+          },
+          "dashboardIgualBanco": true,
+          "reportSummaryIgualDashboard": true,
+          "reportStudyCorreto": true,
+          "reportRecruitmentIgualBanco": true,
+          "reportVisitsIgualBanco": true,
+          "somaRecrutamentoIgualCandidatos": true,
+          "generatedAt": "2026-12-09T23:51:07.529Z",
+          "ok": true
+        },
+        {
+          "profile": "coordenador",
+          "dashboardStatus": 200,
+          "reportStatus": 200,
+          "dashboard": {
+            "candidateCount": 0,
+            "includedCount": 0,
+            "availableSlots": 1,
+            "completedVisitCount": 0,
+            "pendingVisitCount": 0,
+            "withdrawalRatePercent": null
+          },
+          "dashboardIgualBanco": true,
+          "reportSummaryIgualDashboard": true,
+          "reportStudyCorreto": true,
+          "reportRecruitmentIgualBanco": true,
+          "reportVisitsIgualBanco": true,
+          "somaRecrutamentoIgualCandidatos": true,
+          "generatedAt": "2026-12-09T23:51:07.564Z",
+          "ok": true
+        }
+      ]
+    }
+  },
+  "isolation": [
+    {
+      "who": "coordenadorSemVinculo",
+      "route": "dashboard",
+      "expected": 403,
+      "received": 403,
+      "code": null,
+      "ok": true,
+      "vazouDados": false
+    },
+    {
+      "who": "coordenadorSemVinculo",
+      "route": "report",
+      "expected": 403,
+      "received": 403,
+      "code": null,
+      "ok": true,
+      "vazouDados": false
+    },
+    {
+      "who": "pesquisadorOutro",
+      "route": "dashboard",
+      "expected": 403,
+      "received": 403,
+      "code": null,
+      "ok": true,
+      "vazouDados": false
+    },
+    {
+      "who": "pesquisadorOutro",
+      "route": "report",
+      "expected": 403,
+      "received": 403,
+      "code": null,
+      "ok": true,
+      "vazouDados": false
+    },
+    {
+      "who": "administrador",
+      "route": "dashboard",
+      "expected": 403,
+      "received": 403,
+      "code": null,
+      "ok": true,
+      "vazouDados": false
+    },
+    {
+      "who": "administrador",
+      "route": "report",
+      "expected": 403,
+      "received": 403,
+      "code": null,
+      "ok": true,
+      "vazouDados": false
+    },
+    {
+      "who": "participante",
+      "route": "dashboard",
+      "expected": 403,
+      "received": 403,
+      "code": null,
+      "ok": true,
+      "vazouDados": false
+    },
+    {
+      "who": "participante",
+      "route": "report",
+      "expected": 403,
+      "received": 403,
+      "code": null,
+      "ok": true,
+      "vazouDados": false
+    },
+    {
+      "who": "semToken",
+      "route": "dashboard",
+      "expected": 401,
+      "received": 401,
+      "code": null,
+      "ok": true,
+      "vazouDados": false
+    },
+    {
+      "who": "semToken",
+      "route": "report",
+      "expected": 401,
+      "received": 401,
+      "code": null,
+      "ok": true,
+      "vazouDados": false
+    }
+  ],
+  "ok": true
+}

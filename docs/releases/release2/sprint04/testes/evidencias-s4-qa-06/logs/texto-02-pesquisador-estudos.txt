@@ -1,0 +1,72 @@
+ClinicalStudyPB
+Sair
+MC
+Marina Costa
+Pesquisador
+Estudos clínicos
+Relatórios do estudo
+Estudos clínicos
++ Cadastrar estudo
+
+Estudos cadastrados
+
+03
+
+Em andamento
+
+00
+
+Em planejamento
+
+03
+
+Encerrados
+
+00
+Meus estudos
+Buscar estudo
+Filtrar estudos
+Todos
+Planejamento
+Recrutamento
+Execução
+Encerrado
+Qualidade do sono
+
+Estudo observacional
+
+Planejamento
+Período
+01/04 – 28/11/2026
+Participantes
+18 de 30 participantes
+Critérios
+Nenhum critério cadastrado
+Ocupação das vagas
+60%
+Acomp. da pressão arterial
+
+Estudo longitudinal
+
+Planejamento
+Período
+06/05 – 30/12/2026
+Participantes
+11 de 25 participantes
+Critérios
+Nenhum critério cadastrado
+Ocupação das vagas
+44%
+Hábitos de atividade física
+
+Estudo observacional
+
+Planejamento
+Período
+11/01 – 30/06/2027
+Participantes
+0 de 20 participantes
+Critérios
+Nenhum critério cadastrado
+Ocupação das vagas
+0%

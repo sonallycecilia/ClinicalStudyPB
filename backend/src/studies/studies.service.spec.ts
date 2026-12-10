@@ -80,20 +80,21 @@ describe('StudiesService com PostgreSQL', () => {
   it('consulta somente ID e título pela fase persistida de recrutamento, sem inferir a fase por datas', async () => {
     const option = { id: studyId, title: payload.title };
     database.query.mockResolvedValue({ rows: [option], rowCount: 1 });
-    await expect(service.listAvailableForRecruitment()).resolves.toEqual([option]);
+    await expect(service.listAvailableForRecruitment(adminId)).resolves.toEqual([option]);
     expect(database.query).toHaveBeenCalledWith(
-      expect.stringContaining('FROM estudos WHERE status = $1'), ['recrutamento'],
+      expect.stringContaining('JOIN estudos_coordenadores ec'),
+      [StudyStatus.Recrutamento, adminId],
     );
     expect(users.findById).not.toHaveBeenCalled();
   });
 
-  it('lista para acompanhamento apenas estudos em recrutamento, execução ou encerrados, sem planejamento', async () => {
+  it('filtra a lista de acompanhamento por vínculo e exclui planejamento', async () => {
     const rows = [{ id: studyId, title: payload.title, status: StudyStatus.Execucao }];
     database.query.mockResolvedValue({ rows, rowCount: 1 });
-    await expect(service.listForFollowUp()).resolves.toEqual(rows);
+    await expect(service.listForFollowUp(adminId)).resolves.toEqual(rows);
     expect(database.query).toHaveBeenCalledWith(
-      expect.stringContaining('status = ANY($1::text[])'),
-      [[StudyStatus.Recrutamento, StudyStatus.Execucao, StudyStatus.Encerrado]],
+      expect.stringContaining('JOIN estudos_coordenadores ec'),
+      [[StudyStatus.Recrutamento, StudyStatus.Execucao, StudyStatus.Encerrado], adminId],
     );
     expect(users.findById).not.toHaveBeenCalled();
   });
@@ -131,17 +132,10 @@ describe('StudiesService com PostgreSQL', () => {
     expect(database.query).not.toHaveBeenCalled();
   });
 
-  it('preserva propriedade do Pesquisador e bloqueio de cadastro em estudo encerrado no RF08', async () => {
-    database.query.mockResolvedValue({ rows: [baseStudyRow], rowCount: 1 });
-    await expect(service.assertCandidateStudyAccess(studyId, researcherId)).resolves.toMatchObject({ id: studyId });
-    await expect(service.assertCandidateStudyAccess(studyId, researcherId, true)).resolves.toMatchObject({ id: studyId });
-    database.query.mockResolvedValue({ rows: [{ ...baseStudyRow, researcherId: adminId }], rowCount: 1 });
-    for (const modifying of [false, true]) {
-      await expect(service.assertCandidateStudyAccess(studyId, researcherId, modifying)).rejects.toThrow(ForbiddenException);
-    }
-    database.query.mockResolvedValue({ rows: [{ ...baseStudyRow, status: StudyStatus.Encerrado }], rowCount: 1 });
-    await expect(service.assertCandidateStudyAccess(studyId, researcherId)).resolves.toMatchObject({ id: studyId });
-    await expect(service.assertCandidateStudyAccess(studyId, researcherId, true)).rejects.toThrow(BadRequestException);
+  it('nega RF08 ao Pesquisador, inclusive quando é proprietário', async () => {
+    await expect(service.assertCandidateStudyAccess(studyId, researcherId)).rejects.toThrow(ForbiddenException);
+    await expect(service.assertCandidateStudyAccess(studyId, researcherId, true)).rejects.toThrow(ForbiddenException);
+    expect(database.query).not.toHaveBeenCalled();
   });
 
   it('retorna 404 no RF08 para estudo inexistente, inclusive para Coordenador', async () => {
@@ -173,15 +167,9 @@ describe('StudiesService com PostgreSQL', () => {
     expect(database.query).not.toHaveBeenCalled();
   });
 
-  it('preserva propriedade e regras de fase do Pesquisador no RF11', async () => {
-    for (const status of Object.values(StudyStatus)) {
-      database.query.mockResolvedValue({ rows: [{ ...baseStudyRow, status }], rowCount: 1 });
-      const operation = service.assertInclusionStudyAccess(studyId, researcherId);
-      if (status === StudyStatus.Encerrado) await expect(operation).rejects.toThrow(BadRequestException);
-      else await expect(operation).resolves.toMatchObject({ researcherId });
-    }
-    database.query.mockResolvedValue({ rows: [{ ...baseStudyRow, researcherId: adminId }], rowCount: 1 });
+  it('nega RF11 ao Pesquisador proprietário em todas as fases', async () => {
     await expect(service.assertInclusionStudyAccess(studyId, researcherId)).rejects.toThrow(ForbiddenException);
+    expect(database.query).not.toHaveBeenCalled();
   });
 
   it('atualiza campos autorizados e rejeita campo não permitido', async () => {

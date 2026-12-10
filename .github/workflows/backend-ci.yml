@@ -1,9 +1,22 @@
 name: Backend CI
 
 on:
+  # S4-QA-04: só os arquivos que lint, build e testes do backend usam. Ficam de fora
+  # README.md, Dockerfile, .dockerignore, .env.example, .nvmrc e .prettierrc, que este job não lê.
   pull_request:
     paths:
-      - "backend/**"
+      - "backend/src/**"
+      - "backend/test/**"
+      - "backend/migrations/**"
+      - "backend/scripts/**"
+      - "backend/package.json"
+      - "backend/package-lock.json"
+      - "backend/jest.config.cjs"
+      - "backend/jest-coverage.config.cjs"
+      - "backend/tsconfig*.json"
+      - "backend/nest-cli.json"
+      - "backend/.oxlintrc.json"
+      - "backend/.gitattributes"
       - ".github/workflows/backend-ci.yml"
   push:
     branches:
@@ -11,7 +24,18 @@ on:
       - main
       - feat/banco-de-dados
     paths:
-      - "backend/**"
+      - "backend/src/**"
+      - "backend/test/**"
+      - "backend/migrations/**"
+      - "backend/scripts/**"
+      - "backend/package.json"
+      - "backend/package-lock.json"
+      - "backend/jest.config.cjs"
+      - "backend/jest-coverage.config.cjs"
+      - "backend/tsconfig*.json"
+      - "backend/nest-cli.json"
+      - "backend/.oxlintrc.json"
+      - "backend/.gitattributes"
       - ".github/workflows/backend-ci.yml"
 
 permissions:
@@ -66,3 +90,28 @@ jobs:
 
       - name: Unit, E2E and coverage
         run: npm run test:coverage:all
+
+      # S4-QA-04: relatório da cobertura global ligado ao SHA testado. Lê o que o step anterior
+      # gravou em coverage/, sem rodar os testes de novo. Roda mesmo se a cobertura ficar abaixo
+      # de 80% ou se algum teste falhar; o job continua reprovado nesses casos.
+      - name: Global coverage report (S4-QA-04)
+        if: always()
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/generate-global-coverage-report.mjs
+
+      - name: Publish coverage artifacts (S4-QA-04)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-cobertura-global-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            backend/coverage/relatorio-cobertura-global.md
+            backend/coverage/execucao-cobertura.json
+            backend/coverage/coverage-summary.json
+            backend/coverage/coverage-final.json
+            backend/coverage/lcov.info
+            backend/coverage/lcov-report/
+          if-no-files-found: warn
+          retention-days: 14

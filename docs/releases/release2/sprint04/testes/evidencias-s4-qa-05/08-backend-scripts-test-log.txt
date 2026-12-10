@@ -1,0 +1,14 @@
+✔ compara nomes sem acentos, caixa e espaços extras (1.4802ms)
+✔ legado com e-mail de conta ativa de Participante pede confirmação da pessoa (0.621ms)
+✔ legado com e-mail de conta de outro perfil ou inativa não pode ser vinculado (1.9301ms)
+✔ legado sem e-mail com nome igual a uma ou mais contas de Participante (0.4057ms)
+✔ aponta homônimos entre contas de Participante e vínculos com conta inválida (0.3345ms)
+✔ legado sem correspondência fica apenas como informativo (0.1796ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 119.04

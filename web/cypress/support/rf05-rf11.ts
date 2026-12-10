@@ -51,7 +51,9 @@ export type Inclusion = {
   code?: string;
 };
 export type CandidateFixture = {
+  /** Token do Coordenador vinculado ao estudo; desde b88197b só ele opera RF08–RF11. */
   token: string;
+  researcherToken: string;
   study: Study;
   inclusion: Criterion;
   exclusion: Criterion;
@@ -86,8 +88,15 @@ export function assignDemoCoordinator(studyId: string) {
     login('administrator').then(({ accessToken }) =>
       api('PUT', `/studies/${studyId}/coordinators/${user.id}`, accessToken).then(({ status, body }) => {
         expect(status, 'vincular Coordenador ao estudo').to.equal(200);
-        expect(body).to.include({ studyId, coordinatorId: user.id });
+        const assignment = body as { studyId: string; coordinator: { id: string } | null };
+        expect(assignment.studyId).to.equal(studyId);
+        expect(assignment.coordinator?.id).to.equal(user.id);
       })));
+}
+
+/** Vincula o Coordenador de demonstração ao estudo (regra V4) e devolve a sessão dele. */
+export function coordinatorFor(studyId: string): Cypress.Chainable<Session> {
+  return assignDemoCoordinator(studyId).then(() => login('coordinator'));
 }
 
 export function visitDateTimeToday(): string {
@@ -171,15 +180,16 @@ export function createCandidate(token: string, studyId: string, name = `Candidat
 }
 
 export function createCandidateFixture(
-  token: string,
+  researcherToken: string,
   participantLimit = 5,
 ): Cypress.Chainable<CandidateFixture> {
-  return createRecruitingStudy(token, participantLimit).then((study) =>
-    createCriterion(token, study.id, 'Inclusão').then((inclusion) =>
-      createCriterion(token, study.id, 'Exclusão').then((exclusion) =>
-        createCandidate(token, study.id).then((candidate) => ({
-          token, study, inclusion, exclusion, candidate,
-        })))));
+  return createRecruitingStudy(researcherToken, participantLimit).then((study) =>
+    createCriterion(researcherToken, study.id, 'Inclusão').then((inclusion) =>
+      createCriterion(researcherToken, study.id, 'Exclusão').then((exclusion) =>
+        coordinatorFor(study.id).then(({ accessToken: token }) =>
+          createCandidate(token, study.id).then((candidate) => ({
+            token, researcherToken, study, inclusion, exclusion, candidate,
+          }))))));
 }
 
 export function evaluateCandidate(

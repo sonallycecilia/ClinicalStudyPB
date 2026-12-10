@@ -1,0 +1,69 @@
+
+> clinicalstudypb-web@0.1.0 cypress:run
+> cypress run --browser electron --config baseUrl=http://localhost:5174 --expose apiUrl=http://localhost:3100 --spec cypress/e2e/fluxo-acesso-usuarios.cy.ts
+
+
+
+====================================================================================================
+
+  (Run Starting)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Cypress:        16.2.0                                                                         │
+  │ Browser:        Electron 146 (headless) (deprecated)                                           │
+  │ Node Version:   v24.13.1 (C:\Program Files\nodejs\node.exe)                                    │
+  │ Specs:          1 found (fluxo-acesso-usuarios.cy.ts)                                          │
+  │ Searched:       C:\dev\ClinicalStudyPB\web\cypress\e2e\fluxo-acesso-usuarios.cy.ts             │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+Warning: The Electron browser is deprecated as a test browser and will be removed in a future version of Cypress.
+
+Switch to Chrome or another installed browser to avoid a breaking change when you upgrade.
+
+Read more about supported browsers: https://on.cypress.io/launching-browsers
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  fluxo-acesso-usuarios.cy.ts                                                     (1 of 1)
+
+
+  Task 3209 — fluxo de acesso e usuários
+    √ CYP-RF02-01 — redireciona para o login sem sessão (2621ms)
+    √ CYP-RF02-02 — rejeita credenciais inválidas (1692ms)
+    √ CYP-RF03-01 — bloqueia o Pesquisador na administração de usuários (2247ms)
+    √ CYP-RF03-02 — apresenta menu do Coordenador e restringe páginas de outros perfis (2896ms)
+    √ CYP-RF01-01 — permite ao Administrador cadastrar, pesquisar, editar e excluir usuário (10012ms)
+    √ CYP-S3C-W1-01 — Administrador cria conta Participante que autentica na API e recusa e-mail duplicado (11607ms)
+    √ CYP-RF02-03 — mantém a sessão após recarregar e revoga ao sair (2313ms)
+
+
+  7 passing (34s)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        7                                                                                │
+  │ Passing:      7                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     33 seconds                                                                       │
+  │ Spec Ran:     fluxo-acesso-usuarios.cy.ts                                                      │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+====================================================================================================
+
+  (Run Finished)
+
+
+       Spec                                              Tests  Passing  Failing  Pending  Skipped  
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ ✔  fluxo-acesso-usuarios.cy.ts              00:33        7        7        -        -        - │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+    ✔  All specs passed!                        00:33        7        7        -        -        -  
+

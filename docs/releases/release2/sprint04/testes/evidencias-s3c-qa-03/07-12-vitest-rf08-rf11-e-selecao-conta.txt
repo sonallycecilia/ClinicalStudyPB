@@ -1,0 +1,11 @@
+S3C-QA-03 · Vitest em 07/12/2026, commit 867f408 (rodada 2 da suíte completa, 51 arquivos, 858/858)
+total: 51 suítes, 858/858 testes | src: 51 suítes 858/858 | test: 0 suítes 0/0
+numFailedTests=0 numPendingTests=0 success=true start=2026-12-08T00:07:25.849Z
+  src/candidates/candidateAccountsApi.test.ts 5/5 passed
+  src/candidates/CandidateForm.test.tsx 24/24 passed
+  src/integration/recruitmentFlows.integration.test.tsx 1/1 passed
+  src/pages/CandidateFormPage.test.tsx 11/11 passed
+  src/pages/candidatesConsent.test.tsx 19/19 passed
+  src/pages/candidatesEligibility.test.tsx 30/30 passed
+  src/pages/candidatesInclusion.test.tsx 21/21 passed
+  src/pages/candidatesRegistration.test.tsx 14/14 passed

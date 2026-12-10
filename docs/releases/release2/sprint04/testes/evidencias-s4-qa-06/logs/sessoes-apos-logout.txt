@@ -1,0 +1,8 @@
+    perfil     | sessoes_ativas 
+---------------+----------------
+ Administrador |              0
+ Coordenador   |              0
+ Participante  |              0
+ Pesquisador   |              0
+(4 rows)
+

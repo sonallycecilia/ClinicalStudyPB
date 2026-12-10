@@ -1,0 +1,485 @@
+
+> clinicalstudypb-web@0.1.0 cypress:run
+> cypress run --browser electron --config baseUrl=http://localhost:5174 --expose apiUrl=http://localhost:3100
+
+
+
+====================================================================================================
+
+  (Run Starting)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Cypress:        16.2.0                                                                         │
+  │ Browser:        Electron 146 (headless) (deprecated)                                           │
+  │ Node Version:   v24.13.1 (C:\Program Files\nodejs\node.exe)                                    │
+  │ Specs:          13 found (fluxo-acesso-usuarios.cy.ts, fluxo-cadastro-estudo.cy.ts, fluxo-crit │
+  │                 erios-visitas.cy.ts, rf05-criterios.cy.ts, rf06-visitas.cy.ts, rf07-estados.cy │
+  │                 .ts, rf08-candidatos.cy.ts, rf09-elegibilidade.cy.ts, rf10-consentimento.cy.ts │
+  │                 , rf11-inclusao.cy.ts, ...)                                                    │
+  │ Searched:       cypress/e2e/**/*.cy.ts                                                         │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+Warning: The Electron browser is deprecated as a test browser and will be removed in a future version of Cypress.
+
+Switch to Chrome or another installed browser to avoid a breaking change when you upgrade.
+
+Read more about supported browsers: https://on.cypress.io/launching-browsers
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  fluxo-acesso-usuarios.cy.ts                                                    (1 of 13)
+
+
+  Task 3209 — fluxo de acesso e usuários
+    √ CYP-RF02-01 — redireciona para o login sem sessão (2755ms)
+    √ CYP-RF02-02 — rejeita credenciais inválidas (1922ms)
+    1) CYP-RF03-01 — bloqueia o Pesquisador na administração de usuários
+    √ CYP-RF03-02 — apresenta menu do Coordenador e restringe páginas de outros perfis (2032ms)
+    √ CYP-RF01-01 — permite ao Administrador cadastrar, pesquisar, editar e excluir usuário (6601ms)
+    √ CYP-S3C-W1-01 — Administrador cria conta Participante que autentica na API e recusa e-mail duplicado (8320ms)
+    √ CYP-RF02-03 — mantém a sessão após recarregar e revoga ao sair (1869ms)
+
+
+  6 passing (34s)
+  1 failing
+
+  1) Task 3209 — fluxo de acesso e usuários
+       CYP-RF03-01 — bloqueia o Pesquisador na administração de usuários:
+
+      Timed out retrying after 8000ms
+      + expected - actual
+
+      -'/login'
+      +'/403'
+      
+      at Context.eval (webpack://clinicalstudypb-web/./cypress/e2e/fluxo-acesso-usuarios.cy.ts:52:28)
+
+
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        7                                                                                │
+  │ Passing:      6                                                                                │
+  │ Failing:      1                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  1                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     34 seconds                                                                       │
+  │ Spec Ran:     fluxo-acesso-usuarios.cy.ts                                                      │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+  (Screenshots)
+
+  -  C:\dev\ClinicalStudyPB\web\cypress\screenshots\fluxo-acesso-usuarios.cy.ts\Task      (1280x720)
+     3209 — fluxo de acesso e usuários -- CYP-RF03-01 — bloqueia o Pesquisador na adm               
+     inistração de usuários (failed).png                                                            
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  fluxo-cadastro-estudo.cy.ts                                                    (2 of 13)
+
+
+  Task 3210 — fluxo de cadastro de estudo
+    √ CYP-RF04-01 — cadastra estudo e mantém o registro após atualizar a página (10382ms)
+    √ CYP-RF04-02 — edita estudo e mantém as alterações após atualizar a página (14216ms)
+    √ CYP-RF04-03 — rejeita data de término anterior à data de início (6488ms)
+    √ CYP-RF04-04 — rejeita quantidade vinculada acima do limite do estudo (6581ms)
+
+
+  4 passing (38s)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        4                                                                                │
+  │ Passing:      4                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     38 seconds                                                                       │
+  │ Spec Ran:     fluxo-cadastro-estudo.cy.ts                                                      │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  fluxo-criterios-visitas.cy.ts                                                  (3 of 13)
+
+
+  RF05 e RF06 — critérios, visitas e atividades
+    √ CYP-RF05-06-01 — cadastra, edita e consulta critérios persistidos no backend (14114ms)
+    √ CYP-RF06-07-01 — persiste visitas e atividades, valida ordem e bloqueia alterações após encerramento (11979ms)
+    √ CYP-S3C-W1-02 — adiciona atividade a visita existente e mantém as anteriores após recarga (14434ms)
+    √ CYP-S3C-W1-03 — edita visita a partir dos dados gravados e mantém as atividades após recarga (14981ms)
+
+
+  4 passing (56s)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        4                                                                                │
+  │ Passing:      4                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     55 seconds                                                                       │
+  │ Spec Ran:     fluxo-criterios-visitas.cy.ts                                                    │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  rf05-criterios.cy.ts                                                           (4 of 13)
+
+
+  RF05 — critérios de inclusão e exclusão
+    √ CT-RF05-01: cadastra critérios de inclusão e exclusão vinculados ao estudo (350ms)
+    √ CT-RF05-02: consulta critérios sem retornar critérios de outros estudos (293ms)
+    √ CT-RF05-03: impede critérios com tipo ausente ou descrição vazia (145ms)
+    √ CT-RF05-04: impede vínculo do critério com estudo inexistente ou critério de outro estudo (212ms)
+    √ CT-RF05-05: bloqueia consulta ou cadastro sem autenticação e para perfil sem autorização (201ms)
+
+
+  5 passing (1s)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        5                                                                                │
+  │ Passing:      5                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     1 second                                                                         │
+  │ Spec Ran:     rf05-criterios.cy.ts                                                             │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  rf06-visitas.cy.ts                                                             (5 of 13)
+
+
+  RF06 — visitas e atividades previstas
+    √ CT-RF06-01: cadastra visitas e atividades corretamente vinculadas (350ms)
+    √ CT-RF06-02: consulta visitas ordenadas e atividades associadas à visita correta (314ms)
+    √ CT-RF06-03: impede cadastro de visita ou atividade sem campos obrigatórios válidos (208ms)
+    √ CT-RF06-04: impede vínculos com estudo ou visita inexistente ou incompatível (358ms)
+    √ CT-RF06-05: bloqueia consulta e cadastro sem autenticação ou para perfil sem autorização (233ms)
+
+
+  5 passing (2s)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        5                                                                                │
+  │ Passing:      5                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     1 second                                                                         │
+  │ Spec Ran:     rf06-visitas.cy.ts                                                               │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  rf07-estados.cy.ts                                                             (6 of 13)
+
+
+  RF07 — estados do estudo
+    √ CT-RF07-01: cria estudo no estado inicial Planejamento (266ms)
+    √ CT-RF07-02: permite as transições válidas em sequência (281ms)
+    √ CT-RF07-03: rejeita transições inválidas e preserva o estado anterior (240ms)
+    √ CT-RF07-04: consulta o estado persistido após cada transição (223ms)
+    √ CT-RF07-05: impede alterações em estudo inexistente, sem sessão ou sem autorização (212ms)
+
+
+  5 passing (1s)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        5                                                                                │
+  │ Passing:      5                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     1 second                                                                         │
+  │ Spec Ran:     rf07-estados.cy.ts                                                               │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  rf08-candidatos.cy.ts                                                          (7 of 13)
+
+
+  RF08 — cadastro de candidatos
+    √ CT-RF08-01: cadastra candidato com dados válidos vinculado ao estudo selecionado (533ms)
+    √ CT-RF08-02: lista candidatos por estudo sem incluir candidatos de outro estudo (620ms)
+    √ CT-RF08-03: impede cadastro sem nome ou com e-mail inválido (283ms)
+    √ CT-RF08-04: impede cadastro de candidato em estudo inexistente (214ms)
+    √ CT-RF08-06: rejeita cadastro sem conta de Participante vinculada (131ms)
+    √ CT-RF08-05: bloqueia cadastro e consulta sem sessão ou sem autorização (208ms)
+
+
+  6 passing (2s)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        6                                                                                │
+  │ Passing:      6                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     2 seconds                                                                        │
+  │ Spec Ran:     rf08-candidatos.cy.ts                                                            │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  rf09-elegibilidade.cy.ts                                                       (8 of 13)
+
+
+  RF09 — avaliação de elegibilidade
+    √ CT-RF09-01: considera elegível quem atende inclusão e não atende exclusão (662ms)
+    √ CT-RF09-02: considera inelegível quem falha inclusão ou atende exclusão (707ms)
+    √ CT-RF09-03: mantém o candidato Em avaliação quando há respostas pendentes (420ms)
+    √ CT-RF09-04: retorna avaliação vazia antes da primeira avaliação e consulta as respostas persistidas (382ms)
+    √ CT-RF09-05: rejeita avaliações incompletas, duplicadas ou ligadas a critérios inválidos (643ms)
+    √ CT-RF09-06: bloqueia consulta ou avaliação de candidato inexistente, sem sessão ou sem permissão (503ms)
+
+
+  6 passing (3s)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        6                                                                                │
+  │ Passing:      6                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     3 seconds                                                                        │
+  │ Spec Ran:     rf09-elegibilidade.cy.ts                                                         │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  rf10-consentimento.cy.ts                                                       (9 of 13)
+
+
+  RF10 — consentimento simulado
+    √ CT-RF10-01: registra consentimento com vínculo e identidade do Pesquisador (569ms)
+    √ CT-RF10-02: consulta o consentimento registrado ou indica que ainda não há registro (436ms)
+    √ CT-RF10-03: rejeita campos obrigatórios ausentes ou inválidos (335ms)
+    √ CT-RF10-04: impede registro associado a candidato inexistente ou sem autorização (373ms)
+
+
+  4 passing (2s)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        4                                                                                │
+  │ Passing:      4                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     1 second                                                                         │
+  │ Spec Ran:     rf10-consentimento.cy.ts                                                         │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  rf11-inclusao.cy.ts                                                           (10 of 13)
+
+
+  RF11 — inclusão de candidatos
+    √ CT-RF11-01: inclui candidato elegível, consentido e com vaga disponível (766ms)
+    √ CT-RF11-02A: impede inclusão quando candidato não atende critério de inclusão (747ms)
+    √ CT-RF11-02B: impede inclusão quando candidato atende critério de exclusão (438ms)
+    √ CT-RF11-03: impede inclusão sem consentimento registrado (391ms)
+    √ CT-RF11-04: impede inclusão quando o limite de participantes foi atingido (1380ms)
+    √ CT-RF11-05: impede inclusão de candidato ou estudo inexistente e de perfil sem permissão (541ms)
+    √ CT-RF11-06: preserva estado e contador quando a inclusão falha sem consentimento (406ms)
+    √ CT-RF11-07: inclusões concorrentes não ultrapassam a última vaga (2561ms)
+    √ CT-RF11-08: impede incluir duas vezes o mesmo candidato (484ms)
+    √ CT-RF11-09A: valida permissão do Coordenador em estudo recrutável (1375ms)
+    √ CT-RF11-09B: bloqueia Coordenador fora da fase de recrutamento (1012ms)
+
+
+  11 passing (10s)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        11                                                                               │
+  │ Passing:      11                                                                               │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     10 seconds                                                                       │
+  │ Spec Ran:     rf11-inclusao.cy.ts                                                              │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  rf12-rf13-agendamento-situacao.cy.ts                                          (11 of 13)
+
+
+  S3-QA-06 — RF12 agendamento → RF13 situação (Web + API + PostgreSQL)
+    √ agenda uma visita pela interface, registra Realizada e confirma a persistência após recarregar (8001ms)
+
+
+  1 passing (8s)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        1                                                                                │
+  │ Passing:      1                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     8 seconds                                                                        │
+  │ Spec Ran:     rf12-rf13-agendamento-situacao.cy.ts                                             │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  s4-qa-02-fluxo-completo.cy.ts                                                 (12 of 13)
+
+
+  S4-QA-02 — fluxo E2E completo da conta à visita Realizada (Web + API + PostgreSQL)
+    √ cria conta, estudo, critérios, visita prevista e candidato, avalia, consente, inclui, agenda, registra Realizada e confirma a persistência (75419ms)
+
+
+  1 passing (1m)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        1                                                                                │
+  │ Passing:      1                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     1 minute, 15 seconds                                                             │
+  │ Spec Ran:     s4-qa-02-fluxo-completo.cy.ts                                                    │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  s4-rf20-rf21.cy.ts                                                            (13 of 13)
+
+
+  Sprint 4: retirada e indicadores
+    √ retorna os indicadores do estudo vazio e aplica as permissões (437ms)
+    √ retorna 404 no relatório com um UUID sem estudo (145ms)
+    √ exige sessão e perfil participante para solicitar retirada (222ms)
+
+
+  3 passing (902ms)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        3                                                                                │
+  │ Passing:      3                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        false                                                                            │
+  │ Duration:     0 seconds                                                                        │
+  │ Spec Ran:     s4-rf20-rf21.cy.ts                                                               │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+====================================================================================================
+
+  (Run Finished)
+
+
+       Spec                                              Tests  Passing  Failing  Pending  Skipped  
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ ✖  fluxo-acesso-usuarios.cy.ts              00:34        7        6        1        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  fluxo-cadastro-estudo.cy.ts              00:38        4        4        -        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  fluxo-criterios-visitas.cy.ts            00:55        4        4        -        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  rf05-criterios.cy.ts                     00:01        5        5        -        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  rf06-visitas.cy.ts                       00:01        5        5        -        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  rf07-estados.cy.ts                       00:01        5        5        -        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  rf08-candidatos.cy.ts                    00:02        6        6        -        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  rf09-elegibilidade.cy.ts                 00:03        6        6        -        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  rf10-consentimento.cy.ts                 00:01        4        4        -        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  rf11-inclusao.cy.ts                      00:10       11       11        -        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  rf12-rf13-agendamento-situacao.cy.t      00:08        1        1        -        -        - │
+  │    s                                                                                           │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  s4-qa-02-fluxo-completo.cy.ts            01:15        1        1        -        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  s4-rf20-rf21.cy.ts                       904ms        3        3        -        -        - │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+    ✖  1 of 13 failed (8%)                      03:55       62       61        1        -        -  
+

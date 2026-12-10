@@ -1,6 +1,21 @@
 # Relatório S4-QA-02: teste E2E Web com Cypress
 
-A S4-QA-02 ganhou uma spec Cypress nova, `web/cypress/e2e/s4-qa-02-fluxo-completo.cy.ts`. Ela percorre pela interface todo o caminho, da criação da conta Participante até a visita marcada como Realizada, e depois confere os dados recarregando as páginas e consultando a API só com GET. Nenhum arquivo existente foi alterado. Os testes rodaram nesta máquina em 05/12/2026, contra um PostgreSQL 17 temporário. Na última execução local da suíte completa, os 58 testes passaram. A primeira execução no `web-ci` do GitHub Actions, por volta das 23h de Brasília, falhou nesta spec e na rf12-rf13 por um defeito de fuso que já existia na aplicação (item 20.1), e ainda falta uma execução aprovada na CI.
+## Situação atual (07/12/2026)
+
+| Item | Resultado |
+|---|---|
+| Última execução local | 07/12/2026, 21:08 a 21:24 (horário de Brasília), commit `867f408`, PostgreSQL 17 descartável em UTC |
+| Spec `s4-qa-02-fluxo-completo.cy.ts` | Aprovada nas duas rodadas da suíte completa (1m15s e 1m48s) |
+| Suíte Cypress completa (13 specs) | Rodada 1: 61/62, com a falha intermitente já conhecida em `fluxo-acesso-usuarios` (item 20.2). Rodada 2: 62/62 |
+| Vitest da web | Rodada 1: 857/858 (falha intermitente em `AuthContext.test.tsx`). Rodada 2: 858/858 |
+| Build da web | Concluído sem erros |
+| `web-ci` no GitHub Actions | Aprovado na `main` `4140ffc` (run 47920467228, 07/12), já com esta spec |
+| Defeito de fuso (item 20.1) | Corrigido no backend em `67d637a`. A spec e a rf12-rf13 passaram às 21h de Brasília com o banco em UTC |
+| Pendências da task | Nenhuma |
+
+A reexecução de 07/12 está no [item 24](#24-reexecução-de-07122026). Os itens 1 a 23 registram a entrega de 05/12/2026.
+
+A S4-QA-02 ganhou uma spec Cypress nova, `web/cypress/e2e/s4-qa-02-fluxo-completo.cy.ts`. Ela percorre pela interface todo o caminho, da criação da conta Participante até a visita marcada como Realizada, e depois confere os dados recarregando as páginas e consultando a API só com GET. Os testes de 05/12 rodaram nesta máquina contra um PostgreSQL 17 temporário, e a última execução local da suíte completa teve 58/58. A primeira execução no `web-ci`, por volta das 23h de Brasília, falhou nesta spec e na rf12-rf13 por um defeito de fuso que já existia na aplicação (item 20.1). Esse defeito foi corrigido depois pelo backend, e o `web-ci` passou na `main` em 07/12.
 
 ## 1. Objetivo
 
@@ -127,9 +142,9 @@ Na linha da agenda, "Atualizar situação": Realizada, com data e hora de realiz
 
 ## 15. Verificações de persistência
 
-**Pela interface, depois de `cy.reload()`:** conta Ativa na lista de usuários; critérios, visita e atividade nos detalhes do estudo; candidato "Em avaliação" e depois "Incluído"; visita "Realizada" na agenda.
+Pela interface, depois de `cy.reload()`: conta Ativa na lista de usuários; critérios, visita e atividade nos detalhes do estudo; candidato "Em avaliação" e depois "Incluído"; visita "Realizada" na agenda.
 
-**Pela API, só com GET, no fim do teste:**
+Pela API, só com GET, no fim do teste:
 
 | Perfil | Consulta | O que é conferido |
 |---|---|---|
@@ -204,13 +219,13 @@ Comparação com a linha de base: antes eram 57 testes, com 1 falha por causa do
 
 ### 20.1 Data de inclusão gravada no fuso do banco (defeito existente, fora da S4-QA-02)
 
-- **Sintoma:** entre 21h e meia-noite (horário de Brasília), o agendamento é recusado no formulário Web com "A data não pode ser anterior à inclusão do participante (06/12/2026)", mesmo para um participante incluído minutos antes. O `cy.wait('@scheduleVisit')` da rf12-rf13 expira porque a requisição nunca chega a ser enviada.
-- **Causa:** a inclusão (`INSERT INTO participacoes_estudo` em `candidates.service.ts`) grava `data_inclusao` pelo `DEFAULT CURRENT_DATE` ([011_participacoes_estudo.sql:4](../../../../../backend/migrations/011_participacoes_estudo.sql)), que usa o fuso da sessão do banco. O container PostgreSQL roda em UTC, onde às 21h de Brasília já é o dia seguinte. Já o formulário ([ScheduleVisitForm.tsx:73](../../../../../web/src/visits/ScheduleVisitForm.tsx)) e a API (`participant-visits.service.ts`, no agendamento e na realização) comparam essa data com o dia civil de `America/Sao_Paulo`, como pede o contrato (`contratos-api-rf12-rf18.md`). Nessa faixa de horário, qualquer data não futura fica "antes" da inclusão. Por isso a situação Realizada também não pode ser registrada, já que ela não aceita data futura.
-- **Efeito na S4-QA-02:** a linha de base falhou na rf12-rf13 por esse motivo, e a spec nova falharia do mesmo jeito no mesmo horário.
-- **O que fiz:** só no banco temporário, `ALTER DATABASE clinicalstudypb_s4qa02 SET timezone TO 'America/Sao_Paulo'` e reinício da API. Com isso, a rf12-rf13 passou sem nenhuma mudança no arquivo. Iniciar o Cypress com `TZ=UTC` não resolveu, porque o Electron no Windows não respeitou a variável. Não alterei migration, serviço nem componente.
-- **Na CI:** a falha também acontece. Na primeira versão deste relatório escrevi que não, porque o runner roda em UTC, mas a comparação usa o dia de São Paulo e não o fuso da máquina. O `web-ci` executado depois do push de 05/12, por volta das 23h de Brasília (02h UTC de 06/12), falhou nas duas specs (`rf12-rf13-agendamento-situacao.cy.ts` e `s4-qa-02-fluxo-completo.cy.ts`) com o mesmo erro: `cy.wait()` esperando o agendamento e "No request ever occurred". As outras 56 passaram. Fora da faixa de 00h a 03h UTC, as duas specs devem passar na CI.
-- **Recomendação:** registrar como defeito para o responsável pelo backend de participações. A correção provável é gravar a data de inclusão no dia civil de `America/Sao_Paulo`, como o contrato prevê.
-- **Evidência:** `01-cypress-suite-antes-log.txt`, `02-rf12-banco-utc-log.txt` e `03-rf12-banco-sao-paulo-log.txt`.
+- Sintoma: entre 21h e meia-noite (horário de Brasília), o agendamento é recusado no formulário Web com "A data não pode ser anterior à inclusão do participante (06/12/2026)", mesmo para um participante incluído minutos antes. O `cy.wait('@scheduleVisit')` da rf12-rf13 expira porque a requisição nunca chega a ser enviada.
+- Causa: a inclusão (`INSERT INTO participacoes_estudo` em `candidates.service.ts`) grava `data_inclusao` pelo `DEFAULT CURRENT_DATE` ([011_participacoes_estudo.sql:4](../../../../../backend/migrations/011_participacoes_estudo.sql)), que usa o fuso da sessão do banco. O container PostgreSQL roda em UTC, onde às 21h de Brasília já é o dia seguinte. Já o formulário ([ScheduleVisitForm.tsx:73](../../../../../web/src/visits/ScheduleVisitForm.tsx)) e a API (`participant-visits.service.ts`, no agendamento e na realização) comparam essa data com o dia civil de `America/Sao_Paulo`, como pede o contrato (`contratos-api-rf12-rf18.md`). Nessa faixa de horário, qualquer data não futura fica "antes" da inclusão. Por isso a situação Realizada também não pode ser registrada, já que ela não aceita data futura.
+- Efeito na S4-QA-02: a linha de base falhou na rf12-rf13 por esse motivo, e a spec nova falharia do mesmo jeito no mesmo horário.
+- O que fiz: só no banco temporário, `ALTER DATABASE clinicalstudypb_s4qa02 SET timezone TO 'America/Sao_Paulo'` e reinício da API. Com isso, a rf12-rf13 passou sem nenhuma mudança no arquivo. Iniciar o Cypress com `TZ=UTC` não resolveu, porque o Electron no Windows não respeitou a variável. Não alterei migration, serviço nem componente.
+- Na CI: a falha também acontece. Na primeira versão deste relatório escrevi que não, porque o runner roda em UTC, mas a comparação usa o dia de São Paulo e não o fuso da máquina. O `web-ci` executado depois do push de 05/12, por volta das 23h de Brasília (02h UTC de 06/12), falhou nas duas specs (`rf12-rf13-agendamento-situacao.cy.ts` e `s4-qa-02-fluxo-completo.cy.ts`) com o mesmo erro: `cy.wait()` esperando o agendamento e "No request ever occurred". As outras 56 passaram. Fora da faixa de 00h a 03h UTC, as duas specs devem passar na CI.
+- Recomendação: registrar como defeito para o responsável pelo backend de participações. A correção provável é gravar a data de inclusão no dia civil de `America/Sao_Paulo`, como o contrato prevê.
+- Evidência: `01-cypress-suite-antes-log.txt`, `02-rf12-banco-utc-log.txt` e `03-rf12-banco-sao-paulo-log.txt`.
 
 ### 20.2 Falha intermitente em `fluxo-acesso-usuarios.cy.ts` (spec existente)
 
@@ -284,12 +299,13 @@ Os prints que o Cypress gera nas falhas ficaram em `web/cypress/screenshots/`, q
 | `rf12-rf13-agendamento-situacao.cy.ts` inalterado | Atendido. Item 23 |
 | Nenhum código dos colegas alterado | Atendido |
 
-Pendências que não impedem o aceite local, mas precisam de acompanhamento:
+Os pontos que ficaram em acompanhamento em 05/12 foram resolvidos assim (detalhes no item 24):
 
-- na primeira execução no `web-ci` (05/12, por volta das 23h de Brasília), a spec falhou junto com a rf12-rf13 por causa do defeito de fuso (20.1). Falta uma execução aprovada na CI;
-- o defeito de fuso (20.1) continua aberto no código da aplicação e quebra as duas specs de agendamento entre 21h e meia-noite de Brasília, tanto na CI quanto localmente;
-- a instabilidade em `fluxo-acesso-usuarios` (20.2) e o travamento único (20.3) ficam em observação;
-- atualizado em 06/12/2026: pelo contrato de aceite da Sprint 4, escrito pela PO e adotado como referência, o Coordenador só pode ler o próprio estudo. A API ainda não faz essa restrição (defeito DF-05, [relatório S3C-QA-01, seção 14](./relatorio-validacao-acesso-coordenador-s3c-qa-01.md#14-contrato-da-sprint-4-como-referência-para-o-dv-01-06122026)). A spec desta task não muda agora: ela usa um único Coordenador, que trabalha no estudo da Pesquisadora sem vínculo, porque o vínculo ainda não existe. Quando o DF-05 for corrigido, a preparação da spec vai precisar vincular o Coordenador ao estudo antes do cadastro do candidato e do agendamento.
+- execução aprovada na CI: o `web-ci` passou na `main` `4140ffc` (run 47920467228);
+- defeito de fuso (20.1): corrigido em `67d637a` e verificado às 21h de Brasília;
+- vínculo do Coordenador (DF-05): corrigido no backend. A spec já foi ajustada por colegas em `650061d` para vincular o Coordenador ao estudo, e passou.
+
+Observações que não são pendências desta task: a falha intermitente de `fluxo-acesso-usuarios` (20.2) apareceu de novo em 07/12 e é da spec de outra pessoa; o travamento único (20.3) não voltou a acontecer.
 
 ## 23. Preservação de `rf12-rf13-agendamento-situacao.cy.ts`
 
@@ -301,3 +317,67 @@ O arquivo não foi aberto para edição, renomeado, movido nem substituído. A s
 | Depois da S4-QA-02 (22:42) | `7d93d0793e930db684d96e5ce6f407dedb719005f320e1780152e6c4282a5896` |
 
 `git diff -- web/cypress/e2e/rf12-rf13-agendamento-situacao.cy.ts` não mostrou nenhuma diferença. O teste falhou na linha de base pelo motivo do item 20.1 e passou nas rodadas 1, 2 e 3 da suíte completa, sem nenhuma mudança no arquivo.
+
+## 24. Reexecução de 07/12/2026
+
+Depois do pull da `main`, da `mobile-integracao` e da `feature/web-sonally`, rodei de novo a suíte web no commit `867f408`. API em `http://localhost:3100` (`node dist/main.js`), Vite em `http://localhost:5174`, PostgreSQL 17 descartável em UTC, migrations 001 a 025 e seed de demonstração.
+
+### 24.1 Mudanças feitas por colegas na spec desta task
+
+A spec foi alterada depois da entrega, sem participação minha:
+
+| Commit | Autor | Mudança |
+|---|---|---|
+| `7d2278a` | Marcella | Campos de nome e e-mail passam a ser só leitura no cadastro do candidato |
+| `67d637a` | Lethycia | Ajustes junto com a conclusão do fluxo de visitas e solicitações |
+| `650061d` | Letícia | Vínculo do Coordenador ao estudo (`assignDemoCoordinator`) e datas padronizadas (`visitDateTimeToday`), também na rf12-rf13 |
+
+Não alterei a spec nesta reexecução. Os SHA-256 atuais das duas specs e o histórico estão em `21-sha256-specs-07-12.txt`. O SHA da rf12-rf13 registrado no item 23 vale para 05/12; ela também foi alterada depois por `650061d`.
+
+### 24.2 Resultados
+
+| Horário | Execução | Resultado |
+|---|---|---|
+| 21:08 a 21:13 | Suíte Cypress completa, rodada 1 | 13 specs, 62 testes: 61 passaram. CYP-RF03-01 em `fluxo-acesso-usuarios` esperou `/403` e ficou em `/login` (item 20.2) |
+| entre 21:13 e 21:15 | `fluxo-acesso-usuarios.cy.ts` sozinha, duas vezes | 7/7 nas duas |
+| 21:15 a 21:24 | Suíte Cypress completa, rodada 2 | 13 specs, 62/62, 7m48s |
+| — | `npm test` (Vitest), rodada 1 | 51 arquivos, 857/858. `src/auth/AuthContext.test.tsx` esperava `/auth/logout` e recebeu `/auth/me`; o arquivo passou 17/17 sozinho duas vezes |
+| — | `npm test` (Vitest), rodada 2 | 51 arquivos, 858/858 |
+| — | `npm run build` | Sem erros. CSS 73,16 kB, JS 513,02 kB (145,41 kB gzip). O Vite avisa que o pacote JS passou de 500 kB; é um aviso, não um erro |
+
+Rodada 2 por spec:
+
+| Spec | Testes | Tempo |
+|---|---|---|
+| `fluxo-acesso-usuarios.cy.ts` | 7/7 | 00:34 |
+| `fluxo-cadastro-estudo.cy.ts` | 4/4 | 02:02 |
+| `fluxo-criterios-visitas.cy.ts` | 4/4 | 02:53 |
+| `rf05` a `rf07` | 15/15 | 00:03 |
+| `rf08` a `rf11` | 27/27 | 00:15 |
+| `rf12-rf13-agendamento-situacao.cy.ts` | 1/1 | 00:07 |
+| `s4-qa-02-fluxo-completo.cy.ts` | 1/1 | 01:48 |
+| `s4-rf20-rf21.cy.ts` (nova, de outra task) | 3/3 | 00:01 |
+| **Total** | **62/62** | **07:48** |
+
+A suíte cresceu de 58 para 62 testes: a `fluxo-criterios-visitas` ganhou um teste e a `s4-rf20-rf21` chegou com três.
+
+### 24.3 Defeito de fuso
+
+As duas rodadas rodaram entre 21h e 21h30 de Brasília com o banco em UTC, a faixa em que a falha aparecia em 05/12. A rf12-rf13 e a spec desta task passaram sem nenhum ajuste no banco. A data de inclusão agora é calculada no fuso `America/Sao_Paulo` (`67d637a`).
+
+### 24.4 CI
+
+O `web-ci` da `main` no commit `4140ffc` (run 47920467228, 07/12) terminou com sucesso, com o job Cypress incluindo esta spec. Consultei pela API pública do GitHub; os logs detalhados exigem login.
+
+### 24.5 Evidências
+
+| Arquivo | Conteúdo |
+|---|---|
+| `14-cypress-suite-07-12-rodada-1-log.txt` | suíte completa, rodada 1 (61/62) |
+| `15-fluxo-acesso-usuarios-07-12-isolada-1-log.txt` e `16-...-isolada-2-log.txt` | spec instável sozinha, 7/7 nas duas vezes |
+| `17-cypress-suite-07-12-rodada-2-log.txt` | suíte completa, rodada 2 (62/62) |
+| `18-web-vitest-07-12-rodada-1-log.txt` e `19-...-rodada-2-log.txt` | Vitest |
+| `20-web-build-07-12-log.txt` | build |
+| `21-sha256-specs-07-12.txt` | SHA-256 das duas specs e histórico Git da spec desta task |
+
+Os logs passaram pela mesma limpeza do item 21: sem códigos de cor, sem caminho pessoal e sem credenciais.

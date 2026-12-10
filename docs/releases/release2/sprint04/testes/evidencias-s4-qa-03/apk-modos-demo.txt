@@ -1,0 +1,1 @@
+Nenhuma referência EXPO_PUBLIC_DEMO_* no bundle (variáveis não definidas no build)

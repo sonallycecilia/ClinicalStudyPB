@@ -404,6 +404,169 @@ describe('Consultas autenticadas do participante (E2E)', () => {
     ).toBe(3);
   });
 
+  it.each(['planejamento', 'recrutamento', 'execução', 'encerrado'])(
+    'aplica a matriz V4 para o Coordenador ativo em %s',
+    async (phase) => {
+      const coordinator = await createAccount('Coordenador');
+      const participant = await createAccount('Participante');
+      const study = await createStudy(`V4 ${phase}`);
+      const { participationId } = await createLinkedParticipation(
+        study.id,
+        participant.user.id,
+        `Participante V4 ${phase}`,
+      );
+      const plannedVisit = await createPlannedVisit(study.id, 1);
+      const scheduledVisit = await insertScheduledVisit(
+        participationId,
+        plannedVisit.id,
+        '2098-01-03T12:00:00Z',
+        'Agendada',
+      );
+      await request(api())
+        .patch(`/studies/${study.id}/status`)
+        .set('Authorization', bearer(researcherToken))
+        .send({ status: 'recrutamento' })
+        .expect(200);
+      const { body: withdrawal } = await request(api())
+        .post(`/me/participations/${participationId}/withdrawal-requests`)
+        .set('Authorization', bearer(participant.token))
+        .send({ reason: 'Solicitação V4' })
+        .expect(201);
+      const { body: reschedule } = await request(api())
+        .post(`/me/visits/${scheduledVisit.id}/reschedule-requests`)
+        .set('Authorization', bearer(participant.token))
+        .send({ reason: 'Conflito V4', suggestedDate: '2098-01-04' })
+        .expect(201);
+
+      const database = fixture.app.get(DatabaseService);
+      const paths = {
+        study: `/studies/${study.id}`,
+        participants: `/studies/${study.id}/participants`,
+        history: `/studies/${study.id}/participants/${participationId}/history`,
+        reschedules: `/studies/${study.id}/reschedule-requests`,
+        withdrawals: `/studies/${study.id}/withdrawal-requests`,
+        decision: `/studies/${study.id}/reschedule-requests/${reschedule.requestId}`,
+        completion: `/studies/${study.id}/withdrawal-requests/${withdrawal.requestId}/completion`,
+        dashboard: `/studies/${study.id}/dashboard`,
+        report: `/studies/${study.id}/report`,
+      };
+      const readState = async () => {
+        const rescheduleState = await database.query(
+          `SELECT s.status, v.data_agendada AS "scheduledAt"
+           FROM solicitacoes_visita s
+           JOIN visitas v ON v.id_visita = s.id_visita
+           WHERE s.id_solicitacao = $1`,
+          [reschedule.requestId],
+        );
+        const withdrawalState = await database.query(
+          `SELECT s.processada_em AS "completedAt", p.status AS "participationStatus"
+           FROM solicitacoes_retirada s
+           JOIN participacoes_estudo p ON p.id_participacao = s.id_participacao
+           WHERE s.id_solicitacao = $1`,
+          [withdrawal.requestId],
+        );
+        return { reschedule: rescheduleState.rows, withdrawal: withdrawalState.rows };
+      };
+      const coordinatorRequest = (method: 'get' | 'patch' | 'put', path: string) =>
+        request(api())[method](path).set('Authorization', bearer(coordinator.token));
+
+      const unlinkedState = await readState();
+      for (const path of [
+        paths.study,
+        paths.participants,
+        paths.history,
+        paths.reschedules,
+        paths.withdrawals,
+        paths.dashboard,
+        paths.report,
+      ]) await coordinatorRequest('get', path).expect(403);
+      await coordinatorRequest('patch', paths.decision)
+        .send({ status: 'Recusada' }).expect(403);
+      await coordinatorRequest('put', paths.completion).expect(403);
+      expect(await readState()).toEqual(unlinkedState);
+
+      await linkCoordinator(study.id, coordinator.user.id);
+      if (phase !== 'recrutamento') {
+        await database.query(
+          'UPDATE estudos SET status = $2 WHERE id_estudo = $1',
+          [study.id, phase],
+        );
+      }
+
+      const writeAllowed = phase === 'recrutamento' || phase === 'execução';
+      const trackingAllowed = phase !== 'planejamento';
+      await coordinatorRequest('get', paths.study).expect(200)
+        .expect(({ body }) => expect(body.status).toBe(phase));
+      const participantList = coordinatorRequest('get', paths.participants);
+      const history = coordinatorRequest('get', paths.history);
+      const reschedules = coordinatorRequest('get', paths.reschedules);
+      const withdrawals = coordinatorRequest('get', paths.withdrawals);
+      const dashboard = coordinatorRequest('get', paths.dashboard);
+      const report = coordinatorRequest('get', paths.report);
+
+      if (trackingAllowed) {
+        await participantList.expect(200);
+        await history.expect(200);
+        await reschedules.expect(200).expect(({ body }) =>
+          expect(body).toEqual(expect.arrayContaining([
+            expect.objectContaining({ requestId: reschedule.requestId }),
+          ])),
+        );
+        await withdrawals.expect(200).expect(({ body }) =>
+          expect(body).toEqual(expect.arrayContaining([
+            expect.objectContaining({ requestId: withdrawal.requestId }),
+          ])),
+        );
+        await dashboard.expect(200);
+        await report.expect(200);
+      } else {
+        await participantList.expect(403);
+        await history.expect(403);
+        await reschedules.expect(403);
+        await withdrawals.expect(403);
+        await dashboard.expect(403);
+        await report.expect(403);
+      }
+
+      const beforeDecisions = await readState();
+      const decision = coordinatorRequest('patch', paths.decision)
+        .send({ status: 'Recusada' });
+      const completion = coordinatorRequest('put', paths.completion);
+      await decision.expect(writeAllowed ? 200 : 403);
+      await completion.expect(writeAllowed ? 200 : 403);
+      const afterDecisions = await readState();
+      if (writeAllowed) {
+        expect(afterDecisions.reschedule[0]).toMatchObject({ status: 'Recusada' });
+        expect(afterDecisions.withdrawal[0]).toMatchObject({
+          participationStatus: 'Retirado',
+        });
+        expect(afterDecisions.withdrawal[0]?.completedAt).not.toBeNull();
+      } else {
+        expect(afterDecisions).toEqual(beforeDecisions);
+      }
+
+      const administrator = await createAccount('Administrador');
+      await request(api())
+        .delete(`/studies/${study.id}/coordinators`)
+        .set('Authorization', bearer(administrator.token))
+        .expect(200);
+      const revokedState = await readState();
+      for (const path of [
+        paths.study,
+        paths.participants,
+        paths.history,
+        paths.reschedules,
+        paths.withdrawals,
+        paths.dashboard,
+        paths.report,
+      ]) await coordinatorRequest('get', path).expect(403);
+      await coordinatorRequest('patch', paths.decision)
+        .send({ status: 'Recusada' }).expect(403);
+      await coordinatorRequest('put', paths.completion).expect(403);
+      expect(await readState()).toEqual(revokedState);
+    },
+  );
+
   it('RF20 mantém um pedido pendente até o processamento por RF16', async () => {
     const participant = await createAccount('Participante');
     const outsider = await createAccount('Participante');

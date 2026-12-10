@@ -34,7 +34,7 @@ export class CriteriaService {
   ) {}
 
   async list(studyId: string, userId: string): Promise<EligibilityCriterion[]> {
-    await this.studiesService.assertEligibilityStudyAccess(studyId, userId);
+    await this.studiesService.assertProtocolReadAccess(studyId, userId);
     const { rows } = await this.database.query<CriterionRow>(
       `SELECT ${CRITERION_COLUMNS}
        FROM criterios_elegibilidade
@@ -137,8 +137,7 @@ export class CriteriaService {
   }
 
   private async assertStudyAccess(studyId: string, researcherId: string): Promise<void> {
-    // O estudo aninhado define o escopo do critério e valida sua propriedade.
-    await this.studiesService.findById(studyId, researcherId);
+    await this.studiesService.assertProtocolReadAccess(studyId, researcherId);
   }
 
   private async findForStudy(studyId: string, criterionId: string): Promise<EligibilityCriterion | undefined> {

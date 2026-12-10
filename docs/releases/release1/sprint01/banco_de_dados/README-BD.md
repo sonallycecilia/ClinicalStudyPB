@@ -65,6 +65,16 @@ As migrations ficam em `backend/migrations/` e são aplicadas em ordem alfabéti
 | `013_resultados_avaliacao.sql` | Tabela `resultados_avaliacao` |
 | `014_create_solicitacoes_visita.sql` | Tabela `solicitacoes_visita` |
 | `015_create_auditoria.sql` | Tabela `auditoria` |
+| `016_normalize_status_estudos.sql` | Status dos estudos em minúsculas (`planejamento`, `recrutamento`, `execução`, `encerrado`) |
+| `017_activity_order.sql` | Coluna `ordem` em `atividades_visita` |
+| `018_aceites_participante.sql` | Tabela `aceites_participante` |
+| `019_auditoria_transacional.sql` | Triggers de auditoria das mudanças de situação e de agendamento |
+| `020_dados_reagendamento_visita.sql` | Data sugerida em `solicitacoes_visita` |
+| `021_solicitacoes_retirada.sql` | Tabela `solicitacoes_retirada` |
+| `022_coordenadores_estudo.sql` | Tabela `estudos_coordenadores` |
+| `023_contrato_retirada.sql` | Motivo opcional na retirada e view `pedidos_retirada_api` |
+| `024_contrato_reagendamento.sql` | View `pedidos_reagendamento_api` |
+| `025_pedidos_decisoes_contrato.sql` | Atualização das views de pedidos e auditoria da efetivação da retirada |
 
 A tabela `candidatos` é criada pela migration `008_create_candidatos.sql`. O backend expõe o cadastro e a listagem por estudo em `POST` e `GET /studies/:studyId/candidates`, exigindo que o pesquisador autenticado seja proprietário do estudo.
 
@@ -81,7 +91,7 @@ As avaliações de elegibilidade usam `avaliacoes_elegibilidade`, criada pela mi
 
 ### Regras para criar migrations
 
-- Use o próximo número da sequência, com três dígitos (`016_create_...sql`).
+- Use o próximo número livre, com três dígitos (por exemplo, `026_...sql`).
 - **Nunca edite** uma migration que já foi aplicada em algum banco ou integrada à branch principal.
   Corrija com uma migration nova (`ALTER TABLE ...`).
 - Não use `BEGIN` nem `COMMIT` no arquivo: o script já controla a transação.
@@ -473,6 +483,7 @@ ligações.
 | Estudo | `criterios_elegibilidade` | Critérios de inclusão e exclusão de cada estudo. |
 | Estudo | `visitas_previstas` | Cronograma de visitas definido para o estudo (ordem e intervalo em dias). |
 | Estudo | `atividades_visita` | Atividades executadas em cada visita prevista. |
+| Estudo | `estudos_coordenadores` | Coordenadores vinculados a cada estudo, um registro por par estudo e coordenador. |
 | Recrutamento | `candidatos` | Pessoas avaliadas para entrar em um estudo, com ou sem conta de usuário. |
 | Recrutamento | `avaliacoes_elegibilidade` | Resultado da avaliação de cada candidato em cada critério. |
 | Recrutamento | `consentimentos` | Histórico de registro, recusa ou revogação do termo de consentimento. |
@@ -480,6 +491,8 @@ ligações.
 | Execução | `visitas` | Visitas agendadas e realizadas de cada participação. |
 | Execução | `resultados_avaliacao` | Valores registrados para cada atividade de uma visita. |
 | Execução | `solicitacoes_visita` | Pedidos de confirmação ou reagendamento de uma visita. |
+| Execução | `solicitacoes_retirada` | Pedido de retirada de uma participação, com motivo e data de processamento; no máximo um por participação. |
+| Execução | `aceites_participante` | Aceite do termo de acesso Mobile por conta, estudo e versão do termo, independente do consentimento do RF10. |
 | Auditoria | `auditoria` | Registro de ações dos usuários sobre as entidades do sistema. |
 
 ## 7. Valores de domínio
@@ -493,7 +506,7 @@ Os valores abaixo são validados por `CHECK` no banco e devem ser usados exatame
 | `usuarios.status` | `Ativo`, `Inativo` |
 | `estudos.tipo` | `Estudo observacional`, `Estudo longitudinal` |
 | `estudos.simbolo` | `moon`, `heart`, `activity` |
-| `estudos.status` | `Planejamento` (padrão), `Recrutamento`, `Execução`, `Encerrado` |
+| `estudos.status` | `planejamento` (padrão), `recrutamento`, `execução`, `encerrado` |
 | `criterios_elegibilidade.tipo` | `Inclusão`, `Exclusão` |
 | `candidatos.status_recrutamento` | `Novo`, `Em avaliação` (padrão), `Elegível`, `Inelegível`, `Incluído`, `Desistiu` |
 | `avaliacoes_elegibilidade.resultado` | `Atende`, `Não atende`, `Pendente` |

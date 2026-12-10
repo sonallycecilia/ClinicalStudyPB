@@ -1,0 +1,1 @@
+Arquivos de migration: 25 | registradas em schema_migrations: 25

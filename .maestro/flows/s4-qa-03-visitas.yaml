@@ -1,0 +1,31 @@
+# S4-QA-03, fluxo de visitas: próximas visitas da participação (GET /me/visits?scope=upcoming).
+# Roda duas vezes: depois do aceite e depois da reabertura. Só consulta, sem confirmar presença.
+# Fica separado dos outros fluxos para que uma falha nas visitas não esconda o resultado
+# da reabertura. Variáveis (passadas com -e): STUDY_TITLE, VISIT_NAME, SHOT.
+appId: com.anonymous.clinicalstudypb
+name: S4-QA-03 · próximas visitas
+tags:
+  - s4-qa-03
+---
+- runFlow: subflows/s4-qa-03-fechar-anr-sistema.yaml
+# Começa nos detalhes do estudo, onde os outros fluxos terminam.
+- runFlow:
+    when:
+      visible: "Voltar aos meus estudos"
+    commands:
+      - tapOn: "Voltar aos meus estudos"
+- extendedWaitUntil:
+    visible: "Meus Estudos Clínicos"
+    timeout: 20000
+- tapOn: "Visitas"
+- extendedWaitUntil:
+    visible: "Próximas visitas"
+    timeout: 20000
+# Espera a resposta da API: a visita da massa ou a mensagem de erro do app.
+- extendedWaitUntil:
+    visible: "Ver detalhes de ${VISIT_NAME}|.*formato inválido.*"
+    timeout: 30000
+- takeScreenshot: ${SHOT}
+- assertNotVisible: ".*formato inválido.*"
+- assertVisible: "Ver detalhes de ${VISIT_NAME}"
+- assertVisible: "${STUDY_TITLE}"

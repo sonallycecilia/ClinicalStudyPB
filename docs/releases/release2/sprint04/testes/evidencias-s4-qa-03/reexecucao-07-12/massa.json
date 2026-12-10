@@ -1,0 +1,17 @@
+{
+  "tag": "1796691849487-4a232b",
+  "apiUrl": "http://127.0.0.1:3100",
+  "participantUserId": "c7c42600-aa6f-4d6f-9073-6799b5f959ec",
+  "studyId": "c5790bb0-0bee-4984-8489-dd9fde45b179",
+  "studyTitle": "S4-QA-03 Estudo 1796691849487-4a232b",
+  "plannedVisitId": "d95f4f41-aad4-4d88-8338-2b57cc021a5b",
+  "plannedVisitName": "Visita inicial S4-QA-03 1796691849487-4a232b",
+  "candidateId": "cb6dacac-2e77-45b4-a26e-38d12df35db7",
+  "participationId": "35df992b-d1b2-4644-bc6a-946539ff304a",
+  "scheduledVisitId": "a1c03a20-ce9f-4abe-a42f-921340a8fd79",
+  "scheduledAt": "2026-12-14T13:00:00.000Z",
+  "consentVersion": "1.0",
+  "consentStateBefore": "pendente",
+  "rf10TermVersion": "termo-simulado-s4-qa-03-v1",
+  "createdAt": "2026-12-08T01:04:10.118Z"
+}

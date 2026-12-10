@@ -1,0 +1,9 @@
+S4-QA-03 · verificação pre · 2026-12-08T01:04:10.401Z
+OK    conta, candidato, participação e estudo ligados (1 linha(s))
+OK    conta Participante ativa (Participante/Ativo)
+OK    participação ativa no estudo (Ativo)
+OK    visita agendada pertence à participação preparada
+OK    visita Agendada no futuro (2026-12-14T13:00:00.000Z)
+OK    aceite do termo ainda pendente (nenhuma linha em aceites_participante) (0 linha(s))
+OK    nenhuma sessão aberta da conta antes do app (0 sessão(ões))
+RESULTADO: APROVADO
