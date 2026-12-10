@@ -111,6 +111,9 @@ const plannedVisit = await call('POST', `/studies/${study.id}/visits`, {
   expect: 201,
 });
 await call('PATCH', `/studies/${study.id}/status`, { token: researcherToken, body: { status: 'recrutamento' }, expect: 200 });
+// Desde b88197b, RF08–RF11 exigem o Coordenador vinculado ao estudo pelo Administrador (regra V4 do contrato S4-PO-01).
+const coordinatorUser = await call('GET', '/auth/me', { token: coordinatorToken, expect: 200 });
+await call('PUT', `/studies/${study.id}/coordinators/${coordinatorUser.id}`, { token: adminToken, expect: 200 });
 
 // 3. Candidato ligado à conta, avaliação Elegível, consentimento RF10 e inclusão.
 const candidate = await call('POST', `/studies/${study.id}/candidates`, {
