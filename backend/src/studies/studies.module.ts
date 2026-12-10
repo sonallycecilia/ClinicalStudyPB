@@ -9,6 +9,7 @@ import { CriteriaService } from './criteria.service.js';
 import { CandidatesController } from './candidates.controller.js';
 import { CandidatesService } from './candidates.service.js';
 import { StudiesController } from './studies.controller.js';
+import { AdminStudiesController } from './admin-studies.controller.js';
 import { StudiesService } from './studies.service.js';
 import { VisitsController } from './visits.controller.js';
 import { VisitsService } from './visits.service.js';
@@ -31,6 +32,7 @@ import {
   imports: [DatabaseModule, AuthModule, UsersModule],
   controllers: [
     StudiesController,
+    AdminStudiesController,
     CriteriaController,
     VisitsController,
     CandidatesController,

@@ -58,11 +58,27 @@ describe('Task 3209 — fluxo de acesso e usuários', () => {
     cy.location('pathname', { timeout: 10000 }).should('eq', '/coordenador/painel');
     cy.get('nav[aria-label="Menu do perfil Coordenador"]')
       .should('contain.text', 'Painel do coordenador')
+      .and('contain.text', 'Estudos vinculados')
       .and('contain.text', 'Candidatos e participantes')
       .and('contain.text', 'Visitas e avaliações')
       .and('contain.text', 'Reagendamentos')
-      .and('contain.text', 'Relatórios');
+      .and('contain.text', 'Relatórios')
+      .and('not.contain.text', 'Administração de usuários')
+      .and('not.contain.text', 'Coordenadores dos estudos');
+
+    // V4/S4-CONT-WEB1-01: o Coordenador consulta /estudos somente em leitura (sem cadastro de estudo).
     cy.visit('/estudos');
+    cy.location('pathname').should('eq', '/estudos');
+    cy.get('h1').should('contain.text', 'Estudos vinculados');
+    cy.contains('h2', 'Estudos sob sua coordenação').should('be.visible');
+    cy.contains('button', 'Cadastrar estudo').should('not.exist');
+
+    // Páginas de outros perfis continuam bloqueadas (RF01/V1 e RF03).
+    cy.visit('/usuarios');
+    cy.location('pathname').should('eq', '/403');
+    cy.visit('/administracao/coordenadores');
+    cy.location('pathname').should('eq', '/403');
+    cy.visit('/pesquisador/relatorios');
     cy.location('pathname').should('eq', '/403');
   });
 

@@ -7,7 +7,7 @@ ClinicalStudyPB · Release 2 · Sprint 4 · PO: Letícia · 02/12/2026
 ## Regras do coordenador
 
 > [!IMPORTANT]
-> **Vínculo aprovado.** O Administrador vincula o coordenador ao estudo. Para consultar dados ou efetivar uma ação, o coordenador deve estar ativo e vinculado ao estudo correspondente.
+> **Vínculo aprovado.** O Administrador vincula o coordenador ao estudo. Para consultar dados ou efetivar uma ação, o coordenador deve estar ativo e vinculado ao estudo correspondente. Se a conta for inativada, o vínculo é preservado até a substituição ou remoção pelo Administrador, mas não concede acesso. Os contratos de gestão do vínculo (`GET /admin/studies`, `/studies/{studyId}/coordinators` e `expectedCoordinatorId`) estão no [registro de implementação da contingência](cont-s4-contingencia-coordenador.md#registro-de-implementação--s4-cont-be-01-e-s4-cont-web1-01).
 >
 > **Cardinalidade V1:** cada estudo tem zero ou um Coordenador vigente; um Coordenador pode estar vinculado a vários estudos. Substituir ou remover o vínculo não apaga registros históricos do estudo nem mantém histórico de designações.
 >
@@ -169,7 +169,7 @@ O exemplo mostra os campos relevantes do item do estudo. Na integração, conser
 - **Titularidade.** Resolver a identidade pelo token. No POST, validar que a participação pertence à pessoa autenticada. Na web, o solicitante deve ser coordenador ativo vinculado ao estudo. Para a fase de escrita, consultar a [orientação central do coordenador](#regras-do-coordenador).
 - **Reenvio.** Admitir um único pedido pendente por participação. Se o mesmo POST chegar duas vezes, inclusive simultaneamente, devolver o mesmo pedido (`200` no reenvio). Se houver pedido pendente com motivo diferente, responder `409` e preservar o original. Repetir a efetivação do mesmo pedido devolve o resultado original, com a mesma data.
 - **Estado incompatível.** Se a participação já estiver retirada por RF16 ou concluída antes de processar um pedido pendente, responder `409` e preservar o histórico para conciliação. A web deve recarregar a situação atual.
-- **Autorização e erros.** Adotar o envelope existente (`codigo`, `mensagem`, `campo` quando aplicável). Usar `401` para sessão ausente/inválida, `403` para perfil sem permissão e a convenção existente de recurso indisponível para identificadores fora do escopo autorizado.
+- **Autorização e erros.** Adotar o envelope existente da API (`statusCode`, `message`, `error`); RF19–RF22 não emitem o campo opcional `code`, usado apenas por erros de domínio de outros endpoints. Usar `401` para sessão ausente/inválida e `403` para perfil sem permissão, conta inativa, fase não permitida ou estudo fora do vínculo do Coordenador. `404` indica estudo inexistente, pedido que não pertence ao estudo informado ou, no aplicativo, participação ou visita fora da conta autenticada.
 - **Persistência.** A efetivação atualiza pedido e participação na mesma transação, com a auditoria prevista em D04–D05. Uma falha reverte as alterações. Um segundo clique não cria outra retirada nem outro evento. O efeito sobre vagas e indicadores será especificado em RF21.
 
 ## 5. RF21 e RF22 · Regras aprovadas pelo PO

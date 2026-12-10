@@ -4,6 +4,7 @@ import { AppLayout } from './components/AppLayout';
 import { RequireAuth, RequireRole } from './components/ProtectedRoute';
 import { LoginPage } from './pages/LoginPage';
 import { UsersPage } from './pages/UsersPage';
+import { StudyCoordinatorsPage } from './pages/StudyCoordinatorsPage';
 import { StudiesPage } from './pages/StudiesPage';
 import { CandidateFormPage } from './pages/CandidateFormPage';
 import { ParticipantsPage } from './pages/ParticipantsPage';
@@ -27,6 +28,7 @@ function AppRoutes() {
       <Route element={<AppLayout />}>
         <Route element={<RequireRole />}>
           <Route path="/usuarios" element={<UsersPage />} />
+          <Route path="/administracao/coordenadores" element={<StudyCoordinatorsPage />} />
           <Route path="/estudos" element={<StudiesPage />} />
           <Route path="/pesquisador/relatorios" element={<ReportView />} />
           <Route path="/coordenador/painel" element={<CoordinatorDashboardPage />} />

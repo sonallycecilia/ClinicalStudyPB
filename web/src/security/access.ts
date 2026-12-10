@@ -1,5 +1,5 @@
 import type { UserRole } from '../types';
-import { UsersRound, FlaskConical, LayoutDashboard, Users, UserCheck, CalendarCheck, CalendarClock, FileText, } from 'lucide-react';
+import { UsersRound, UserCog, FlaskConical, LayoutDashboard, Users, UserCheck, CalendarCheck, CalendarClock, FileText, } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 export interface MenuItem {
@@ -12,9 +12,11 @@ export interface MenuItem {
 // Cada perfil enxerga somente as áreas implementadas para ele nesta versão.
 export const MENU_ITEMS: MenuItem[] = [
   { label: 'Administração de usuários', path: '/usuarios', icon: UsersRound, roles: ['Administrador'] },
+  { label: 'Coordenadores dos estudos', path: '/administracao/coordenadores', icon: UserCog, roles: ['Administrador'] },
   { label: 'Estudos clínicos', path: '/estudos', icon: FlaskConical, roles: ['Pesquisador'] },
   { label: 'Relatórios do estudo', path: '/pesquisador/relatorios', icon: FileText, roles: ['Pesquisador'] },
   { label: 'Painel do coordenador', path: '/coordenador/painel', icon: LayoutDashboard, roles: ['Coordenador'] },
+  { label: 'Estudos vinculados', path: '/estudos', icon: FlaskConical, roles: ['Coordenador'] },
   { label: 'Candidatos e participantes', path: '/coordenador/candidatos', icon: Users, roles: ['Coordenador'] },
   { label: 'Participantes incluídos', path: '/coordenador/participantes', icon: UserCheck, roles: ['Coordenador'] },
   { label: 'Visitas e avaliações', path: '/coordenador/visitas', icon: CalendarCheck, roles: ['Coordenador'] },
@@ -24,7 +26,8 @@ export const MENU_ITEMS: MenuItem[] = [
 
 const ROUTE_ACCESS: Record<string, UserRole[]> = {
   '/usuarios': ['Administrador'],
-  '/estudos': ['Pesquisador'],
+  '/administracao/coordenadores': ['Administrador'],
+  '/estudos': ['Pesquisador', 'Coordenador'],
   '/pesquisador/relatorios': ['Pesquisador'],
   '/coordenador/painel': ['Coordenador'],
   '/coordenador/candidatos': ['Coordenador'],

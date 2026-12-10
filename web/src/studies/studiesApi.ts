@@ -17,6 +17,13 @@ export interface Study {
   symbol: 'moon' | 'heart' | 'activity';
 }
 export type StudyInput = Pick<Study, 'title' | 'objective' | 'startDate' | 'endDate' | 'participantLimit' | 'participantsLinked'>;
+/** Erro da API de estudos com o status HTTP, para tratar 403/404 (vínculo revogado ou estudo fora do escopo). */
+export class StudiesApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = 'StudiesApiError';
+  }
+}
 export type AuthenticatedRequest = (path: string, options?: RequestInit) => Promise<Response>;
 
 async function studiesRequest<T>(request: AuthenticatedRequest, path: string, init: RequestInit = {}): Promise<T> {
@@ -26,11 +33,11 @@ async function studiesRequest<T>(request: AuthenticatedRequest, path: string, in
   } catch {
     throw new Error('Não foi possível conectar à API de estudos. Verifique se o backend está ligado.');
   }
-  if (response.status >= 500) throw new Error('Ocorreu um erro inesperado no servidor. Tente novamente em alguns instantes.');
+  if (response.status >= 500) throw new StudiesApiError('Ocorreu um erro inesperado no servidor. Tente novamente em alguns instantes.', response.status);
   if (!response.ok) {
     const body = await response.json().catch(() => null) as { message?: string | string[] } | null;
     const detail = Array.isArray(body?.message) ? body.message.join(' ') : body?.message;
-    throw new Error(detail || `Falha na API de estudos (HTTP ${response.status}).`);
+    throw new StudiesApiError(detail || `Falha na API de estudos (HTTP ${response.status}).`, response.status);
   }
   return await response.json() as T;
 }

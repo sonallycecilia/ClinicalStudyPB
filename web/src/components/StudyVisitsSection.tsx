@@ -534,8 +534,10 @@ function VisitFormDialog({ studyId, usedOrders, knownTypes, onClose, onSaved }: 
   );
 }
 
-function useStudyVisits(studyId: string) {
+function useStudyVisits(studyId: string, onAccessLost?: () => void) {
   const { request } = useAuth();
+  const accessLostRef = useRef(onAccessLost);
+  accessLostRef.current = onAccessLost;
   const [visits, setVisits] = useState<PlannedVisitWithActivities[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<VisitsApiError | null>(null);
@@ -553,6 +555,8 @@ function useStudyVisits(studyId: string) {
         if (!controller.signal.aborted) {
           setVisits([]);
           setLoadError(reason instanceof VisitsApiError ? reason : new VisitsApiError(UNEXPECTED_VISITS_LOAD_ERROR, true));
+          // 403 na leitura: o estudo saiu do escopo da conta (ex.: vínculo revogado); a página decide o descarte.
+          if (reason instanceof VisitsApiError && reason.status === 403) accessLostRef.current?.();
         }
       })
       .finally(() => {
@@ -568,8 +572,8 @@ function useStudyVisits(studyId: string) {
  * Visitas previstas do estudo, com suas atividades; em estudo encerrado (`readOnly`) o backend recusa novos cadastros.
  * `onChanged` avisa a página depois de cada gravação, para que a agenda (RF12) mostre nomes, ordem e atividades atuais.
  */
-export function StudyVisitsSection({ studyId, readOnly = false, onChanged }: { studyId: string; readOnly?: boolean; onChanged?: () => void }) {
-  const { visits, isLoading, loadError, reload } = useStudyVisits(studyId);
+export function StudyVisitsSection({ studyId, readOnly = false, readOnlyMessage = 'Estudo encerrado: as visitas podem ser consultadas, mas não é possível cadastrar novas.', onChanged, onAccessLost }: { studyId: string; readOnly?: boolean; readOnlyMessage?: string; onChanged?: () => void; onAccessLost?: () => void }) {
+  const { visits, isLoading, loadError, reload } = useStudyVisits(studyId, onAccessLost);
   // A agenda só é consultada quando o estudo aceita alterações: ela decide quais visitas recebem atividades (D09).
   const schedule = useScheduledVisits(readOnly ? '' : studyId);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -642,7 +646,7 @@ export function StudyVisitsSection({ studyId, readOnly = false, onChanged }: { s
         <h2 id="study-visits-title">Visitas previstas</h2>
         {!readOnly && <button className="button button-primary" type="button" disabled={isLoading || Boolean(loadError)} onClick={() => { setNotice(''); setIsFormOpen(true); }}>+ Cadastrar visita</button>}
       </div>
-      <p className="study-criteria-description">{readOnly ? 'Estudo encerrado: as visitas podem ser consultadas, mas não é possível cadastrar novas.' : 'Visitas do protocolo em ordem de execução, com as atividades realizadas em cada uma.'}</p>
+      <p className="study-criteria-description">{readOnly ? readOnlyMessage : 'Visitas do protocolo em ordem de execução, com as atividades realizadas em cada uma.'}</p>
       {notice && <div className="notice" role="status"><span>{notice}</span><button type="button" aria-label="Fechar aviso" onClick={() => setNotice('')}><X size={15} /></button></div>}
       {loadError && <div className="study-criteria-load-error">
         <p role="alert" className="form-error">{loadError.message}</p>

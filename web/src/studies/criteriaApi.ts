@@ -22,6 +22,8 @@ const CONNECTION_ERROR = 'Não foi possível conectar ao servidor. Verifique sua
 /** Erro com mensagem própria para o usuário; `retryable` indica se repetir a chamada pode resolver. */
 export class CriteriaApiError extends Error {
   readonly retryable: boolean;
+  /** Status HTTP da resposta, quando houve resposta (403 em leitura = perda de acesso ao estudo). */
+  status?: number;
 
   constructor(message: string, retryable: boolean) {
     super(message);
@@ -82,7 +84,9 @@ async function criteriaRequest(request: AuthenticatedRequest, path: string, init
   }
   if (!response.ok) {
     const body = await response.json().catch(() => null) as { message?: unknown } | null;
-    throw errorFromResponse(response.status, body?.message, texts);
+    const error = errorFromResponse(response.status, body?.message, texts);
+    error.status = response.status;
+    throw error;
   }
   return await response.json().catch(() => null);
 }

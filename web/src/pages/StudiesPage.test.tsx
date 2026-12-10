@@ -18,7 +18,8 @@ vi.mock('../auth/AuthContext', () => ({
   useAuth: mockUseAuth,
 }));
 
-vi.mock('../studies/studiesApi', () => ({
+vi.mock('../studies/studiesApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../studies/studiesApi')>()),
   studiesApi: {
     list: mockList,
     detail: mockDetail,

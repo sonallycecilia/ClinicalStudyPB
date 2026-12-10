@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -79,6 +80,24 @@ const bodyValidationPipe = new ValidationPipe({
   forbidNonWhitelisted: true,
 });
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Controle otimista (RF01/V1): `none` = sem vínculo esperado; ausente = sem verificação (compatibilidade). */
+const EXPECTED_COORDINATOR_QUERY = {
+  name: 'expectedCoordinatorId',
+  required: false,
+  description: 'Vínculo que o cliente considera vigente: UUID do Coordenador ou "none" para ausência de vínculo. Se divergir do vínculo vigente, a API responde 409 sem alterar dados. Omitido, não há verificação.',
+  schema: { type: 'string', example: 'none' },
+};
+
+export function parseExpectedCoordinator(value?: string): string | null | undefined {
+  if (value === undefined) return undefined;
+  const normalized = value.trim();
+  if (normalized.toLowerCase() === 'none') return null;
+  if (UUID_PATTERN.test(normalized)) return normalized.toLowerCase();
+  throw new BadRequestException('expectedCoordinatorId deve ser um UUID ou "none".');
+}
+
 @Controller('studies/:studyId')
 @UseGuards(AccessTokenGuard, RolesGuard)
 @Roles('Pesquisador', 'Coordenador')
@@ -115,8 +134,9 @@ export class ParticipantVisitsController {
   @ApiOperation({ summary: 'Atribuir ou substituir o Coordenador de um estudo' })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
   @ApiParam({ name: 'coordinatorId', description: 'UUID do Coordenador ativo.', format: 'uuid' })
+  @ApiQuery(EXPECTED_COORDINATOR_QUERY)
   @ApiOkResponse({ description: 'Vínculo atribuído ou substituído atomicamente.', type: StudyCoordinatorResponseDto })
-  @ApiBadRequestResponse({ description: 'ID inválido, perfil diferente de Coordenador ou conta inativa.', type: ApiErrorResponseDto })
+  @ApiBadRequestResponse({ description: 'ID ou expectedCoordinatorId inválido, perfil diferente de Coordenador ou conta inativa.', type: ApiErrorResponseDto })
   @ApiUnauthorizedResponse({ description: 'Sessão ausente, inválida ou expirada.', type: ApiErrorResponseDto })
   @ApiForbiddenResponse({ description: 'Somente Administradores podem gerenciar vínculos.', type: ApiErrorResponseDto })
   @ApiNotFoundResponse({
@@ -124,18 +144,20 @@ export class ParticipantVisitsController {
     type: ApiErrorResponseDto,
   })
   @ApiConflictResponse({
-    description: 'Outra alteração do vínculo está em andamento ou existem dados legados ambíguos.',
+    description: 'Outra alteração do vínculo está em andamento, o vínculo vigente difere de expectedCoordinatorId ou existem dados legados ambíguos.',
     type: ApiErrorResponseDto,
   })
   assignCoordinator(
     @Param('studyId', new ParseUUIDPipe()) studyId: string,
     @Param('coordinatorId', new ParseUUIDPipe()) coordinatorId: string,
     @Req() request: AuthenticatedRequest,
+    @Query('expectedCoordinatorId') expectedCoordinatorId?: string,
   ) {
     return this.participantVisitsService.assignCoordinator(
       studyId,
       coordinatorId,
       request.user!.sub,
+      parseExpectedCoordinator(expectedCoordinatorId),
     );
   }
 
@@ -143,25 +165,28 @@ export class ParticipantVisitsController {
   @Roles('Administrador')
   @ApiOperation({ summary: 'Remover o vínculo de Coordenador de um estudo' })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
+  @ApiQuery(EXPECTED_COORDINATOR_QUERY)
   @ApiOkResponse({
     description: 'Vínculo removido; os registros históricos do estudo são preservados.',
     type: StudyCoordinatorResponseDto,
   })
-  @ApiBadRequestResponse({ description: 'O parâmetro studyId não é um UUID válido.', type: ApiErrorResponseDto })
+  @ApiBadRequestResponse({ description: 'studyId ou expectedCoordinatorId inválido.', type: ApiErrorResponseDto })
   @ApiUnauthorizedResponse({ description: 'Sessão ausente, inválida ou expirada.', type: ApiErrorResponseDto })
   @ApiForbiddenResponse({ description: 'Somente Administradores podem remover vínculos.', type: ApiErrorResponseDto })
   @ApiNotFoundResponse({ description: 'Estudo não encontrado.', type: ApiErrorResponseDto })
   @ApiConflictResponse({
-    description: 'Outra alteração do vínculo está em andamento ou existem dados legados ambíguos.',
+    description: 'Outra alteração do vínculo está em andamento, o vínculo vigente difere de expectedCoordinatorId ou existem dados legados ambíguos.',
     type: ApiErrorResponseDto,
   })
   removeStudyCoordinator(
     @Param('studyId', new ParseUUIDPipe()) studyId: string,
     @Req() request: AuthenticatedRequest,
+    @Query('expectedCoordinatorId') expectedCoordinatorId?: string,
   ) {
     return this.participantVisitsService.removeStudyCoordinator(
       studyId,
       request.user!.sub,
+      parseExpectedCoordinator(expectedCoordinatorId),
     );
   }
 
