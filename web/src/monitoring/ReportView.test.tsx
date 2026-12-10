@@ -113,4 +113,18 @@ describe('ReportView — relatório por estudo (S4-W2-02)', () => {
     expect(within(screen.getByLabelText('Estudo')).queryByRole('option', { name: 'Em planejamento' })).toBeNull();
     expect(request.mock.calls.some(([path]) => path === '/studies/acompanhamento')).toBe(false);
   });
+  it('vínculo revogado com a sessão aberta: descarta o relatório, atualiza a lista de estudos e abre o próximo autorizado', async () => {
+    let revoked = false;
+    request.mockImplementation(async (path: string) => {
+      if (path === '/studies/acompanhamento') return json(200, revoked ? [followUp[1]] : followUp);
+      if (path === '/studies/s1/report') { revoked = true; return json(403, { message: 'Acesso negado.' }); }
+      if (path === '/studies/s2/report') return json(200, emptyReportWire('s2'));
+      throw new Error(`Requisição inesperada: ${path}`);
+    });
+    renderView('?studyId=s1');
+    expect(await screen.findByRole('heading', { name: 'Relatório do estudo — Pressão arterial' })).toBeTruthy();
+    expect(screen.queryByText('Relatório do estudo — Qualidade do sono')).toBeNull();
+    expect(screen.getByLabelText('URL').textContent).not.toContain('s1');
+    expect(request.mock.calls.filter(([path]) => path === '/studies/acompanhamento')).toHaveLength(2);
+  });
 });

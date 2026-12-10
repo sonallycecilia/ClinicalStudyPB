@@ -1,9 +1,11 @@
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Printer } from 'lucide-react';
 import { formatDateTime } from '../participants/apiErrors';
 import { formatRate, NO_INCLUDED_LABEL } from './format';
 import { monitoringApi, type StudyReport } from './monitoringApi';
 import { resolveStudyId, StudyPicker } from './StudyPicker';
+import { ACCESS_REVOKED_MESSAGE, isAccessDenied, useAccessRevocation } from './useAccessRevocation';
 import { useMonitoringStudies } from './useMonitoringStudies';
 import { useStudyResource } from './useStudyResource';
 
@@ -48,9 +50,21 @@ function ReportDocument({ report }: { report: StudyReport }) {
 /** Relatório por estudo (RF22) para Coordenador e Pesquisador, com impressão do navegador (Salvar como PDF). */
 export function ReportView() {
   const [params, setParams] = useSearchParams();
+  const [refreshStudiesAfterClear, setRefreshStudiesAfterClear] = useState(false);
   const studies = useMonitoringStudies();
   const studyId = resolveStudyId(studies.state, params.get('studyId'));
   const { state, reload } = useStudyResource(monitoringApi.getReport, studyId || null);
+  // Vínculo revogado com a sessão aberta: descarta o relatório anterior, limpa o estudo da URL e atualiza a lista.
+  const handleAccessDenied = useCallback(() => {
+    setParams((current) => { const next = new URLSearchParams(current); next.delete('studyId'); return next; }, { replace: true });
+    setRefreshStudiesAfterClear(true);
+  }, [setParams]);
+  useEffect(() => {
+    if (!refreshStudiesAfterClear || params.has('studyId')) return;
+    setRefreshStudiesAfterClear(false);
+    studies.reload();
+  }, [refreshStudiesAfterClear, params, studies.reload]);
+  useAccessRevocation(state.status === 'error' && isAccessDenied(state.httpStatus), studyId, handleAccessDenied);
   const select = (id: string) => setParams((current) => { const next = new URLSearchParams(current); next.set('studyId', id); return next; }, { replace: true });
 
   return <div className="coord-page coord-reports-page">
@@ -60,6 +74,7 @@ export function ReportView() {
     </div>
     <div className="page-content-offset">
       <StudyPicker studies={studies.state} value={studyId} onChange={select} onRetry={studies.reload} />
+      {state.status === 'error' && isAccessDenied(state.httpStatus) && <p role="status" className="coord-help-copy">{ACCESS_REVOKED_MESSAGE}</p>}
       {state.status === 'loading' && <p role="status">Consultando relatório…</p>}
       {state.status === 'error' && <div role="alert" className="monitoring-error"><span>{state.message}</span><button type="button" className="button button-outline" onClick={reload}>Tentar novamente</button></div>}
       {state.status === 'ready' && <ReportDocument report={state.data} />}

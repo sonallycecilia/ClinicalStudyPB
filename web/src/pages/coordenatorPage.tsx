@@ -20,6 +20,7 @@ import { ParticipantFlowSelector, useParticipantFlow } from '../participants/Par
 import { useStudyCandidates, type StudyCandidatesState } from '../candidates/useStudyCandidates';
 import { useCandidateListStudies } from '../candidates/useCandidateListStudies';
 import type { CandidateStudiesState } from '../candidates/CandidateForm';
+import { ACCESS_REVOKED_MESSAGE, isAccessDenied, useAccessRevocation } from '../monitoring/useAccessRevocation';
 import { isStudyWritable, useFollowUpStudies, type FollowUpStudy } from '../participants/followUpStudies';
 import { visitsApi } from '../studies/visitsApi';
 import { ScheduleVisitForm } from '../visits/ScheduleVisitForm';
@@ -212,9 +213,11 @@ function DashboardMonitoring() {
   const studies = useMonitoringStudies();
   const [chosen, setChosen] = useState('');
   const studyId = resolveStudyId(studies.state, chosen);
+  // Vínculo revogado com a sessão aberta: descarta a escolha e atualiza a lista de estudos autorizados.
+  const revoked = useCallback(() => { setChosen(''); studies.reload(); }, [studies.reload]);
   return <section className="coord-panel monitoring-dashboard" aria-label="Acompanhamento do estudo">
     <StudyPicker studies={studies.state} value={studyId} onChange={setChosen} onRetry={studies.reload} />
-    <IndicatorsPanel studyId={studyId} />
+    <IndicatorsPanel studyId={studyId} onAccessDenied={revoked} />
     {studyId && <PendingRequestsPreview studyId={studyId} />}
   </section>;
 }
@@ -491,6 +494,15 @@ export function CoordinatorVisitsPage() {
       setParams((current) => { const next = new URLSearchParams(current); next.delete('studyId'); next.delete('participationId'); return next; }, { replace: true });
     }
   }, [studies.status, options, requestedStudyId, setParams]);
+  // Vínculo revogado com a sessão aberta: fecha o formulário, limpa o estudo da URL e atualiza a lista de estudos.
+  const reloadFollowUp = followUp.reload;
+  const handleAccessDenied = useCallback(() => {
+    setShowNew(false); setActive(null);
+    setParams((current) => { const next = new URLSearchParams(current); next.delete('studyId'); next.delete('participationId'); return next; }, { replace: true });
+    reloadFollowUp();
+    setNotice(ACCESS_REVOKED_MESSAGE);
+  }, [setParams, reloadFollowUp]);
+  useAccessRevocation(agenda.state.status === 'error' && isAccessDenied(agenda.state.httpStatus), studyId, handleAccessDenied);
   const visits = agenda.state.status === 'ready' ? agenda.state.visits : [];
   const visible = visits.filter((visit) => visit.participantName.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())
     && (statusFilter === ALL_VISIT_STATUSES || visit.status === statusFilter));
@@ -569,7 +581,7 @@ export function CoordinatorReschedulesPage() {
       <p className="coord-help-copy">Pedidos de reagendamento e de retirada enviados pelos participantes no aplicativo.</p>
       <ParticipantFlowSelector flow={flow} />
       {studyId
-        ? <RequestsPanel key={studyId} studyId={studyId} {...(participant ? { participationId: participant.participationId } : {})} writable={writable} />
+        ? <RequestsPanel key={studyId} studyId={studyId} {...(participant ? { participationId: participant.participationId } : {})} writable={writable} onAccessDenied={flow.handleAccessDenied} />
         : <p role="status">Selecione um estudo para ver os pedidos pendentes.</p>}
     </div>
   </div>;

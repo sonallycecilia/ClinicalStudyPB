@@ -60,6 +60,27 @@ describe('IndicatorsPanel — seis indicadores (S4-W2-01)', () => {
     expect(screen.queryAllByRole('article')).toHaveLength(0);
   });
 
+  it('avisa o hospedeiro uma única vez quando o acesso ao estudo é negado (vínculo revogado)', async () => {
+    request.mockResolvedValue(json(403, { message: 'x' }));
+    const onAccessDenied = vi.fn();
+    render(<IndicatorsPanel studyId="s1" onAccessDenied={onAccessDenied} />);
+    await screen.findByRole('alert');
+    expect(onAccessDenied).toHaveBeenCalledTimes(1);
+    expect(onAccessDenied).toHaveBeenCalledWith('s1');
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+    await screen.findByRole('alert');
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(onAccessDenied).toHaveBeenCalledTimes(1);
+  });
+
+  it('não trata falha de servidor como revogação de acesso', async () => {
+    request.mockResolvedValue(json(500, { message: 'x' }));
+    const onAccessDenied = vi.fn();
+    render(<IndicatorsPanel studyId="s1" onAccessDenied={onAccessDenied} />);
+    await screen.findByRole('alert');
+    expect(onAccessDenied).not.toHaveBeenCalled();
+  });
+
   it('troca de estudo consulta o novo estudo e exibe os dados dele', async () => {
     request.mockImplementation(async (path?: string) => (path ?? '').includes('/s2/')
       ? json(200, dashboardWire('s2', { candidateCount: 1, includedCount: 0, availableSlots: 3, completedVisitCount: 0, pendingVisitCount: 0, withdrawalRatePercent: null }))

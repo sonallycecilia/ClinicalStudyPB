@@ -5,7 +5,7 @@ import { scheduledVisitsApi, ScheduledVisitsApiError, SCHEDULED_VISITS_LOAD_ERRO
 export type ScheduledVisitsState =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'error'; message: string }
+  | { status: 'error'; message: string; httpStatus?: number | undefined }
   | { status: 'ready'; visits: ScheduledVisit[] };
 
 /** Agenda (E03) de um estudo por vez, como prevê o contrato. */
@@ -22,7 +22,9 @@ export function useScheduledVisits(studyId: string) {
       .then((visits) => { if (!controller.signal.aborted) setState({ status: 'ready', visits }); })
       .catch((reason: unknown) => {
         if (controller.signal.aborted) return;
-        setState({ status: 'error', message: reason instanceof ScheduledVisitsApiError ? reason.message : SCHEDULED_VISITS_LOAD_ERROR });
+        setState(reason instanceof ScheduledVisitsApiError
+          ? { status: 'error', message: reason.message, httpStatus: reason.status }
+          : { status: 'error', message: SCHEDULED_VISITS_LOAD_ERROR });
       });
     return () => controller.abort();
   }, [request, studyId, attempt]);

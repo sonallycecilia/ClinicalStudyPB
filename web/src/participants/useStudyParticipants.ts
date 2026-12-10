@@ -6,7 +6,7 @@ export type StudyParticipantsState =
   | { status: 'idle' }
   | { status: 'loading' }
   | { status: 'ready'; participants: readonly Participant[] }
-  | { status: 'error'; message: string };
+  | { status: 'error'; message: string; httpStatus?: number | undefined };
 
 /** null/'' aguarda a escolha do estudo. Nunca exibe a lista do estudo anterior durante a troca. */
 export function useStudyParticipants(studyId: string | null, query: ParticipantsByStudyQuery = participantsApi.listByStudy) {
@@ -25,7 +25,9 @@ export function useStudyParticipants(studyId: string | null, query: Participants
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        setResult({ studyId: key, state: { status: 'error', message: error instanceof ParticipantsApiError ? error.message : PARTICIPANTS_ERROR_MESSAGE } });
+        setResult({ studyId: key, state: error instanceof ParticipantsApiError
+          ? { status: 'error', message: error.message, httpStatus: error.status }
+          : { status: 'error', message: PARTICIPANTS_ERROR_MESSAGE } });
       });
     return () => controller.abort();
   }, [request, key, query, attempt]);

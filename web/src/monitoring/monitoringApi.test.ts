@@ -71,6 +71,11 @@ describe('pedidos pendentes (RF19/RF20)', () => {
     ]);
   });
 
+  it('aceita reagendamento sem data sugerida (suggestedDate nula, como no DTO do backend)', async () => {
+    const request = vi.fn(async (path: string) => json(200, path.includes('reschedule') ? [rescheduleWire(81, { suggestedDate: null })] : []));
+    await expect(listPendingRequests(request, 's1')).resolves.toEqual([{ ...reschedule, suggestedDate: null }]);
+  });
+
   it('devolve lista vazia, ignora pedidos que não estão pendentes e rejeita formatos inválidos', async () => {
     await expect(listPendingRequests(vi.fn().mockResolvedValue(json(200, [])), 's1')).resolves.toEqual([]);
     const mixed = vi.fn(async (path: string) => json(200, path.includes('reschedule') ? [rescheduleWire(1, { requestStatus: 'Aceita' }), rescheduleWire(2)] : []));
