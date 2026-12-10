@@ -23,7 +23,7 @@ Também em 06/12, o DV-01 foi fechado adotando como referência o contrato de ac
 | Código testado | commit `958a006`, igual ao `origin/main` na hora dos testes (`git diff HEAD origin/main` vazio) |
 | Reexecução | 06/12/2026, commit `43996ef` (branch `feature/QA-zeton`, com a `feature/4130-editar-visita-atividades` integrada). Ver seção 13. |
 
-A task tem código S3C por ter vindo da Sprint 3, mas foi planejada e executada na Sprint 4, como está no [plano da Sprint 4](../plano-sprint4-release2.md).
+A task tem código S3C por ter vindo da Sprint 3, mas foi planejada e executada na Sprint 4, como está no [plano da Sprint 4](../planejamento.md).
 
 ## 2. Objetivo
 
@@ -41,7 +41,7 @@ Também testei os outros perfis, já que a task pede os resultados separados por
 
 | Documento | Para que usei |
 |---|---|
-| [Plano da Sprint 4](../plano-sprint4-release2.md) | Definição da task, do PBI S3C-PBI02 e do aceite P06. |
+| [Plano da Sprint 4](../planejamento.md) | Definição da task, do PBI S3C-PBI02 e do aceite P06. |
 | [Especificação de contratos e aceite da PO](../especificacao-de-contratos-e-aceite-po-sc3.md) | Exemplos de `GET /studies/7/visits`, `PATCH /studies/7/visits/31` e `POST .../activities`; ata D01 a D10. |
 | [Ambiguidades do contrato da AB 4128](../4128-ambiguidades-contrato.md) | Item A01, sobre a falta de vínculo entre Coordenador e estudo. |
 | [Matriz de acesso RF12–RF18](../../Sprint03/matriz-acesso-e-identificacao-participante-rf12-rf18.md) | Regras C1 e C2, decisões D-01 a D-13 da Sprint 3 e limitação L-02. |

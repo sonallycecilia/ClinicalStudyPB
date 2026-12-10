@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { CalendarClock, X } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
-import { ORDER_CONFLICT, UNEXPECTED_VISITS_LOAD_ERROR, VisitsApiError, listVisitsWithActivities, savePlannedVisit } from '../studies/visitsApi';
-import type { PlannedVisitInput, PlannedVisitWithActivities, VisitActivityInput } from '../studies/visitsApi';
+import { ORDER_CONFLICT, UNEXPECTED_VISITS_LOAD_ERROR, UNEXPECTED_VISITS_SAVE_ERROR, VisitsApiError, listVisitsWithActivities, savePlannedVisit, visitsApi } from '../studies/visitsApi';
+import type { PlannedVisit, PlannedVisitInput, PlannedVisitUpdate, PlannedVisitWithActivities, VisitActivityInput } from '../studies/visitsApi';
 import { useScheduledVisits } from '../visits/useScheduledVisits';
 
 // Mesmos limites do CreatePlannedVisitRequestDto e do CreateVisitActivityRequestDto no backend.
@@ -246,6 +246,141 @@ function AddActivityDialog({ studyId, visit, knownTypes, onClose, onSaved }: Add
   );
 }
 
+function toVisitForm(visit: PlannedVisit): VisitForm {
+  return {
+    name: visit.name,
+    order: String(visit.order),
+    intervalDays: visit.intervalDays === null ? '' : String(visit.intervalDays),
+    description: visit.description ?? '',
+  };
+}
+
+/** Somente os campos que diferem do que está gravado; a ordem não é enviada quando está bloqueada. */
+function changedFields(form: VisitForm, visit: PlannedVisit, orderLocked: boolean): PlannedVisitUpdate {
+  const input = toVisitInput(form);
+  const changes: PlannedVisitUpdate = {};
+  if (input.name !== visit.name) changes.name = input.name;
+  if (!orderLocked && input.order !== visit.order) changes.order = input.order;
+  if (input.intervalDays !== visit.intervalDays) changes.intervalDays = input.intervalDays;
+  if (input.description !== visit.description) changes.description = input.description;
+  return changes;
+}
+
+const NO_CHANGES = 'Nenhum campo foi alterado.';
+
+interface EditVisitDialogProps {
+  studyId: string;
+  visit: PlannedVisitWithActivities;
+  /** Ordens das outras visitas do estudo. */
+  usedOrders: number[];
+  /** Motivo do bloqueio da ordem (D09); `null` quando a ordem pode ser alterada. */
+  orderLockReason: string | null;
+  /** `changed` indica que a API pode ter gravado ou recusado algo, para atualizar a listagem. */
+  onClose: (changed: boolean) => void;
+  onSaved: (visit: PlannedVisit) => void;
+}
+
+/**
+ * S3C-W1-03 — edita uma visita prevista gravada (PATCH .../visits/:visitId), partindo dos dados persistidos.
+ * Em caso de erro, o formulário mantém o que foi digitado; as atividades aparecem somente para consulta.
+ */
+function EditVisitDialog({ studyId, visit, usedOrders, orderLockReason, onClose, onSaved }: EditVisitDialogProps) {
+  const { request } = useAuth();
+  const [form, setForm] = useState<VisitForm>(() => toVisitForm(visit));
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [submitError, setSubmitError] = useState<VisitsApiError | null>(null);
+  const [noChanges, setNoChanges] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const savingRef = useRef(false);
+  const orderLocked = orderLockReason !== null;
+  const titleId = `study-visit-edit-title-${visit.id}`;
+
+  function updateForm<K extends keyof VisitForm>(key: K, value: VisitForm[K]) {
+    const next = { ...form, [key]: value };
+    setForm(next);
+    setNoChanges(false);
+    const message = visitFieldError(key, next, usedOrders);
+    setErrors((current) => {
+      if (!(key in current)) return current;
+      const rest = Object.fromEntries(Object.entries(current).filter(([field]) => field !== key));
+      return message ? { ...rest, [key]: message } : rest;
+    });
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (savingRef.current) return;
+    const validation = validateVisit(orderLocked ? { ...form, order: String(visit.order) } : form, usedOrders);
+    setErrors(validation);
+    if (Object.keys(validation).length > 0) return;
+    const changes = changedFields(form, visit, orderLocked);
+    if (Object.keys(changes).length === 0) return setNoChanges(true);
+
+    savingRef.current = true;
+    setIsSaving(true);
+    setSubmitError(null);
+    try {
+      const updated = await visitsApi.update(request, studyId, visit.id, changes);
+      onSaved(updated);
+    } catch (reason) {
+      const error = reason instanceof VisitsApiError ? reason : new VisitsApiError(UNEXPECTED_VISITS_SAVE_ERROR, true);
+      setSubmitError(error);
+      setErrors(Object.fromEntries(Object.entries(error.fieldErrors).filter(([field]) => (VISIT_FIELDS as string[]).includes(field))));
+    } finally {
+      savingRef.current = false;
+      setIsSaving(false);
+    }
+  }
+
+  function close() {
+    // Uma recusa pode indicar que a visita foi agendada ou alterada depois da consulta: a listagem é conferida de novo.
+    if (!isSaving) onClose(submitError !== null);
+  }
+
+  return (
+    <div className="study-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
+      <section className="study-form-panel study-visit-form-panel" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <div className="study-form-heading">
+          <h2 id={titleId}>Editar visita prevista</h2>
+        </div>
+        <form className="study-form" noValidate onSubmit={(event) => void submit(event)}>
+          <div className="study-visit-fields">
+            <VisitField label="Nome da visita" required error={errors.name} hint={`Máximo de ${MAX_NAME_LENGTH} caracteres.`}>
+              <input value={form.name} onChange={(event) => updateForm('name', event.target.value)} aria-invalid={Boolean(errors.name)} disabled={isSaving} required />
+            </VisitField>
+            <VisitField label="Ordem" required error={errors.order} hint={orderLockReason ?? 'Posição da visita no estudo.'}>
+              <input type="text" inputMode="numeric" value={form.order} onChange={(event) => updateForm('order', event.target.value)} aria-invalid={Boolean(errors.order)} disabled={isSaving || orderLocked} required />
+            </VisitField>
+            <VisitField label="Intervalo (dias)" error={errors.intervalDays} hint="Opcional. Dias após a visita anterior.">
+              <input type="text" inputMode="numeric" value={form.intervalDays} onChange={(event) => updateForm('intervalDays', event.target.value)} placeholder="Ex.: 14" aria-invalid={Boolean(errors.intervalDays)} disabled={isSaving} />
+            </VisitField>
+          </div>
+          <VisitField label="Descrição da visita" error={errors.description} hint={`Opcional. Máximo de ${MAX_DESCRIPTION_LENGTH} caracteres.`}>
+            <textarea className="study-visit-textarea" value={form.description} onChange={(event) => updateForm('description', event.target.value)} aria-invalid={Boolean(errors.description)} disabled={isSaving} />
+          </VisitField>
+
+          <section className="study-visit-activities" aria-labelledby={`${titleId}-activities`}>
+            <div className="study-criteria-group-heading">
+              <h3 id={`${titleId}-activities`}>Atividades da visita</h3>
+              <span className="study-status status-planejamento">{activitiesLabel(visit.activities.length)}</span>
+            </div>
+            <ActivitiesList visit={visit} />
+          </section>
+
+          {noChanges && <p role="status" className="study-field-hint">{NO_CHANGES}</p>}
+          {submitError && <div className="study-criteria-load-error">
+            <p role="alert" className="form-error">{submitError.message}</p>
+          </div>}
+          <div className="study-form-actions">
+            <button className="button button-outline" type="button" onClick={close} disabled={isSaving}>Cancelar</button>
+            <button className="button button-primary" type="submit" disabled={isSaving}>{isSaving ? 'Salvando...' : submitError?.retryable ? 'Tentar novamente' : 'Salvar alterações'}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
+
 interface VisitFormDialogProps {
   studyId: string;
   usedOrders: number[];
@@ -429,18 +564,47 @@ function useStudyVisits(studyId: string) {
   return { visits, isLoading, loadError, reload: () => setLoadAttempt((attempt) => attempt + 1) };
 }
 
-/** Visitas previstas do estudo, com suas atividades; em estudo encerrado (`readOnly`) o backend recusa novos cadastros. */
-export function StudyVisitsSection({ studyId, readOnly = false }: { studyId: string; readOnly?: boolean }) {
+/**
+ * Visitas previstas do estudo, com suas atividades; em estudo encerrado (`readOnly`) o backend recusa novos cadastros.
+ * `onChanged` avisa a página depois de cada gravação, para que a agenda (RF12) mostre nomes, ordem e atividades atuais.
+ */
+export function StudyVisitsSection({ studyId, readOnly = false, onChanged }: { studyId: string; readOnly?: boolean; onChanged?: () => void }) {
   const { visits, isLoading, loadError, reload } = useStudyVisits(studyId);
   // A agenda só é consultada quando o estudo aceita alterações: ela decide quais visitas recebem atividades (D09).
   const schedule = useScheduledVisits(readOnly ? '' : studyId);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [activityVisitId, setActivityVisitId] = useState<string | null>(null);
+  const [editVisitId, setEditVisitId] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const knownTypes = [...new Set(visits.flatMap((visit) => visit.activities.map((activity) => activity.type)))];
   const activityVisit = visits.find((visit) => visit.id === activityVisitId);
-  // Qualquer agendamento, em qualquer situação, bloqueia as atividades da visita prevista.
+  const editVisit = visits.find((visit) => visit.id === editVisitId);
+  // Qualquer agendamento, em qualquer situação, bloqueia as atividades e a ordem da visita prevista (D09).
   const scheduledVisitIds = schedule.state.status === 'ready' ? new Set(schedule.state.visits.map((item) => item.plannedVisitId)) : null;
+
+  function orderLockReason(visitId: string): string | null {
+    if (schedule.state.status === 'error') return 'Não foi possível verificar os agendamentos: a ordem não pode ser alterada até a verificação.';
+    if (!scheduledVisitIds) return 'Verificando agendamentos: a ordem fica bloqueada até a verificação.';
+    return scheduledVisitIds.has(visitId) ? 'Visita com agendamento: a ordem não pode ser alterada.' : null;
+  }
+
+  function openEditForm(visitId: string) {
+    setNotice('');
+    setEditVisitId(visitId);
+  }
+
+  function closeEditForm(changed: boolean) {
+    setEditVisitId(null);
+    if (changed) { reload(); schedule.reload(); }
+  }
+
+  // Recarrega visitas e atividades: ao reabrir, o formulário parte do que ficou gravado.
+  function finishEdit(updated: PlannedVisit) {
+    setNotice(`Visita ${updated.name} atualizada com sucesso.`);
+    setEditVisitId(null);
+    reload();
+    onChanged?.();
+  }
 
   function closeForm(saved: boolean) {
     setIsFormOpen(false);
@@ -451,6 +615,7 @@ export function StudyVisitsSection({ studyId, readOnly = false }: { studyId: str
     setIsFormOpen(false);
     setNotice('Visita cadastrada com sucesso.');
     reload();
+    onChanged?.();
   }
 
   function openActivityForm(visitId: string) {
@@ -468,6 +633,7 @@ export function StudyVisitsSection({ studyId, readOnly = false }: { studyId: str
     setNotice(activityVisit ? `Atividade adicionada à visita ${activityVisit.name}.` : 'Atividade adicionada com sucesso.');
     setActivityVisitId(null);
     reload();
+    onChanged?.();
   }
 
   return (
@@ -494,11 +660,11 @@ export function StudyVisitsSection({ studyId, readOnly = false }: { studyId: str
             <p className="study-visit-interval"><CalendarClock size={13} /> {intervalLabel(visit.intervalDays)}</p>
             {visit.description && <p className="study-visit-description">{visit.description}</p>}
             <ActivitiesList visit={visit} />
-            {!readOnly && scheduledVisitIds && (scheduledVisitIds.has(visit.id)
-              ? <p className="study-field-hint">Visita com agendamento: as atividades não podem ser alteradas.</p>
-              : <div className="study-form-actions study-visit-add-activity">
-                <button className="button button-outline" type="button" aria-label={`Adicionar atividade à visita ${visit.name}`} onClick={() => openActivityForm(visit.id)}>+ Adicionar atividade</button>
-              </div>)}
+            {!readOnly && scheduledVisitIds?.has(visit.id) && <p className="study-field-hint">Visita com agendamento: as atividades não podem ser alteradas.</p>}
+            {!readOnly && <div className="study-form-actions study-visit-add-activity">
+              <button className="button button-outline" type="button" aria-label={`Editar visita ${visit.name}`} onClick={() => openEditForm(visit.id)}>Editar visita</button>
+              {scheduledVisitIds && !scheduledVisitIds.has(visit.id) && <button className="button button-outline" type="button" aria-label={`Adicionar atividade à visita ${visit.name}`} onClick={() => openActivityForm(visit.id)}>+ Adicionar atividade</button>}
+            </div>}
           </article>
         </li>)}
       </ol>}
@@ -512,6 +678,14 @@ export function StudyVisitsSection({ studyId, readOnly = false }: { studyId: str
         knownTypes={knownTypes}
         onClose={closeActivityForm}
         onSaved={finishActivitySave}
+      />}
+      {editVisit && <EditVisitDialog
+        studyId={studyId}
+        visit={editVisit}
+        usedOrders={visits.filter((visit) => visit.id !== editVisit.id).map((visit) => visit.order)}
+        orderLockReason={orderLockReason(editVisit.id)}
+        onClose={closeEditForm}
+        onSaved={finishEdit}
       />}
       {isFormOpen && <VisitFormDialog
         studyId={studyId}

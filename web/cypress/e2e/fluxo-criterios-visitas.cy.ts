@@ -234,4 +234,63 @@ describe('RF05 e RF06 — critérios, visitas e atividades', () => {
         expect([...items].map((item) => item.querySelector('strong')?.textContent)).to.deep.equal([firstActivity, newActivity]);
       });
   });
+
+  it('CYP-S3C-W1-03 — edita visita a partir dos dados gravados e mantém as atividades após recarga', () => {
+    const title = `Estudo Cypress editar visita ${Date.now()}`;
+    const visitName = `Consulta inicial ${Date.now()}`;
+    const editedName = `Consulta de triagem ${Date.now()}`;
+    const activity = `Coleta de sinais vitais ${Date.now()}`;
+
+    cy.contains('button', 'Cadastrar estudo').click();
+    fillStudyForm(title);
+    cy.get('[role="dialog"]').contains('button', 'Cadastrar estudo').click();
+    cy.get('[role="dialog"]').contains('button', 'Ver estudos').click();
+    openStudyDetails(title);
+    cy.contains('button', '+ Cadastrar visita').click();
+    cy.get('[role="dialog"]').within(() => {
+      cy.contains('label', 'Nome da visita').find('input').type(visitName);
+      cy.contains('label', 'Descrição da visita').find('textarea').type('Realizada após a inclusão.');
+      cy.contains('button', '+ Adicionar atividade').click();
+      cy.get('fieldset[aria-label="Atividade 1"]').within(() => {
+        cy.contains('label', 'Nome da atividade').find('input').type(activity);
+        cy.contains('label', 'Tipo').find('input').type('Exame');
+      });
+      cy.contains('button', 'Cadastrar visita').click();
+    });
+    cy.contains('[role="status"]', 'Visita cadastrada com sucesso.').should('be.visible');
+
+    // O formulário parte dos dados gravados; um erro de validação não apaga o que foi digitado.
+    cy.intercept('PATCH', `${API_URL}/studies/*/visits/*`).as('editVisit');
+    cy.get(`button[aria-label="Editar visita ${visitName}"]`).click();
+    cy.get('[role="dialog"]').within(() => {
+      cy.contains('h2', 'Editar visita prevista').should('be.visible');
+      cy.contains('label', 'Nome da visita').find('input').should('have.value', visitName);
+      cy.contains('label', 'Ordem').find('input').should('have.value', '1');
+      cy.contains('label', 'Descrição da visita').find('textarea').should('have.value', 'Realizada após a inclusão.');
+      cy.contains(activity).should('be.visible');
+      cy.contains('label', 'Intervalo (dias)').find('input').type('-3');
+      cy.contains('label', 'Nome da visita').find('input').clear().type(editedName);
+      cy.contains('button', 'Salvar alterações').click();
+      cy.contains('Informe um número inteiro maior ou igual a 0.').should('be.visible');
+      cy.contains('label', 'Nome da visita').find('input').should('have.value', editedName);
+      cy.contains('label', 'Intervalo (dias)').find('input').clear().type('7');
+      cy.contains('button', 'Salvar alterações').click();
+    });
+    cy.wait('@editVisit').then(({ request, response }) => {
+      expect(response?.statusCode).to.eq(200);
+      expect(request.body).to.deep.equal({ name: editedName, intervalDays: 7 });
+    });
+    cy.contains('[role="status"]', `Visita ${editedName} atualizada com sucesso.`).should('be.visible');
+
+    cy.reload();
+    cy.contains('h2', 'Meus estudos', { timeout: 10000 }).should('be.visible');
+    openStudyDetails(title);
+    cy.get(`ul[aria-label="Atividades de ${editedName}"] li`).should('have.length', 1).and('contain.text', activity);
+    cy.get(`button[aria-label="Editar visita ${editedName}"]`).click();
+    cy.get('[role="dialog"]').within(() => {
+      cy.contains('label', 'Nome da visita').find('input').should('have.value', editedName);
+      cy.contains('label', 'Intervalo (dias)').find('input').should('have.value', '7');
+      cy.contains('button', 'Cancelar').click();
+    });
+  });
 });

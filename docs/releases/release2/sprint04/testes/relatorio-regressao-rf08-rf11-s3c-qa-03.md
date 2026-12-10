@@ -10,7 +10,7 @@ As execuções deste relatório foram feitas em 05/12/2026, entre 12:46 e 12:53 
 | Release | Release 2 |
 | Sprint | Sprint 4 (24/11 a 07/12/2026) |
 | Task | S3C-QA-03: Executar regressão RF08–RF11 |
-| Descrição no planejamento | "Automatizar cadastro com conta, avaliação, consentimento e inclusão. Verificar rejeição sem conta, sem consentimento e por falta de vaga." ([plano](../plano-sprint4-release2.md), linha 195) |
+| Descrição no planejamento | "Automatizar cadastro com conta, avaliação, consentimento e inclusão. Verificar rejeição sem conta, sem consentimento e por falta de vaga." ([plano](../planejamento.md), linha 195) |
 | PBI | S3C-PBI07: Registrar decisões e regredir recrutamento |
 | Critério do PBI | "RF08–RF11 passam com vínculo obrigatório" (plano, linha 94) |
 | Responsável | Zeton (QA/DevOps) |
@@ -33,7 +33,7 @@ Também comprovar que a API rejeita três situações e que o PostgreSQL fica ig
 | Documento | Uso nesta task |
 |---|---|
 | [README da Release 2](../../README.md) | Escopo da release |
-| [Plano da Sprint 4](../plano-sprint4-release2.md) | Descrição da task, critério do S3C-PBI07, decisões D03 e D10 |
+| [Plano da Sprint 4](../planejamento.md) | Descrição da task, critério do S3C-PBI07, decisões D03 e D10 |
 | [Especificação de contratos e aceite da PO](../especificacao-de-contratos-e-aceite-po-sc3.md) | Roteiro "RF08–RF11 · Bloqueios" (linha 80) e códigos de erro |
 | [Matriz S3C-QA-02](matriz-requisitos-evidencias-s3c-qa-02.md) | Pendências B-30, B-32, B-46, B-48 e defeito DF-01 |
 | [Planejamento da Sprint 2](../../../release1/sprint02/planejamento.md) | Origem de RF08 a RF11 |

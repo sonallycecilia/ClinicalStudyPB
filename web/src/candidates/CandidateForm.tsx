@@ -114,8 +114,13 @@ export function CandidateForm({ studies, accounts, onSubmit, onCancel }: Candida
       setSaved(true);
       setFeedback('Candidato cadastrado com sucesso.');
     } catch (error) {
-      if (error instanceof CandidateSubmissionError) setErrors(error.fieldErrors);
-      setFeedback(error instanceof CandidateSubmissionError ? error.message : 'Não foi possível cadastrar o candidato. Tente novamente.');
+      if (error instanceof CandidateSubmissionError) {
+        setErrors(error.fieldErrors);
+        // Evita anunciar duas vezes a mesma recusa quando ela já aparece junto ao campo (ex.: 422 da conta).
+        setFeedback(Object.values(error.fieldErrors).includes(error.message) ? '' : error.message);
+      } else {
+        setFeedback('Não foi possível cadastrar o candidato. Tente novamente.');
+      }
     } finally {
       submitting.current = false;
       setSaving(false);
