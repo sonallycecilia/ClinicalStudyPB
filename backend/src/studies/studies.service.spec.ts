@@ -57,6 +57,22 @@ describe('StudiesService com PostgreSQL', () => {
     service = new StudiesService(database as unknown as DatabaseService, users as unknown as UsersService);
   });
 
+  it('lista para o Administrador todas as fases em uma única consulta, com Coordenador ou null', async () => {
+    database.query.mockResolvedValue({ rows: [
+      { id: 's1', code: 'EST-1', title: 'Sono', status: StudyStatus.Planejamento, coordinatorId: null, coordinatorName: null, coordinatorEmail: null },
+      { id: 's2', code: 'EST-2', title: 'Memória', status: StudyStatus.Encerrado, coordinatorId: 'c1', coordinatorName: 'Rafael', coordinatorEmail: 'r@example.test' },
+    ], rowCount: 2 });
+
+    await expect(service.listForAdministration()).resolves.toEqual([
+      { id: 's1', code: 'EST-1', title: 'Sono', status: StudyStatus.Planejamento, coordinator: null },
+      { id: 's2', code: 'EST-2', title: 'Memória', status: StudyStatus.Encerrado, coordinator: { id: 'c1', name: 'Rafael', email: 'r@example.test' } },
+    ]);
+    expect(database.query).toHaveBeenCalledTimes(1);
+    const sql = String(database.query.mock.calls[0]?.[0]);
+    expect(sql).toContain('LEFT JOIN estudos_coordenadores');
+    expect(sql).not.toMatch(/WHERE|objetivo|participantes|candidat/);
+  });
+
   it('lista apenas os estudos do pesquisador autenticado e retorna o status persistido', async () => {
     database.query.mockResolvedValue({ rows: [baseStudyRow], rowCount: 1 });
     const result = await service.listForResearcher(researcherId);

@@ -210,6 +210,54 @@ describe('Estudos clínicos com PostgreSQL (E2E)', () => {
       .expect(({ body }) => expect(body.coordinator.id).toBe(coordinator.id));
   });
 
+  it('lista estudos ao Administrador e aplica o controle otimista do vínculo (RF01/V1)', async () => {
+    const users = fixture.app.get(UsersService);
+    const created = await request(api()).post('/studies').set('Authorization', bearer(researcherToken))
+      .send({ ...sample, title: 'Estudo administrativo sem vínculo' }).expect(201);
+    const studyId = created.body.id as string;
+    const other = await users.create({ name: 'Coordenadora otimista', email: 'coordenadora.otimista@example.test', phone: '83999990003', password: 'Senha123!', role: 'Coordenador' });
+
+    for (const token of [researcherToken, coordinatorToken, participantToken]) {
+      await request(api()).get('/admin/studies').set('Authorization', bearer(token)).expect(403);
+    }
+    await request(api()).get('/admin/studies').expect(401);
+    const listed = await request(api()).get('/admin/studies').set('Authorization', bearer(adminToken)).expect(200);
+    expect(listed.body.find((study: { id: string }) => study.id === studyId)).toEqual({
+      id: studyId, code: created.body.code, title: 'Estudo administrativo sem vínculo', status: StudyStatus.Planejamento, coordinator: null,
+    });
+    for (const study of listed.body as Record<string, unknown>[]) {
+      expect(Object.keys(study).sort()).toEqual(['code', 'coordinator', 'id', 'status', 'title']);
+    }
+
+    const coordinatorPath = `/studies/${studyId}/coordinators`;
+    await request(api()).put(`${coordinatorPath}/${coordinator.id}?expectedCoordinatorId=invalido`)
+      .set('Authorization', bearer(adminToken)).expect(400);
+    await request(api()).put(`${coordinatorPath}/${coordinator.id}?expectedCoordinatorId=${other.id}`)
+      .set('Authorization', bearer(adminToken)).expect(409);
+    await request(api()).get(coordinatorPath).set('Authorization', bearer(adminToken))
+      .expect(({ body }) => expect(body.coordinator).toBeNull());
+    await request(api()).put(`${coordinatorPath}/${coordinator.id}?expectedCoordinatorId=none`)
+      .set('Authorization', bearer(adminToken)).expect(200);
+
+    // Duas telas carregadas com "Sem coordenador": a segunda gravação está desatualizada.
+    await request(api()).put(`${coordinatorPath}/${other.id}?expectedCoordinatorId=none`)
+      .set('Authorization', bearer(adminToken)).expect(409);
+    await request(api()).delete(`${coordinatorPath}?expectedCoordinatorId=${other.id}`)
+      .set('Authorization', bearer(adminToken)).expect(409);
+    await request(api()).get(coordinatorPath).set('Authorization', bearer(adminToken))
+      .expect(({ body }) => expect(body.coordinator.id).toBe(coordinator.id));
+
+    await request(api()).put(`${coordinatorPath}/${other.id}?expectedCoordinatorId=${coordinator.id}`)
+      .set('Authorization', bearer(adminToken)).expect(200)
+      .expect(({ body }) => expect(body.coordinator.id).toBe(other.id));
+    const relisted = await request(api()).get('/admin/studies').set('Authorization', bearer(adminToken)).expect(200);
+    expect(relisted.body.find((study: { id: string }) => study.id === studyId).coordinator)
+      .toEqual({ id: other.id, name: other.name, email: other.email });
+    await request(api()).delete(`${coordinatorPath}?expectedCoordinatorId=${other.id}`)
+      .set('Authorization', bearer(adminToken)).expect(200)
+      .expect(({ body }) => expect(body.coordinator).toBeNull());
+  });
+
   it('isola os estudos por pesquisador', async () => {
     const created = await request(api()).post('/studies')
       .set('Authorization', bearer(researcherToken)).send({ ...sample, title: 'Estudo privado' }).expect(201);

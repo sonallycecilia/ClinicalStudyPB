@@ -231,6 +231,27 @@ export class StudyCoordinatorResponseDto {
   coordinator!: CoordinatorSummaryResponseDto | null;
 }
 
+export class AdminStudySummaryResponseDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 'EST-2026-001' })
+  code!: string;
+
+  @ApiProperty({ example: 'Acompanhamento da qualidade do sono' })
+  title!: string;
+
+  @ApiProperty({ enum: StudyStatus, example: StudyStatus.Planejamento })
+  status!: StudyStatus;
+
+  @ApiProperty({
+    type: CoordinatorSummaryResponseDto,
+    nullable: true,
+    description: 'Coordenador vigente ou null quando o estudo não possui vínculo.',
+  })
+  coordinator!: CoordinatorSummaryResponseDto | null;
+}
+
 export class PublicUserResponseDto {
   @ApiProperty({
     format: 'uuid',

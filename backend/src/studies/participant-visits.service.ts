@@ -306,6 +306,7 @@ export class ParticipantVisitsService {
     studyId: string,
     coordinatorId: string,
     administratorId: string,
+    expectedCoordinatorId?: string | null,
   ) {
     return this.database.transaction(async (client) => {
       await this.lockCoordinatorAssignment(client, studyId);
@@ -329,6 +330,7 @@ export class ParticipantVisitsService {
           'O estudo possui múltiplos Coordenadores. Resolva o conflito de dados antes de substituir o vínculo.',
         );
       }
+      assertExpectedCoordinator(existingLinks[0]?.coordinatorId, expectedCoordinatorId);
 
       const { rows: accounts } = await client.query<CoordinatorAccountRow>(
         `SELECT id_usuario::text AS id, nome AS name, email,
@@ -367,7 +369,11 @@ export class ParticipantVisitsService {
     }, administratorId);
   }
 
-  async removeStudyCoordinator(studyId: string, administratorId: string) {
+  async removeStudyCoordinator(
+    studyId: string,
+    administratorId: string,
+    expectedCoordinatorId?: string | null,
+  ) {
     return this.database.transaction(async (client) => {
       await this.lockCoordinatorAssignment(client, studyId);
       const { rows: studies } = await client.query<{ id: string }>(
@@ -390,6 +396,7 @@ export class ParticipantVisitsService {
           'O estudo possui múltiplos Coordenadores. Resolva o conflito de dados antes de remover o vínculo.',
         );
       }
+      assertExpectedCoordinator(existingLinks[0]?.coordinatorId, expectedCoordinatorId);
 
       await client.query(
         `DELETE FROM estudos_coordenadores WHERE id_estudo = $1`,
@@ -1592,5 +1599,21 @@ export class ParticipantVisitsService {
       [studyId, scheduledVisitId],
     );
     return rows[0] ? toScheduledVisit(rows[0]) : undefined;
+  }
+}
+
+/**
+ * Controle otimista do vínculo: chamado após o lock e o FOR UPDATE, dentro da transação.
+ * `undefined` mantém o comportamento anterior; `null` exige que o estudo esteja sem Coordenador.
+ */
+function assertExpectedCoordinator(
+  currentCoordinatorId: string | undefined,
+  expectedCoordinatorId: string | null | undefined,
+): void {
+  if (expectedCoordinatorId === undefined) return;
+  if ((currentCoordinatorId?.toLowerCase() ?? null) !== expectedCoordinatorId) {
+    throw new ConflictException(
+      'O Coordenador do estudo foi alterado por outra operação. Atualize os dados e tente novamente.',
+    );
   }
 }

@@ -1,8 +1,10 @@
 import { jest } from '@jest/globals';
 import {
   BadRequestException,
+  ConflictException,
   NotFoundException,
 } from '@nestjs/common';
+import { parseExpectedCoordinator } from './participant-visits.controller.js';
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service.js';
 import { StudiesService } from './studies.service.js';
@@ -210,6 +212,51 @@ describe('ParticipantVisitsService — RF12, RF13 e RF16', () => {
         service.assignCoordinator(studyId, participationId, researcherId),
       ).rejects.toThrow('Outra alteração do vínculo de Coordenador está em andamento');
       expect(database.query).toHaveBeenCalledTimes(1);
+    });
+
+    describe('controle otimista do vínculo esperado', () => {
+      const current = '00000000-0000-4000-8000-000000000007';
+      const lockedStudyWithLink = (link: string | null) => database.query
+        .mockResolvedValueOnce({ rows: [{ acquired: true }], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [{ id: studyId }], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: link ? [{ coordinatorId: link }] : [], rowCount: link ? 1 : 0 });
+
+      it('recusa a atribuição com 409 quando o estudo já tem vínculo e o cliente esperava nenhum', async () => {
+        lockedStudyWithLink(current);
+        await expect(service.assignCoordinator(studyId, researcherId, researcherId, null))
+          .rejects.toThrow(ConflictException);
+        expect(database.query).toHaveBeenCalledTimes(3);
+        expect(database.query.mock.calls[0]?.[0]).toContain('pg_try_advisory_xact_lock');
+      });
+
+      it('recusa a substituição quando o vigente difere do esperado, sem consultar a conta nem gravar', async () => {
+        lockedStudyWithLink(current);
+        await expect(service.assignCoordinator(studyId, researcherId, researcherId, participationId))
+          .rejects.toThrow('foi alterado por outra operação');
+        expect(database.query).toHaveBeenCalledTimes(3);
+      });
+
+      it('recusa a remoção sobre estado desatualizado e não executa o DELETE', async () => {
+        lockedStudyWithLink(null);
+        await expect(service.removeStudyCoordinator(studyId, researcherId, current))
+          .rejects.toThrow(ConflictException);
+        expect(database.query.mock.calls.some(([sql]) => String(sql).includes('DELETE'))).toBe(false);
+      });
+
+      it('remove quando o vínculo esperado confere com o vigente', async () => {
+        lockedStudyWithLink(current).mockResolvedValueOnce({ rows: [], rowCount: 1 });
+        await expect(service.removeStudyCoordinator(studyId, researcherId, current))
+          .resolves.toEqual({ studyId, coordinator: null });
+        expect(database.query.mock.calls[3]?.[0]).toContain('DELETE FROM estudos_coordenadores');
+      });
+
+      it('interpreta expectedCoordinatorId: ausente, "none" e UUID; rejeita outros valores', () => {
+        expect(parseExpectedCoordinator(undefined)).toBeUndefined();
+        expect(parseExpectedCoordinator('NONE')).toBeNull();
+        expect(parseExpectedCoordinator(current.toUpperCase())).toBe(current);
+        expect(() => parseExpectedCoordinator('abc')).toThrow(BadRequestException);
+        expect(() => parseExpectedCoordinator('')).toThrow(BadRequestException);
+      });
     });
 
     it('bloqueia leitura ambígua sem escolher nem excluir vínculos existentes', async () => {

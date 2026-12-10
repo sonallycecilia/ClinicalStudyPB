@@ -28,6 +28,20 @@ interface StudyRow extends QueryResultRow {
   symbol: Study['symbol'];
 }
 
+export interface AdminStudySummary {
+  id: string;
+  code: string;
+  title: string;
+  status: StudyStatus;
+  coordinator: { id: string; name: string; email: string } | null;
+}
+
+interface AdminStudyRow extends Omit<AdminStudySummary, 'coordinator'> {
+  coordinatorId: string | null;
+  coordinatorName: string | null;
+  coordinatorEmail: string | null;
+}
+
 const SELECT_STUDY_COLUMNS = `
   e.id_estudo::text AS id,
   e.codigo AS code,
@@ -114,6 +128,25 @@ export class StudiesService {
       [researcherId],
     );
     return rows.map((row) => toStudy(row));
+  }
+
+  /**
+   * RF01/V1 — visão administrativa: todas as fases, com o Coordenador vigente ou null.
+   * Uma única consulta (sem N+1); não expõe protocolo, participantes ou dados clínicos.
+   */
+  async listForAdministration(): Promise<AdminStudySummary[]> {
+    const { rows } = await this.database.query<AdminStudyRow>(
+      `SELECT e.id_estudo::text AS id, e.codigo AS code, e.titulo AS title, e.status AS status,
+              c.id_usuario::text AS "coordinatorId", c.nome AS "coordinatorName", c.email AS "coordinatorEmail"
+       FROM estudos e
+       LEFT JOIN estudos_coordenadores ec ON ec.id_estudo = e.id_estudo
+       LEFT JOIN usuarios c ON c.id_usuario = ec.id_coordenador
+       ORDER BY e.codigo, e.id_estudo`,
+    );
+    return rows.map(({ coordinatorId, coordinatorName, coordinatorEmail, ...study }) => ({
+      ...study,
+      coordinator: coordinatorId ? { id: coordinatorId, name: coordinatorName!, email: coordinatorEmail! } : null,
+    }));
   }
 
   async listForUser(userId: string): Promise<Study[]> {
