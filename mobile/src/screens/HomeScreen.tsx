@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { router } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../auth/AuthContext';
 import { DashboardScaffold } from '../components/DashboardScaffold';
@@ -16,6 +16,11 @@ export default function HomeScreen({ profile = false }: { profile?: boolean }) {
   const [logoutLoading, setLogoutLoading] = useState(false);
   const [logoutError, setLogoutError] = useState('');
   const { state, retry } = useParticipantStudies(!profile);
+  const focusedBefore = useRef(false);
+  useFocusEffect(useCallback(() => {
+    if (focusedBefore.current && !profile) retry();
+    focusedBefore.current = true;
+  }, [profile, retry]));
   const type = useTypography();
   const participantActive = status === 'authenticated' && user?.role === 'Participante' && user.status === 'Ativo';
   const names = user?.name.trim().split(/\s+/) ?? [];
