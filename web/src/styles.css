@@ -212,6 +212,17 @@ body:has(.modal-backdrop), body:has(.study-dialog-backdrop) { overflow: hidden; 
 .delete-user-copy strong { overflow: hidden; color: #183843; font-size: 11px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .delete-user-copy span { color: #708995; font-size: 10px; }
 .delete-confirm-error { margin: 11px 0 0; }
+.study-coordinators-page .coordinator-card { margin-top: 16px; }
+.coordinator-tools { justify-content: flex-start; flex-wrap: wrap; }
+.coordinator-study-input { width: min(420px, 100%); }
+.coordinator-message { padding: 0 18px 14px; }
+.coordinator-card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.coordinator-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px; padding: 4px 18px 18px; }
+.coordinator-current .user-cell p { margin: 2px 0 0; color: #76909a; font-size: 10px; }
+.coordinator-empty { margin: 6px 0 0; color: #708891; font-size: 12px; font-style: italic; }
+.coordinator-actions { display: flex; flex-direction: column; gap: 10px; }
+.coordinator-actions .row-actions { justify-content: flex-start; }
+@media (max-width: 700px) { .coordinator-body { grid-template-columns: 1fr; } }
 .delete-confirm-actions { display: flex; justify-content: flex-end; gap: 9px; margin: 12px -20px 0; padding: 11px 20px; border-top: 1px solid #edf2f3; background: #fff; }
 .delete-confirm-actions .button { min-height: 37px; min-width: 106px; }
 .delete-confirm-actions .button-danger { min-width: 137px; }

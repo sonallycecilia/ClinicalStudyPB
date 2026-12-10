@@ -3,7 +3,7 @@ import { canAccessRoute, getHomeForRole, menuForRole } from './access';
 
 describe('permissões por perfil — tasks 3078, 3081 e 3094', () => {
   it('exibe somente os menus autorizados para cada perfil web', () => {
-    expect(menuForRole('Administrador').map((item) => item.path)).toEqual(['/usuarios']);
+    expect(menuForRole('Administrador').map((item) => item.path)).toEqual(['/usuarios', '/administracao/coordenadores']);
     expect(menuForRole('Pesquisador').map((item) => item.path)).toEqual(['/estudos', '/pesquisador/relatorios']);
     expect(menuForRole('Coordenador').map((item) => item.path)).toEqual([
       '/coordenador/painel', '/coordenador/candidatos', '/coordenador/participantes', '/coordenador/visitas',
@@ -59,6 +59,15 @@ describe('permissões por perfil — tasks 3078, 3081 e 3094', () => {
     expect(canAccessRoute('Coordenador', `${path}/outro`)).toBe(false);
     expect(menuForRole('Pesquisador').map((item) => item.path)).not.toContain(path);
     expect(menuForRole('Administrador').map((item) => item.path)).not.toContain(path);
+  });
+
+  it('restringe a gestão de Coordenadores dos estudos ao Administrador (RF01/V1)', () => {
+    const path = '/administracao/coordenadores';
+    expect(canAccessRoute('Administrador', path)).toBe(true);
+    expect(canAccessRoute('Pesquisador', path)).toBe(false);
+    expect(canAccessRoute('Coordenador', path)).toBe(false);
+    expect(canAccessRoute(undefined, path)).toBe(false);
+    expect(canAccessRoute('Administrador', `${path}/outro`)).toBe(false);
   });
 
   it.each(['/coordenador/visitas', '/coordenador/reagendamentos'] as const)('restringe %s ao Coordenador', (path) => {
