@@ -1,6 +1,6 @@
 import { backendMessage } from '../participants/apiErrors';
 import type { User } from '../types';
-import type { AuthenticatedRequest } from './studiesApi';
+import type { AuthenticatedRequest, Study } from './studiesApi';
 
 /** Resumo do Coordenador devolvido por /studies/:studyId/coordinators (CoordinatorSummaryResponseDto). */
 export interface CoordinatorSummary {
@@ -12,6 +12,11 @@ export interface CoordinatorSummary {
 /** StudyCoordinatorResponseDto: zero ou um Coordenador vigente por estudo (V1). */
 export interface StudyCoordinatorAssignment {
   studyId: string;
+  coordinator: CoordinatorSummary | null;
+}
+
+/** AdminStudySummaryResponseDto de GET /admin/studies: sem protocolo, participantes ou dados clínicos. */
+export interface AdminStudySummary extends Pick<Study, 'id' | 'code' | 'title' | 'status'> {
   coordinator: CoordinatorSummary | null;
 }
 
@@ -30,7 +35,7 @@ const fallbackByStatus: Record<number, string> = {
   401: 'Sua sessão expirou. Faça login novamente.',
   403: 'Somente Administradores podem gerenciar os Coordenadores dos estudos.',
   404: 'Estudo ou conta de Coordenador não encontrado.',
-  409: 'Outra alteração do vínculo está em andamento para este estudo. Atualize e tente novamente.',
+  409: 'O Coordenador deste estudo foi alterado por outra operação. Os dados foram atualizados; revise antes de continuar.',
 };
 
 async function coordinatorsRequest<T>(request: AuthenticatedRequest, path: string, init: RequestInit = {}): Promise<T> {
@@ -52,15 +57,18 @@ async function coordinatorsRequest<T>(request: AuthenticatedRequest, path: strin
 }
 
 const coordinatorsPath = (studyId: string) => `/studies/${encodeURIComponent(studyId)}/coordinators`;
+/** Controle otimista: o vínculo exibido na tela; `none` quando o estudo está sem Coordenador. */
+const expectedQuery = (expected: string | null) => `?expectedCoordinatorId=${encodeURIComponent(expected ?? 'none')}`;
 
 export const studyCoordinatorsApi = {
-  get: (request: AuthenticatedRequest, studyId: string, signal?: AbortSignal) =>
-    coordinatorsRequest<StudyCoordinatorAssignment>(request, coordinatorsPath(studyId), { signal }),
-  /** Atribui ou substitui atomicamente; a API recusa conta inativa ou sem perfil Coordenador (400). */
-  assign: (request: AuthenticatedRequest, studyId: string, coordinatorId: string) =>
-    coordinatorsRequest<StudyCoordinatorAssignment>(request, `${coordinatorsPath(studyId)}/${encodeURIComponent(coordinatorId)}`, { method: 'PUT' }),
-  remove: (request: AuthenticatedRequest, studyId: string) =>
-    coordinatorsRequest<StudyCoordinatorAssignment>(request, coordinatorsPath(studyId), { method: 'DELETE' }),
+  /** GET /admin/studies: todas as fases, ordenadas por código; não paginado. */
+  listStudies: (request: AuthenticatedRequest, signal?: AbortSignal) =>
+    coordinatorsRequest<AdminStudySummary[]>(request, '/admin/studies', { signal }),
+  /** Atribui ou substitui atomicamente; 409 se o vínculo vigente diferir de `expected`, 400 para conta inativa ou sem perfil. */
+  assign: (request: AuthenticatedRequest, studyId: string, coordinatorId: string, expected: string | null) =>
+    coordinatorsRequest<StudyCoordinatorAssignment>(request, `${coordinatorsPath(studyId)}/${encodeURIComponent(coordinatorId)}${expectedQuery(expected)}`, { method: 'PUT' }),
+  remove: (request: AuthenticatedRequest, studyId: string, expected: string | null) =>
+    coordinatorsRequest<StudyCoordinatorAssignment>(request, `${coordinatorsPath(studyId)}${expectedQuery(expected)}`, { method: 'DELETE' }),
   /** GET /users não é paginado; somente contas ativas com perfil Coordenador podem ser vinculadas. */
   listActiveCoordinators: async (request: AuthenticatedRequest, signal?: AbortSignal) => {
     const users = await coordinatorsRequest<User[]>(request, '/users', { signal });
