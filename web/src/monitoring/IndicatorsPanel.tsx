@@ -1,5 +1,6 @@
 import { formatRate, NO_INCLUDED_LABEL } from './format';
 import { monitoringApi, type StudyIndicators } from './monitoringApi';
+import { isAccessDenied, useAccessRevocation } from './useAccessRevocation';
 import { useStudyResource } from './useStudyResource';
 
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -16,8 +17,9 @@ export function indicatorItems(data: StudyIndicators) {
 }
 
 /** Seis indicadores do estudo selecionado (RF21). Troca de estudo cancela a consulta anterior. */
-export function IndicatorsPanel({ studyId }: { studyId: string }) {
+export function IndicatorsPanel({ studyId, onAccessDenied }: { studyId: string; onAccessDenied?: (studyId: string) => void }) {
   const { state, reload } = useStudyResource(monitoringApi.getIndicators, studyId || null);
+  useAccessRevocation(state.status === 'error' && isAccessDenied(state.httpStatus), studyId, (id) => onAccessDenied?.(id));
   const empty = state.status === 'ready' && state.data.candidates === 0 && state.data.included === 0 && state.data.visitsRealized === 0 && state.data.visitsPending === 0;
 
   return <section className="monitoring-indicators" aria-label="Indicadores do estudo" aria-busy={state.status === 'loading'}>
