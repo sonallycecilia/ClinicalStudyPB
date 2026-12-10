@@ -1,0 +1,269 @@
+
+ RUN  v3.2.7 C:/dev/ClinicalStudyPB/web
+
+ ✓ src/pages/coordenatorPage.test.tsx (66 tests) 9662ms
+   ✓ CoordinatorDashboardPage > consulta as próximas visitas e os participantes ativos na API, sem dados fixos  352ms
+   ✓ Avaliação de elegibilidade do candidato > volta aos detalhes e descarta o preenchimento ao reabrir a avaliação  663ms
+   ✓ Avaliação de elegibilidade do candidato > cancela a consulta ao fechar e ignora sucesso tardio ao abrir outro candidato  785ms
+   ✓ Avaliação de elegibilidade do candidato > cancela a consulta ao fechar e ignora erro tardio ao abrir outro candidato  676ms
+ ✓ src/pages/candidatesEligibility.test.tsx (30 tests) 10062ms
+   ✓ RF09 — interface e adaptadores HTTP reais, transporte simulado > consulta critérios reais e avaliações, separa ausência de avaliação de Pendente e mostra somente critérios ativos  592ms
+   ✓ RF09 — interface e adaptadores HTTP reais, transporte simulado > sincroniza o resumo, os detalhes e a listagem quando a consulta da avaliação é mais recente  319ms
+   ✓ RF09 — interface e adaptadores HTTP reais, transporte simulado > mantém o contrato Inclusão Atende / Exclusão Não atende e exibe Elegível salvo e reaberto  463ms
+   ✓ RF09 — interface e adaptadores HTTP reais, transporte simulado > mantém o contrato Inclusão Não atende / Exclusão Não atende e exibe Inelegível salvo e reaberto  369ms
+   ✓ RF09 — interface e adaptadores HTTP reais, transporte simulado > mantém o contrato Inclusão Atende / Exclusão Atende e exibe Inelegível salvo e reaberto  331ms
+   ✓ RF09 — interface e adaptadores HTTP reais, transporte simulado > mantém o contrato Inclusão Pendente / Exclusão Não atende e exibe Em avaliação salvo e reaberto  359ms
+   ✓ RF09 — interface e adaptadores HTTP reais, transporte simulado > mantém o contrato Inclusão Pendente / Exclusão Atende e exibe Inelegível salvo e reaberto  356ms
+   ✓ RF09 — interface e adaptadores HTTP reais, transporte simulado > aguarda confirmação, retorna aos detalhes com Elegível e reconsulta listagem e avaliação ao reabrir  396ms
+   ✓ RF09 — interface e adaptadores HTTP reais, transporte simulado > aguarda confirmação, retorna aos detalhes com Inelegível e reconsulta listagem e avaliação ao reabrir  369ms
+   ✓ RF09 — interface e adaptadores HTTP reais, transporte simulado > aguarda confirmação, retorna aos detalhes com Em avaliação e reconsulta listagem e avaliação ao reabrir  415ms
+   ✓ RF09 — interface e adaptadores HTTP reais, transporte simulado > preserva preenchimento após falha 400 e permite nova tentativa após corrigir a causa  306ms
+   ✓ RF09 — interface e adaptadores HTTP reais, transporte simulado > preserva preenchimento após falha 400 e permite nova tentativa após corrigir a causa  1315ms
+   ✓ RF09 — interface e adaptadores HTTP reais, transporte simulado > preserva preenchimento após falha 401 e permite nova tentativa após corrigir a causa  874ms
+   ✓ RF09 — interface e adaptadores HTTP reais, transporte simulado > preserva preenchimento após falha 404 e permite nova tentativa após corrigir a causa  318ms
+   ✓ RF09 — interface e adaptadores HTTP reais, transporte simulado > preserva preenchimento após falha 503 e permite nova tentativa após corrigir a causa  301ms
+   ✓ RF09 — interface e adaptadores HTTP reais, transporte simulado > preserva preenchimento após falha 0 e permite nova tentativa após corrigir a causa  310ms
+   ✓ RF09 — interface e adaptadores HTTP reais, transporte simulado > atualiza critérios após desativação sem perder respostas dos critérios ainda ativos  330ms
+ ✓ src/components/StudyCriteriaSection.test.tsx (76 tests) 10761ms
+   ✓ cadastro de estudo com critérios > em falha parcial, não confirma sucesso e reenvia somente os pendentes, sem criar outro estudo  308ms
+   ✓ edição de estudo com critérios > persiste inclusão, edição e remoção pela API existente, depois de salvar o estudo  825ms
+   ✓ edição de estudo com critérios > não grava um critério editado e depois removido como edição  972ms
+   ✓ edição de estudo com critérios > atualiza os critérios nos detalhes depois de salvar  494ms
+   ✓ edição de estudo com critérios > em falha parcial, reenvia somente o pendente sem salvar o estudo de novo  379ms
+   ✓ edição de estudo com critérios > ao continuar sem as alterações pendentes, volta aos detalhes com o que foi salvo  389ms
+ ✓ src/pages/StudiesPage.test.tsx (28 tests) 3688ms
+   ✓ StudiesPage > carrega e apresenta estudos e permite pesquisa e filtro por status  344ms
+   ✓ StudiesPage > cadastra estudo válido e apresenta confirmação e cartão atualizado  314ms
+ ✓ src/pages/candidatesConsent.test.tsx (19 tests) 4913ms
+   ✓ RF10 — modal existente com adaptadores HTTP reais e transporte simulado > consulta null, apresenta os dados reais e preserva a indicação de simulação  531ms
+   ✓ RF10 — modal existente com adaptadores HTTP reais e transporte simulado > registra Registrado somente após HTTP válido, retorna aos detalhes e recupera após reabrir e remontar  478ms
+   ✓ RF10 — modal existente com adaptadores HTTP reais e transporte simulado > registra Recusado somente após HTTP válido, retorna aos detalhes e recupera após reabrir e remontar  444ms
+   ✓ RF10 — modal existente com adaptadores HTTP reais e transporte simulado > registra Revogado somente após HTTP válido, retorna aos detalhes e recupera após reabrir e remontar  372ms
+   ✓ RF10 — modal existente com adaptadores HTTP reais e transporte simulado > preserva valores e não confirma sucesso após falha 0  315ms
+ ✓ src/components/StudyVisitsSection.test.tsx (68 tests) 6401ms
+   ✓ StudyVisitsSection — cadastro > cadastra a visita com várias atividades no estudo correto e atualiza a lista  369ms
+   ✓ StudyVisitsSection — detalhes do estudo > ao trocar de estudo nos detalhes, mostra o estado e as visitas somente do estudo aberto  366ms
+ ✓ src/pages/UsersPage.test.tsx (15 tests) 2152ms
+ ✓ src/pages/candidatesRegistration.test.tsx (16 tests) 3680ms
+   ✓ RF08 — telas com o adaptador HTTP real e transporte autenticado simulado > confirma somente após HTTP de sucesso, bloqueia duplicatas e recupera o cadastro após remontar no estudo study-1  632ms
+   ✓ RF08 — telas com o adaptador HTTP real e transporte autenticado simulado > confirma somente após HTTP de sucesso, bloqueia duplicatas e recupera o cadastro após remontar no estudo study-2  384ms
+   ✓ Vínculo obrigatório com conta participante — estado após falha e após recarregar (S4-W1-05) > 422 de conta inativa: erro no campo da conta, dados preservados e, após recarregar, a conta não é mais oferecida  415ms
+ ✓ src/pages/candidatesInclusion.test.tsx (25 tests) 4697ms
+   ✓ RF11 — modal com integração HTTP autenticada > solicita confirmação e permite cancelar sem enviar nem alterar o candidato  511ms
+   ✓ RF11 — modal com integração HTTP autenticada > aguarda POST sem corpo, bloqueia duplicatas, retorna aos detalhes e recupera a inclusão após remontar  570ms
+ ✓ src/pages/ParticipantsPage.test.tsx (17 tests) 1364ms
+ ✓ src/pages/CandidateFormPage.test.tsx (11 tests) 1445ms
+   ✓ página e rotas de cadastro de candidato no App > carrega estudos pela consulta autorizada, preserva o layout e valida antes de enviar  498ms
+   ✓ página e rotas de cadastro de candidato no App > cadastra pela página e consulta o estudo correspondente ao voltar à listagem  325ms
+ ✓ src/pages/candidatesList.test.tsx (11 tests) 1930ms
+   ✓ Listagem do Coordenador — todos os estudos, URL e retorno do cadastro > consulta automaticamente todos os estudos autorizados e recupera os candidatos novamente após remontar a página  436ms
+   ✓ Listagem do Coordenador — todos os estudos, URL e retorno do cadastro > combina estudo, nome e status e preserva somente o estudo na URL após recarregar  378ms
+ ✓ src/candidates/CandidateForm.test.tsx (24 tests) 1325ms
+ ✓ src/visits/ScheduleVisitForm.test.tsx (14 tests) 1498ms
+   ✓ ScheduleVisitForm — autorização > mostra a recusa de permissão da API, mantém os dados e libera o formulário  376ms
+ ✓ src/integration/webFlows.integration.test.tsx (6 tests) 1231ms
+   ✓ integração dos fluxos web com a API HTTP > faz login, valida a sessão e carrega estudos pelo cliente de API autenticado  477ms
+   ✓ integração dos fluxos web com a API HTTP > integra o CRUD de usuários com a sessão administrativa e reflete o cadastro na tela  394ms
+ ✓ src/candidates/CandidateInclusionForm.test.tsx (20 tests) 1066ms
+ ✓ src/monitoring/RequestsPanel.test.tsx (15 tests) 958ms
+ ✓ src/candidates/CandidateConsentForm.test.tsx (11 tests) 905ms
+ ✓ src/visits/VisitStatusForm.test.tsx (12 tests) 1109ms
+ ✓ src/monitoring/ReportView.test.tsx (7 tests) 918ms
+   ✓ ReportView — relatório por estudo (S4-W2-02) > mostra título, estudo, totais, recrutamento e visitas por situação  383ms
+ ✓ src/integration/recruitmentFlows.integration.test.tsx (1 test) 999ms
+   ✓ RF09–RF11 — fluxo integrado de recrutamento na Web > avalia, registra consentimento e inclui o candidato, atualizando o estado na listagem  997ms
+stderr | src/visits/ParticipantHistoryPanel.test.tsx > ParticipantHistoryPanel > mostra o histórico em ordem cronológica com datas, situações e resultados
+An update to ParticipantHistoryPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ParticipantHistoryPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/visits/ParticipantHistoryPanel.test.tsx > ParticipantHistoryPanel > identifica dados indisponíveis com o motivo
+An update to ParticipantHistoryPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ParticipantHistoryPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/visits/ParticipantHistoryPanel.test.tsx > ParticipantHistoryPanel > mostra a retirada do participante e o histórico vazio
+An update to ParticipantHistoryPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ParticipantHistoryPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/visits/ParticipantHistoryPanel.test.tsx > ParticipantHistoryPanel > registra a retirada, exibe o status Retirado e preserva o histórico
+An update to ParticipantHistoryPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ParticipantHistoryPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/visits/WithdrawalForm.test.tsx (8 tests) 715ms
+stderr | src/visits/ParticipantHistoryPanel.test.tsx > ParticipantHistoryPanel > não oferece a retirada sem a operação nem para participante já retirado
+An update to ParticipantHistoryPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ParticipantHistoryPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/visits/VisitResultsPanel.test.tsx (13 tests) 821ms
+stderr | src/visits/ParticipantHistoryPanel.test.tsx > ParticipantHistoryPanel > não oferece a retirada sem a operação nem para participante já retirado
+An update to ParticipantHistoryPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ParticipantHistoryPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/visits/ParticipantHistoryPanel.test.tsx (9 tests) 986ms
+ ✓ src/main.test.tsx (1 test) 547ms
+   ✓ aplicação Web — inicialização > monta a aplicação no elemento root e encaminha a sessão ausente ao login  546ms
+ ✓ src/pages/LoginPage.test.tsx (7 tests) 692ms
+ ✓ src/participants/participantsRoutes.test.tsx (9 tests) 736ms
+stderr | src/monitoring/IndicatorsPanel.test.tsx > IndicatorsPanel — seis indicadores (S4-W2-01) > troca de estudo consulta o novo estudo e exibe os dados dele
+An update to IndicatorsPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/monitoring/IndicatorsPanel.test.tsx > IndicatorsPanel — seis indicadores (S4-W2-01) > descarta a resposta atrasada do estudo anterior
+An update to IndicatorsPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/monitoring/IndicatorsPanel.test.tsx (8 tests) 547ms
+ ✓ src/visits/StudyScheduledVisitsSection.test.tsx (4 tests) 523ms
+   ✓ StudyScheduledVisitsSection > lista as visitas agendadas do estudo e registra o resultado de uma visita realizada  339ms
+ ✓ src/components/StudyStatusDialog.test.tsx (8 tests) 427ms
+ ✓ src/components/AppLayout.test.tsx (5 tests) 492ms
+ ✓ src/auth/AuthContext.test.tsx (17 tests) 371ms
+ ✓ src/App.test.tsx (6 tests) 355ms
+ ✓ src/candidates/CandidateFormReadOnly.test.tsx (3 tests) 351ms
+ ✓ src/participants/ParticipantSummary.test.tsx (7 tests) 253ms
+ ✓ src/pages/StatusPages.test.tsx (3 tests) 220ms
+ ✓ src/candidates/candidatesApi.test.ts (99 tests) 88ms
+ ✓ src/candidates/CandidateTags.test.tsx (2 tests) 190ms
+ ✓ src/visits/scheduledVisitsApi.test.ts (49 tests) 38ms
+ ✓ src/participants/scheduledVisitsApi.test.ts (11 tests) 41ms
+ ✓ src/participants/participantsApi.test.ts (17 tests) 26ms
+ ✓ src/monitoring/monitoringApi.test.ts (30 tests) 26ms
+ ✓ src/studies/visitsApi.test.ts (28 tests) 20ms
+ ✓ src/studies/studiesApi.test.ts (14 tests) 18ms
+ ✓ src/candidates/candidateAccountsApi.test.ts (5 tests) 14ms
+ ✓ src/participants/followUpStudies.test.ts (3 tests) 12ms
+ ✓ src/auth/localUsers.test.ts (4 tests) 11ms
+ ✓ src/security/access.test.ts (9 tests) 12ms
+ ✓ src/candidates/candidateValidation.test.ts (10 tests) 7ms
+ ✓ src/studies/studyStatus.test.ts (4 tests) 6ms
+ ✓ src/studies/studyForm.test.ts (1 test) 3ms
+
+ Test Files  51 passed (51)
+      Tests  886 passed (886)
+   Start at  20:19:38
+   Duration  60.68s (transform 3.18s, setup 0ms, collect 23.27s, tests 79.31s, environment 53.06s, prepare 8.73s)
+
+JSON report written to <pasta-temporaria>/logs/web-vitest.json

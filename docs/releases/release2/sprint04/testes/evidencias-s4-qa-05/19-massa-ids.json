@@ -1,0 +1,216 @@
+{
+  "apiUrl": "http://127.0.0.1:3105",
+  "createdAt": "2026-12-09T23:24:51.341Z",
+  "suffix": "r9pat",
+  "studies": {
+    "A": {
+      "id": "66ecd5d7-51a8-46de-a4ba-faa3d937e37a",
+      "code": "EST-004",
+      "title": "S4-QA-05 A r9pat",
+      "limit": 10,
+      "linked": 0,
+      "plannedVisitIds": [
+        "d89bca83-b9d3-4b88-a01e-045c654b2fca",
+        "6eb22eac-02d1-4091-abb8-1fa519a3a029",
+        "9dcd2e56-8806-4c18-a33f-7188f74fa577"
+      ]
+    },
+    "B": {
+      "id": "18e37109-7078-4465-91af-2341fc69424c",
+      "code": "EST-005",
+      "title": "S4-QA-05 B vazio r9pat",
+      "limit": 10,
+      "linked": 0,
+      "plannedVisitIds": [
+        "8f1c131a-a61b-458c-b56e-ea4e91c4a1af",
+        "6ca18845-d461-4df9-af23-608dfb1058a6",
+        "fa24a123-6a86-420c-9121-b7e305d70a68"
+      ]
+    },
+    "C": {
+      "id": "e343e7da-becc-4365-b62a-53bd34363e77",
+      "code": "EST-006",
+      "title": "S4-QA-05 C contador r9pat",
+      "limit": 10,
+      "linked": 9,
+      "plannedVisitIds": [
+        "4922aee6-9312-4fca-af6b-2a0757319950",
+        "d9cf4eb4-f053-40ba-b87d-71322f2ea54e",
+        "056cb41a-7c3d-4623-9fa9-5c581104d688"
+      ]
+    }
+  },
+  "coordinatorId": "302e8973-9459-40b7-9668-76b6c8a4cde7",
+  "accounts": {
+    "p1": {
+      "id": "1d152ddd-e0d0-4580-b236-55233b73247f",
+      "name": "Participante QA05 P1 r9pat",
+      "email": "qa05.p1.r9pat@example.test"
+    },
+    "p2": {
+      "id": "471b44d1-89d7-43fe-8ae7-16e56774ec10",
+      "name": "Participante QA05 P2 r9pat",
+      "email": "qa05.p2.r9pat@example.test"
+    },
+    "p3": {
+      "id": "d988b9f7-f617-4fa2-b6de-3d114f1eeb94",
+      "name": "Participante QA05 P3 r9pat",
+      "email": "qa05.p3.r9pat@example.test"
+    },
+    "p4": {
+      "id": "044bcd42-36c3-4f5b-b595-5c4e7ab09f9a",
+      "name": "Participante QA05 P4 r9pat",
+      "email": "qa05.p4.r9pat@example.test"
+    },
+    "p5": {
+      "id": "15b98251-7bd3-45fd-91cf-4c25c67cdae7",
+      "name": "Participante QA05 P5 r9pat",
+      "email": "qa05.p5.r9pat@example.test"
+    },
+    "p6": {
+      "id": "5a6de1e1-fdd0-4166-a50a-d54a039c4d6b",
+      "name": "Participante QA05 P6 r9pat",
+      "email": "qa05.p6.r9pat@example.test"
+    },
+    "p7": {
+      "id": "b5162d95-3fc7-4f97-8637-7492d0cf33ec",
+      "name": "Participante QA05 P7 r9pat",
+      "email": "qa05.p7.r9pat@example.test"
+    },
+    "p8": {
+      "id": "1b02a921-b63c-4c12-9eb3-98e80a9255d2",
+      "name": "Participante QA05 P8 r9pat",
+      "email": "qa05.p8.r9pat@example.test"
+    },
+    "i1": {
+      "id": "75bfd7f7-c28f-4329-ae81-3d154594a6b7",
+      "name": "Participante QA05 I1 r9pat",
+      "email": "qa05.i1.r9pat@example.test"
+    },
+    "i2": {
+      "id": "371eeaad-2b44-4cdf-af29-115919336a78",
+      "name": "Participante QA05 I2 r9pat",
+      "email": "qa05.i2.r9pat@example.test"
+    },
+    "i3": {
+      "id": "aff02a85-a69d-4109-9010-f8dc27f37a29",
+      "name": "Participante QA05 I3 r9pat",
+      "email": "qa05.i3.r9pat@example.test"
+    },
+    "i4": {
+      "id": "1ad0885b-c8d7-4824-a794-008bd4e6307b",
+      "name": "Participante QA05 I4 r9pat",
+      "email": "qa05.i4.r9pat@example.test"
+    }
+  },
+  "participationsA": {
+    "p1": {
+      "key": "p1",
+      "accountId": "1d152ddd-e0d0-4580-b236-55233b73247f",
+      "email": "qa05.p1.r9pat@example.test",
+      "candidateId": "9e476d1e-8255-414d-9cd8-ccae7aad09a6",
+      "participationId": "326dfc78-7677-41ab-9c80-aa8527c9c430"
+    },
+    "p2": {
+      "key": "p2",
+      "accountId": "471b44d1-89d7-43fe-8ae7-16e56774ec10",
+      "email": "qa05.p2.r9pat@example.test",
+      "candidateId": "1dfb4a24-7a68-4d8b-8e40-6db2ef6dc7c1",
+      "participationId": "ef183e45-44aa-456a-865e-324994434588"
+    },
+    "p3": {
+      "key": "p3",
+      "accountId": "d988b9f7-f617-4fa2-b6de-3d114f1eeb94",
+      "email": "qa05.p3.r9pat@example.test",
+      "candidateId": "6fff3910-e834-4f10-b559-bd7830b0fd39",
+      "participationId": "668353a6-0758-48bc-aa38-b607d6475980"
+    },
+    "p4": {
+      "key": "p4",
+      "accountId": "044bcd42-36c3-4f5b-b595-5c4e7ab09f9a",
+      "email": "qa05.p4.r9pat@example.test",
+      "candidateId": "97b58a16-77c6-49b5-acea-f3c57212bf17",
+      "participationId": "257e863c-2393-4521-a598-ef75dd48c4aa"
+    },
+    "p5": {
+      "key": "p5",
+      "accountId": "15b98251-7bd3-45fd-91cf-4c25c67cdae7",
+      "email": "qa05.p5.r9pat@example.test",
+      "candidateId": "5dd794bb-403a-4b62-80f0-2a46446d91e1",
+      "participationId": "6195e006-8be5-4302-b197-836c7889bdfb"
+    },
+    "p6": {
+      "key": "p6",
+      "accountId": "5a6de1e1-fdd0-4166-a50a-d54a039c4d6b",
+      "email": "qa05.p6.r9pat@example.test",
+      "candidateId": "eb3947f0-642f-4144-a69a-010f326ba452",
+      "participationId": "704dd818-c480-4adc-9bc0-7f396822d815"
+    },
+    "p7": {
+      "key": "p7",
+      "accountId": "b5162d95-3fc7-4f97-8637-7492d0cf33ec",
+      "email": "qa05.p7.r9pat@example.test",
+      "candidateId": "f2b1fd85-b9d2-49f7-839e-1c5a4e5bc7bf",
+      "participationId": "04c96827-c3f2-43f0-aaf3-e82534ee2f82"
+    },
+    "p8": {
+      "key": "p8",
+      "accountId": "1b02a921-b63c-4c12-9eb3-98e80a9255d2",
+      "email": "qa05.p8.r9pat@example.test",
+      "candidateId": "af8dcf8e-f286-461d-960e-42198933f0cc",
+      "participationId": "6581c125-e184-4913-89fc-99690a55782b"
+    },
+    "i1": {
+      "key": "i1",
+      "accountId": "75bfd7f7-c28f-4329-ae81-3d154594a6b7",
+      "email": "qa05.i1.r9pat@example.test",
+      "candidateId": "2c4f4609-bd86-4d5e-b5f6-51e47bb31b63",
+      "participationId": null
+    },
+    "i2": {
+      "key": "i2",
+      "accountId": "371eeaad-2b44-4cdf-af29-115919336a78",
+      "email": "qa05.i2.r9pat@example.test",
+      "candidateId": "598392e4-aa3a-41ce-9b25-47a4a4b31492",
+      "participationId": null
+    },
+    "i3": {
+      "key": "i3",
+      "accountId": "aff02a85-a69d-4109-9010-f8dc27f37a29",
+      "email": "qa05.i3.r9pat@example.test",
+      "candidateId": "bc931b4c-cae0-49f9-b3c6-6b39b9c4c7f8",
+      "participationId": null
+    },
+    "i4": {
+      "key": "i4",
+      "accountId": "1ad0885b-c8d7-4824-a794-008bd4e6307b",
+      "email": "qa05.i4.r9pat@example.test",
+      "candidateId": "8383ee40-2297-4457-956d-2dedd1c9041b",
+      "participationId": null
+    }
+  },
+  "scheduledVisitsA": {
+    "p1x": "962d3c0c-edcb-491e-a4ef-6caa3aa6b78e",
+    "p1y": "7d94b793-2419-4657-afa1-bcea03fb906a",
+    "p3": "15fdaebc-0fda-44d4-bb02-aab21d4d0465",
+    "p4": "b7dfc04c-68ab-45a9-a23a-831b0cf892cf",
+    "p5": "1060460e-214b-4379-b179-70f794dc7484",
+    "p6": "7d6c12e5-6b70-4f06-bf64-74df0b21e785",
+    "p7": "3f51f42b-d955-45df-9a3f-e372b0794b6e",
+    "p8": "4a0afacb-ee88-4aec-a9b3-89a475fafa4e"
+  },
+  "isolation": {
+    "coordinatorWithoutLink": {
+      "id": "b020b34c-c5d7-4f59-8ec0-0847452a3701",
+      "name": "Coordenador QA05 sem vínculo r9pat",
+      "email": "qa05.coord2.r9pat@example.test",
+      "role": "Coordenador"
+    },
+    "researcherOther": {
+      "id": "46019d0b-c5e0-40e2-a548-511c062b1429",
+      "name": "Pesquisador QA05 outro r9pat",
+      "email": "qa05.pesq2.r9pat@example.test",
+      "role": "Pesquisador"
+    }
+  }
+}

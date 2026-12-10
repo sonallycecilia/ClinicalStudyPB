@@ -1,0 +1,314 @@
+
+> clinicalstudypb-api@0.0.1 test:coverage:all
+> npm test -- --config ./jest-coverage.config.cjs --coverage --runInBand
+
+
+> clinicalstudypb-api@0.0.1 test
+> node --env-file-if-exists=.env --experimental-vm-modules node_modules/jest/bin/jest.js --config ./jest-coverage.config.cjs --coverage --runInBand
+
+(node:19128) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+[Nest] 19128  - 09/12/2026, 20:19:08   ERROR [ExceptionsHandler] error: new row for relation "visitas" violates check constraint "e2e_visit_update_failure_4dff8cb0ecc1415c8b6c908860837885"
+    at C:\dev\ClinicalStudyPB\backend\node_modules\pg\lib\client.js:694:17
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at C:\dev\ClinicalStudyPB\backend\src\studies\participant-visits.service.ts:1337:22
+    at DatabaseService.transaction (C:\dev\ClinicalStudyPB\backend\src\database\database.service.ts:45:22)
+    at C:\dev\ClinicalStudyPB\backend\node_modules\@nestjs\core\router\router-execution-context.js:68:62
+    at ParticipantVisitsController.updateScheduledVisitStatus (C:\dev\ClinicalStudyPB\backend\node_modules\@nestjs\core\router\router-proxy.js:6:17) {
+  length: 534,
+  severity: 'ERROR',
+  code: '23514',
+  detail: 'Failing row contains (4dff8cb0-ecc1-415c-8b6c-908860837885, c57294a8-9c8d-4df6-86e0-6a4c7655e73a, ca4f6921-f9b2-46e0-9908-e278b433f8a7, 2025-03-15 13:00:00+00, null, Ausente, Esta alteração deve sofrer rollback., 2026-12-09 23:19:08.588017+00).',
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: 'test_0dbbd322414045109783b7c1039d8438',
+  table: 'visitas',
+  column: undefined,
+  dataType: undefined,
+  constraint: 'e2e_visit_update_failure_4dff8cb0ecc1415c8b6c908860837885',
+  file: 'execMain.c',
+  line: '2074',
+  routine: 'ExecConstraints'
+}
+[Nest] 19128  - 09/12/2026, 20:19:11   ERROR [ExceptionsHandler] error: failure after result insert
+    at C:\dev\ClinicalStudyPB\backend\node_modules\pg\lib\client.js:694:17
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at C:\dev\ClinicalStudyPB\backend\src\studies\participant-visits.service.ts:1531:22
+    at DatabaseService.transaction (C:\dev\ClinicalStudyPB\backend\src\database\database.service.ts:45:22)
+    at C:\dev\ClinicalStudyPB\backend\node_modules\@nestjs\core\router\router-execution-context.js:68:62
+    at ParticipantVisitsController.registerAssessmentResult (C:\dev\ClinicalStudyPB\backend\node_modules\@nestjs\core\router\router-proxy.js:6:17) {
+  length: 175,
+  severity: 'ERROR',
+  code: 'P0001',
+  detail: undefined,
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: 'PL/pgSQL function e2e_fail_result_438e6aee34774f53996d121c9fa8c9b7() line 3 at RAISE',
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'pl_exec.c',
+  line: '3897',
+  routine: 'exec_stmt_raise'
+}
+[Nest] 19128  - 09/12/2026, 20:19:13   ERROR [ExceptionsHandler] error: failure after withdrawal update
+    at C:\dev\ClinicalStudyPB\backend\node_modules\pg\lib\client.js:694:17
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at ParticipantVisitsService.applyWithdrawal (C:\dev\ClinicalStudyPB\backend\src\studies\participant-visits.service.ts:831:21)
+    at DatabaseService.transaction (C:\dev\ClinicalStudyPB\backend\src\database\database.service.ts:45:22)
+    at C:\dev\ClinicalStudyPB\backend\node_modules\@nestjs\core\router\router-execution-context.js:68:62
+    at ParticipantVisitsController.registerParticipantWithdrawal (C:\dev\ClinicalStudyPB\backend\node_modules\@nestjs\core\router\router-proxy.js:6:17) {
+  length: 183,
+  severity: 'ERROR',
+  code: 'P0001',
+  detail: undefined,
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: 'PL/pgSQL function e2e_fail_withdrawal_e1bf7aa168c843f6b59be5eb5270ff39() line 3 at RAISE',
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'pl_exec.c',
+  line: '3897',
+  routine: 'exec_stmt_raise'
+}
+FAIL test/participant-visits.e2e-spec.ts (57.166 s)
+  ● Participantes e visitas agendadas (E2E) › cria agendamentos, valida vínculos e limites, impede duplicidade e permite remarcar ausências/cancelamentos
+
+    thrown: "Exceeded timeout of 5000 ms for a test.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a test.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          374 |   });
+          375 |
+        > 376 |   it('cria agendamentos, valida vínculos e limites, impede duplicidade e permite remarcar ausências/cancelamentos', async () => {
+              |   ^
+          377 |     const study = await createStudy('E02 agendamento e validações');
+          378 |     const otherStudy = await createStudy('E02 estudo isolado');
+          379 |     const active = await createParticipant(study.id, 'Participante Ativo');
+
+          at test/participant-visits.e2e-spec.ts:376:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › edita visitas previstas conforme D09 e preserva atividades, agendamentos e resultados
+
+    thrown: "Exceeded timeout of 5000 ms for a test.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a test.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          540 |   });
+          541 |
+        > 542 |   it('edita visitas previstas conforme D09 e preserva atividades, agendamentos e resultados', async () => {
+              |   ^
+          543 |     const study = await createStudy('S3C-BE-04 edição');
+          544 |     const anotherStudy = await createStudy('S3C-BE-04 outro estudo');
+          545 |     const plannedVisit = await createPlannedVisit(study.id);
+
+          at test/participant-visits.e2e-spec.ts:542:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+[Nest] 19128  - 09/12/2026, 20:19:18   ERROR [ExceptionsHandler] error: new row for relation "solicitacoes_retirada" violates check constraint "teste_4137_processamento"
+    at C:\dev\ClinicalStudyPB\backend\node_modules\pg\lib\client.js:694:17
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at C:\dev\ClinicalStudyPB\backend\src\studies\participant-visits.service.ts:706:9
+    at DatabaseService.transaction (C:\dev\ClinicalStudyPB\backend\src\database\database.service.ts:45:22)
+    at C:\dev\ClinicalStudyPB\backend\node_modules\@nestjs\core\router\router-execution-context.js:68:62
+    at ParticipantVisitsController.completeWithdrawal (C:\dev\ClinicalStudyPB\backend\node_modules\@nestjs\core\router\router-proxy.js:6:17) {
+  length: 416,
+  severity: 'ERROR',
+  code: '23514',
+  detail: 'Failing row contains (becc10d1-fe8d-4dfa-b5df-588f4cb6aad7, aa06bbf1-bd61-41d5-87a9-ccdf65f19157, null, 2026-12-09 23:19:17.949673+00, 2026-12-09 23:19:18.445668+00).',
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: 'test_4224f640d1e44070af482ee1cec5d829',
+  table: 'solicitacoes_retirada',
+  column: undefined,
+  dataType: undefined,
+  constraint: 'teste_4137_processamento',
+  file: 'execMain.c',
+  line: '2074',
+  routine: 'ExecConstraints'
+}
+[Nest] 19128  - 09/12/2026, 20:19:36   ERROR [ExceptionsHandler] error: new row for relation "auditoria" violates check constraint "simular_falha"
+    at C:\dev\ClinicalStudyPB\backend\node_modules\pg\lib\client.js:694:17
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at C:\dev\ClinicalStudyPB\backend\src\studies\studies.service.ts:392:24
+    at DatabaseService.transaction (C:\dev\ClinicalStudyPB\backend\src\database\database.service.ts:45:22)
+    at C:\dev\ClinicalStudyPB\backend\node_modules\@nestjs\core\router\router-execution-context.js:68:62
+    at StudiesController.transitionStatus (C:\dev\ClinicalStudyPB\backend\node_modules\@nestjs\core\router\router-proxy.js:6:17) {
+  length: 846,
+  severity: 'ERROR',
+  code: '23514',
+  detail: 'Failing row contains (0e594225-b276-4b2c-9cc3-0f1c94dbc372, cc3bcbce-8328-4791-b9e5-72d9a79c2865, ALTERAR_SITUACAO, estudos, 6055e22e-b42b-4d1e-9fe0-c956b68901d0, 2026-12-09 23:19:36.807728+00, {"estado_novo": "recrutamento", "estado_anterior": "planejamento...).',
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: `SQL statement "INSERT INTO auditoria (id_usuario, acao, entidade, entidade_id, detalhes)\n    VALUES (\n      ator, COALESCE(TG_ARGV[3], 'ALTERAR_SITUACAO'), TG_TABLE_NAME,\n      (to_jsonb(NEW) ->> TG_ARGV[0])::uuid,\n      jsonb_build_object('estado_anterior', anterior, 'estado_novo', novo)::text\n    )"\nPL/pgSQL function registrar_transicao_auditoria() line 12 at SQL statement`,
+  schema: 'test_43d0e7fcb8c54a32b41a254b4a5584c2',
+  table: 'auditoria',
+  column: undefined,
+  dataType: undefined,
+  constraint: 'simular_falha',
+  file: 'execMain.c',
+  line: '2074',
+  routine: 'ExecConstraints'
+}
+[Nest] 19128  - 09/12/2026, 20:19:39   ERROR [ExceptionsHandler] error: new row for relation "estudos" violates check constraint "e2e_inclusion_failure_38ee093fb8554a5183c7c6760516d856"
+    at C:\dev\ClinicalStudyPB\backend\node_modules\pg\lib\client.js:694:17
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at C:\dev\ClinicalStudyPB\backend\src\studies\candidates.service.ts:369:28
+    at DatabaseService.transaction (C:\dev\ClinicalStudyPB\backend\src\database\database.service.ts:45:22)
+    at C:\dev\ClinicalStudyPB\backend\node_modules\@nestjs\core\router\router-execution-context.js:68:62
+    at CandidatesController.include (C:\dev\ClinicalStudyPB\backend\node_modules\@nestjs\core\router\router-proxy.js:6:17) {
+  length: 596,
+  severity: 'ERROR',
+  code: '23514',
+  detail: 'Failing row contains (38ee093f-b855-4a51-83c7-c6760516d856, EST-019, Estudo com rollback de inclusão, Analisar hábitos de sono com dados fictícios de participantes., cc3bcbce-8328-4791-b9e5-72d9a79c2865, 2099-10-01, 2099-12-31, 1, 1, Estudo observacional, activity, 2026-12-09 23:19:38.761088+00, recrutamento).',
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: 'test_43d0e7fcb8c54a32b41a254b4a5584c2',
+  table: 'estudos',
+  column: undefined,
+  dataType: undefined,
+  constraint: 'e2e_inclusion_failure_38ee093fb8554a5183c7c6760516d856',
+  file: 'execMain.c',
+  line: '2074',
+  routine: 'ExecConstraints'
+}
+-----------------------------------------|---------|----------|---------|---------|----------------------------------------------------------------------------------------------------
+File                                     | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s                                                                                  
+-----------------------------------------|---------|----------|---------|---------|----------------------------------------------------------------------------------------------------
+All files                                |   93.98 |    84.42 |   98.94 |   95.94 |                                                                                                    
+ src                                     |     100 |       75 |     100 |     100 |                                                                                                    
+  app.controller.ts                      |     100 |       75 |     100 |     100 | 8                                                                                                  
+  app.service.ts                         |     100 |      100 |     100 |     100 |                                                                                                    
+ src/auth                                |   91.75 |    78.65 |     100 |   96.29 |                                                                                                    
+  access-token.guard.ts                  |     100 |     87.5 |     100 |     100 | 9                                                                                                  
+  auth.controller.ts                     |    92.3 |    64.28 |     100 |     100 | 30-52                                                                                              
+  auth.service.ts                        |   92.85 |    78.57 |     100 |    90.9 | 12                                                                                                 
+  roles.decorator.ts                     |     100 |      100 |     100 |     100 |                                                                                                    
+  roles.guard.ts                         |     100 |       90 |     100 |     100 | 9                                                                                                  
+  sessions.service.ts                    |      90 |    66.66 |     100 |     100 | 7-17                                                                                               
+  token.util.ts                          |   83.87 |    79.31 |     100 |   92.59 | 12,68                                                                                              
+ src/database                            |   85.29 |    81.81 |      80 |   89.65 |                                                                                                    
+  database.service.ts                    |   85.29 |    81.81 |      80 |   89.65 | 23-25                                                                                              
+ src/studies                             |   92.54 |    84.76 |   99.04 |   94.74 |                                                                                                    
+  candidates.controller.ts               |     100 |       75 |     100 |     100 | 67-181                                                                                             
+  candidates.service.ts                  |   91.35 |    88.96 |     100 |   95.94 | 182,267,410,455,567,576                                                                            
+  candidates.types.ts                    |     100 |      100 |     100 |     100 |                                                                                                    
+  candidates.validation.ts               |     100 |       75 |     100 |     100 | 18                                                                                                 
+  criteria.controller.ts                 |     100 |       75 |     100 |     100 | 47-112                                                                                             
+  criteria.service.ts                    |    88.4 |    82.08 |     100 |   93.54 | 90,155,163,174                                                                                     
+  participant-consents.controller.ts     |     100 |    78.57 |     100 |     100 | 56-115                                                                                             
+  participant-consents.service.ts        |     100 |    93.75 |     100 |     100 | 27                                                                                                 
+  participant-self-service.controller.ts |     100 |    78.94 |     100 |     100 | 75-97,140,176-340                                                                                  
+  participant-self-service.service.ts    |    97.1 |    93.75 |     100 |   98.36 | 121                                                                                                
+  participant-visit-request.dto.ts       |     100 |    66.66 |     100 |     100 | 14-94                                                                                              
+  participant-visits.controller.ts       |     100 |       75 |     100 |     100 | 93-762                                                                                             
+  participant-visits.service.ts          |   90.69 |     85.6 |     100 |   93.03 | 214,328,389,524,600,605,692,751,766,808,988,1032,1047,1132,1238,1253,1285,1310,1362,1378,1478,1483 
+  studies.controller.ts                  |   94.11 |    66.66 |    87.5 |   93.75 | 88                                                                                                 
+  studies.service.ts                     |   87.34 |    84.35 |   96.66 |   89.18 | 122,126,182,203,227,239,330-333,339,377,400,439,442,445,457                                        
+  study-indicators.dto.ts                |     100 |      100 |     100 |     100 |                                                                                                    
+  study.types.ts                         |     100 |      100 |     100 |     100 |                                                                                                    
+  visits.controller.ts                   |     100 |    72.22 |     100 |     100 | 57-182                                                                                             
+  visits.service.ts                      |   92.59 |    88.88 |     100 |   94.59 | 207,262,291,294                                                                                    
+  withdrawal-request.dto.ts              |     100 |       50 |     100 |     100 | 10                                                                                                 
+ src/swagger                             |   99.63 |    68.83 |     100 |     100 |                                                                                                    
+  api.models.ts                          |   99.63 |    68.83 |     100 |     100 | 403-554,600-634,762,807,831-1264                                                                   
+ src/users                               |   98.97 |    97.34 |     100 |   98.88 |                                                                                                    
+  user.types.ts                          |     100 |      100 |     100 |     100 |                                                                                                    
+  users.controller.ts                    |     100 |     98.7 |     100 |     100 | 53                                                                                                 
+  users.service.ts                       |   97.87 |    94.44 |     100 |    97.5 | 93                                                                                                 
+-----------------------------------------|---------|----------|---------|---------|----------------------------------------------------------------------------------------------------
+
+=============================== Coverage summary ===============================
+Statements   : 93.98% ( 1516/1613 )
+Branches     : 84.42% ( 1035/1226 )
+Functions    : 98.94% ( 281/284 )
+Lines        : 95.94% ( 1445/1506 )
+================================================================================
+
+Summary of all failing tests
+FAIL test/participant-visits.e2e-spec.ts (57.166 s)
+  ● Participantes e visitas agendadas (E2E) › cria agendamentos, valida vínculos e limites, impede duplicidade e permite remarcar ausências/cancelamentos
+
+    thrown: "Exceeded timeout of 5000 ms for a test.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a test.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          374 |   });
+          375 |
+        > 376 |   it('cria agendamentos, valida vínculos e limites, impede duplicidade e permite remarcar ausências/cancelamentos', async () => {
+              |   ^
+          377 |     const study = await createStudy('E02 agendamento e validações');
+          378 |     const otherStudy = await createStudy('E02 estudo isolado');
+          379 |     const active = await createParticipant(study.id, 'Participante Ativo');
+
+          at test/participant-visits.e2e-spec.ts:376:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › edita visitas previstas conforme D09 e preserva atividades, agendamentos e resultados
+
+    thrown: "Exceeded timeout of 5000 ms for a test.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a test.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          540 |   });
+          541 |
+        > 542 |   it('edita visitas previstas conforme D09 e preserva atividades, agendamentos e resultados', async () => {
+              |   ^
+          543 |     const study = await createStudy('S3C-BE-04 edição');
+          544 |     const anotherStudy = await createStudy('S3C-BE-04 outro estudo');
+          545 |     const plannedVisit = await createPlannedVisit(study.id);
+
+          at test/participant-visits.e2e-spec.ts:542:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+
+Test Suites: 1 failed, 38 passed, 39 total
+Tests:       2 failed, 459 passed, 461 total
+Snapshots:   0 total
+Time:        171.355 s
+Ran all test suites.
