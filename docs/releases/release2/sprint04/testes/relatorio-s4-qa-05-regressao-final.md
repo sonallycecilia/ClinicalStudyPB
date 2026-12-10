@@ -28,6 +28,7 @@ Release 2 · Sprint 4 · responsável: Zeton (QA/DevOps)
 | E2E mobile S4-QA-03 no GitHub Actions | Run `48445813535`, todas as etapas com sucesso, Hermes conferido no prebuild. Os artefatos não foram abertos (seção 8) |
 | Mobile CI e Web CI em `e9ad45f` | Aprovados (runs `48444736517` e `48444736442`; o Web CI inclui Vitest, build e a suíte Cypress completa) |
 | Defeitos bloqueadores | Nenhum. DF-07 corrigido nesta task; DF-08 e DF-09 abertos, sem bloquear a entrega (seção 9) |
+| S4-PO-06 (CI no SHA final da `main`) | PENDENTE: o SHA final ainda não existe, e o único workflow que rodou na `main` atual falhou na etapa do emulador (seção 15) |
 
 ## 1. Objetivo
 
@@ -338,7 +339,7 @@ Só a S4-PO-06 (item 5) é condição do aceite formal pelo plano. DF-08, DF-09 
 2. DF-08: corrigir o tratamento de erro de rede em `AuthContext.tsx` e rodar `fluxo-acesso-usuarios` de novo.
 3. DF-09: tirar o texto residual de `VisitDetailsScreen.tsx:61`.
 4. P-02: integrar o workflow S4-QA-03 à `main` por PR, para o disparo manual aparecer na interface.
-5. S4-PO-06: na integração à `main`, conferir Backend CI, Web CI, Mobile CI, S4-QA-01 e S4-QA-03 no SHA final. É obrigatória para o aceite formal: o critério "Qualidade e release" do plano pede CI aprovada no SHA entregue.
+5. S4-PO-06: PENDENTE. Na integração à `main`, conferir Backend CI, Web CI, Mobile CI, S4-QA-01 e S4-QA-03 no SHA final. É obrigatória para o aceite formal: o critério "Qualidade e release" do plano pede CI aprovada no SHA entregue. Situação detalhada na seção 15.
 6. Opcional: subir `actions/setup-java` para v5 e acompanhar a troca das actions para Node 24.
 
 ## 14. Arquivos da task
@@ -351,3 +352,66 @@ Só a S4-PO-06 (item 5) é condição do aceite formal pelo plano. DF-08, DF-09 
 | este relatório, `evidencias-s4-qa-05/` e a [matriz S3C-QA-02](./matriz-requisitos-evidencias-s3c-qa-02.md) | novos e atualizado | ainda sem commit |
 
 Nenhum código de produção foi alterado. Não houve merge, PR nem push para a `main`.
+
+## 15. Situação da S4-PO-06 (consultada em 09/12/2026)
+
+Consulta feita só pela API pública do GitHub e pelo `git fetch`, sem disparar nenhum workflow. Os logs das etapas exigem login e não foram lidos.
+
+**Classificação: PENDENTE.** O aceite formal depende dos cinco workflows (Backend CI, Web CI, Mobile CI, S4-QA-01 e S4-QA-03) aprovados no SHA final da `main`.
+
+### 15.1 Estado das branches
+
+| Branch | SHA | Situação |
+|---|---|---|
+| `main` | `c75f62151e90b724a7f006031723664a7f1974fe` | Merge do PR #55 (`docs/sprint-4-PO`), 09/12 01:13 |
+| `feature/QA-zeton` | `e347c1d` | 26 commits à frente da `main`; a `main` não tem nenhum commit que falte na branch |
+
+O SHA final de integração ainda não existe. Ele será o commit da `main` depois que a `feature/QA-zeton` for integrada por PR, e a S4-PO-06 só pode ser fechada nele.
+
+### 15.2 CI na `main` atual (`c75f621`)
+
+| Workflow | Resultado |
+|---|---|
+| S4-QA-01 Pipeline e emulador ([run 48226891084](https://github.com/sonallycecilia/ClinicalStudyPB/actions/runs/48226891084)) | `failure`. Os jobs de build Android e de banco passaram. Falhou o job `Emulador Android e smoke test`, na etapa `Start emulator and run smoke test`; o job de resultado falhou em seguida porque um job obrigatório não passou |
+| Backend CI, Web CI e Mobile CI | Não rodaram. O PR #55 só mexeu em documentação, e os filtros de caminhos desses workflows não incluem esses arquivos |
+| S4-QA-03 E2E Mobile | Não existe na `main` (P-02) |
+
+A causa exata da falha não foi inspecionada, porque o log da etapa exige login. Por isso ela não está registrada como defeito funcional. O que se sabe:
+
+- o PR #55 (`eefbf38`) passou no S4-QA-01 às 04:13:20 UTC, e o push do merge na `main` falhou às 04:13:55 UTC;
+- `git diff eefbf38 c75f621` não mostra diferença em `mobile/`, `.github/`, `.maestro/`, `backend/src/` nem `backend/migrations/`.
+
+### 15.3 Histórico da etapa do emulador
+
+Nas 12 execuções mais recentes do S4-QA-01, quatro falharam nessa mesma etapa, e em todas houve aprovação em código igual ou próximo, pouco antes ou pouco depois:
+
+| Run | Evento | SHA | Etapa com falha |
+|---|---|---|---|
+| 47872967783 | push na `main` | `22d0e32` | `Start emulator and run smoke test` |
+| 48202491835 | push na `main` | `3eff316` | idem |
+| 48226891084 | push na `main` | `c75f621` | idem |
+| 48364118554 | PR de `feature/web-sonally` | `01347d2` | idem |
+
+Uma quinta falha (run 47945162389, `93e93f5`) foi em outro job, no envio da evidência do banco. O padrão indica instabilidade na subida do emulador ou no smoke test, mas isso só se confirma lendo os logs.
+
+### 15.4 Evidências de CI já disponíveis
+
+São de outros commits, e não substituem a verificação no SHA final:
+
+| SHA | Workflow | Resultado |
+|---|---|---|
+| `14cf9c8` (`feature/QA-zeton`) | S4-QA-03 E2E Mobile, run 48445813535 | success |
+| `e9ad45f` (`feature/QA-zeton`) | Web CI (Vitest, build e Cypress completo), run 48444736442 | success |
+| `e9ad45f` (`feature/QA-zeton`) | Mobile CI, run 48444736517 | success |
+| `b88197b` (PR) | S4-QA-01, run 48241216603 | success |
+| `4140ffc` (`main`, 07/12) | Backend CI, Web CI e S4-QA-01 (run 47920467338) | success |
+| `e347c1d` (HEAD da branch) | nenhum: commit só de documentação, fora dos filtros | — |
+
+Backend CI e S4-QA-01 não têm execução no conteúdo atual da `feature/QA-zeton`.
+
+### 15.5 Condições para fechar a S4-PO-06
+
+1. Integrar a `feature/QA-zeton` à `main` por PR, com autorização. O PR dispara os workflows no resultado do merge.
+2. Se o S4-QA-01 falhar de novo na etapa do emulador, ler o log da etapa com login, registrar a causa e usar "Re-run failed jobs", guardando as duas tentativas.
+3. Depois do merge, conferir os cinco workflows no SHA final da `main` e registrar os IDs dos runs e o resultado de cada um.
+4. Se o S4-QA-03 não rodar no push da `main` por causa do filtro de caminhos, dispará-lo pela interface, que passa a mostrar o `workflow_dispatch` depois do merge (P-02).
