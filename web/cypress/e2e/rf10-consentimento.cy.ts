@@ -1,12 +1,12 @@
 import {
-  api, createCandidate, createRecruitingStudy, login, missingId, recordConsent,
+  api, coordinatorFor, createCandidate, createRecruitingStudy, login, missingId, recordConsent,
 } from '../support/rf05-rf11';
 import type { Consent } from '../support/rf05-rf11';
 
 describe('RF10 — consentimento simulado', () => {
-  it('CT-RF10-01: registra consentimento com vínculo e identidade do Pesquisador', () => {
-    login().then((session) => {
-      createRecruitingStudy(session.accessToken).then((study) => {
+  it('CT-RF10-01: registra consentimento com vínculo e identidade do Coordenador', () => {
+    login().then(({ accessToken }) => {
+      createRecruitingStudy(accessToken).then((study) => coordinatorFor(study.id).then((session) => {
         createCandidate(session.accessToken, study.id).then((candidate) => {
           recordConsent(session.accessToken, study.id, candidate.id).then(({ status, body }) => {
             expect(status).to.equal(201);
@@ -19,51 +19,51 @@ describe('RF10 — consentimento simulado', () => {
             });
           });
         });
-      });
+      }));
     });
   });
 
   it('CT-RF10-02: consulta o consentimento registrado ou indica que ainda não há registro', () => {
     login().then(({ accessToken }) => {
-      createRecruitingStudy(accessToken).then((study) => {
-        createCandidate(accessToken, study.id).then((candidate) => {
+      createRecruitingStudy(accessToken).then((study) => coordinatorFor(study.id).then(({ accessToken: token }) => {
+        createCandidate(token, study.id).then((candidate) => {
           const path = `/studies/${study.id}/candidates/${candidate.id}/consents`;
-          api<Consent>('GET', path, accessToken).then(({ status, body }) => {
+          api<Consent>('GET', path, token).then(({ status, body }) => {
             expect(status).to.equal(200);
             expect(body).to.include({ studyId: study.id, candidateId: candidate.id, status: null });
           });
-          recordConsent(accessToken, study.id, candidate.id).then((saved) => {
-            api<Consent>('GET', path, accessToken).then((current) => {
+          recordConsent(token, study.id, candidate.id).then((saved) => {
+            api<Consent>('GET', path, token).then((current) => {
               expect(current.body).to.deep.equal(saved.body);
             });
           });
         });
-      });
+      }));
     });
   });
 
   it('CT-RF10-03: rejeita campos obrigatórios ausentes ou inválidos', () => {
     login().then(({ accessToken }) => {
-      createRecruitingStudy(accessToken).then((study) => {
-        createCandidate(accessToken, study.id).then((candidate) => {
+      createRecruitingStudy(accessToken).then((study) => coordinatorFor(study.id).then(({ accessToken: token }) => {
+        createCandidate(token, study.id).then((candidate) => {
           const path = `/studies/${study.id}/candidates/${candidate.id}/consents`;
-          api('POST', path, accessToken, { status: 'Aceito', termVersion: 'v1' })
+          api('POST', path, token, { status: 'Aceito', termVersion: 'v1' })
             .its('status').should('equal', 400);
-          api('POST', path, accessToken, { status: 'Registrado', termVersion: ' ' })
+          api('POST', path, token, { status: 'Registrado', termVersion: ' ' })
             .its('status').should('equal', 400);
-          api('POST', path, accessToken, { status: 'Registrado', termVersion: 'v1', observation: 'x'.repeat(2001) })
+          api('POST', path, token, { status: 'Registrado', termVersion: 'v1', observation: 'x'.repeat(2001) })
             .its('status').should('equal', 400);
         });
-      });
+      }));
     });
   });
 
   it('CT-RF10-04: impede registro associado a candidato inexistente ou sem autorização', () => {
     login().then(({ accessToken }) => {
-      createRecruitingStudy(accessToken).then((study) => {
-        createCandidate(accessToken, study.id).then((candidate) => {
+      createRecruitingStudy(accessToken).then((study) => coordinatorFor(study.id).then(({ accessToken: token }) => {
+        createCandidate(token, study.id).then((candidate) => {
           const body = { status: 'Registrado', termVersion: 'v1' };
-          api('POST', `/studies/${study.id}/candidates/${missingId}/consents`, accessToken, body)
+          api('POST', `/studies/${study.id}/candidates/${missingId}/consents`, token, body)
             .its('status').should('equal', 404);
           api('POST', `/studies/${study.id}/candidates/${candidate.id}/consents`, undefined, body)
             .its('status').should('equal', 401);
@@ -72,7 +72,7 @@ describe('RF10 — consentimento simulado', () => {
               .its('status').should('equal', 403);
           });
         });
-      });
+      }));
     });
   });
 });
