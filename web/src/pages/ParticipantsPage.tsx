@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { ACCESS_REVOKED_MESSAGE, isAccessDenied, useAccessRevocation } from '../monitoring/useAccessRevocation';
 import { isStudyWritable, useFollowUpStudies } from '../participants/followUpStudies';
 import { ParticipantHistoryPanel } from '../participants/ParticipantHistoryPanel';
 import { WithdrawalPanel } from '../participants/WithdrawalPanel';
@@ -14,14 +15,26 @@ export function ParticipantsPage() {
   const studies = useFollowUpStudies();
   const [notice, setNotice] = useState('');
   const [historyVersion, setHistoryVersion] = useState(0);
+  const [revokedStudyId, setRevokedStudyId] = useState('');
   const options = studies.state.status === 'ready' ? studies.state.options : [];
-  const studyId = options.some((study) => study.id === selection.studyId) ? selection.studyId : '';
+  const studyId = selection.studyId !== revokedStudyId && options.some((study) => study.id === selection.studyId) ? selection.studyId : '';
   const studyTitle = options.find((study) => study.id === studyId)?.title ?? '';
   const writable = isStudyWritable(options.find((study) => study.id === studyId)?.status);
   const participants = useStudyParticipants(studyId || null);
   const selectedId = participants.state.status === 'ready'
     && participants.state.participants.some((item) => item.participationId === selection.participationId) ? selection.participationId : '';
   const selected = participants.state.status === 'ready' ? participants.state.participants.find((item) => item.participationId === selectedId) : undefined;
+  const [accessNotice, setAccessNotice] = useState('');
+  const { selectStudy } = selection;
+  const reloadStudies = studies.reload;
+  // Vínculo revogado com a sessão aberta: limpa estudo e participante, descarta a lista anterior e atualiza os estudos.
+  const handleAccessDenied = useCallback((deniedStudyId: string) => {
+    setRevokedStudyId(deniedStudyId);
+    selectStudy('');
+    reloadStudies();
+    setAccessNotice(ACCESS_REVOKED_MESSAGE);
+  }, [selectStudy, reloadStudies]);
+  useAccessRevocation(participants.state.status === 'error' && isAccessDenied(participants.state.httpStatus), studyId, handleAccessDenied);
   const flowQuery = studyId && selectedId ? `?${new URLSearchParams({ studyId, participationId: selectedId })}` : '';
   const loading = studies.state.status === 'loading';
 
@@ -32,13 +45,14 @@ export function ParticipantsPage() {
         <div className="study-list-heading coord-panel-heading"><h2>Participantes do estudo</h2>
           <div className="study-list-tools coord-table-tools">
             <label className="study-filter coord-filter"><span className="sr-only">Filtrar por estudo</span>
-              <select value={studyId} disabled={options.length === 0} onChange={(event) => selection.selectStudy(event.target.value)}>
+              <select value={studyId} disabled={options.length === 0} onChange={(event) => { setAccessNotice(''); setRevokedStudyId(''); selection.selectStudy(event.target.value); }}>
                 <option value="">{loading ? 'Carregando estudos…' : studies.state.status === 'error' ? 'Falha ao carregar estudos' : options.length === 0 ? 'Nenhum estudo disponível' : 'Selecione o estudo'}</option>
                 {options.map((study) => <option key={study.id} value={study.id}>{study.status === 'encerrado' ? `${study.title} (encerrado)` : study.title}</option>)}
               </select></label>
             <button type="button" className="icon-button coord-refresh-button" aria-label="Atualizar estudos" title="Atualizar estudos" aria-busy={loading} disabled={loading}
               onClick={() => { studies.reload(); participants.reload(); }}><RefreshCw size={16} aria-hidden="true" /></button>
           </div></div>
+        {accessNotice && <p role="status" className="coord-help-copy">{accessNotice}</p>}
         {studies.state.status === 'error' && <p role="alert" className="coord-help-copy">Não foi possível carregar os estudos. Use o ícone de atualização para tentar novamente.</p>}
         {studies.state.status === 'ready' && options.length === 0 && <p role="status" className="coord-help-copy">Nenhum estudo disponível para consulta de participantes.</p>}
         <p className="coord-help-copy">Esta lista mostra apenas quem já foi incluído. Para avaliar ou incluir candidatos, use <Link to={`/coordenador/candidatos${studyId ? `?${new URLSearchParams({ studyId })}` : ''}`}>Candidatos e participantes</Link>.</p>

@@ -104,10 +104,15 @@ describe('ParticipantsPage — participantes incluídos', () => {
     expect(participantGets()).toHaveLength(2);
   });
 
-  it('mostra mensagem clara para 403', async () => {
+  it('403 no estudo selecionado (vínculo revogado): limpa a seleção, descarta os dados e atualiza a lista de estudos', async () => {
     participants.s1 = 403;
-    onlyParticipants('/coordenador/participantes?studyId=s1');
-    expect((await screen.findByRole('alert')).textContent).toMatch(/não tem permissão/);
+    onlyParticipants('/coordenador/participantes?studyId=s1&participationId=p1');
+    expect((await screen.findByText(/Seu acesso a este estudo foi alterado/)).getAttribute('role')).toBe('status');
+    await waitFor(() => expect(url()).not.toContain('studyId'));
+    expect(studyFilter().value).toBe('');
+    expect(screen.queryByText('Ana Silva')).toBeNull();
+    expect(request.mock.calls.filter(([path]) => path === '/studies/acompanhamento')).toHaveLength(2);
+    expect(participantGets()).toHaveLength(1);
   });
 
   it('troca de estudo sem exibir a lista anterior e limpa a participação selecionada', async () => {
