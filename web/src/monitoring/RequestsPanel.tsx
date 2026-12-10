@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext';
 import { formatDateTime } from '../participants/apiErrors';
 import { formatDay } from './format';
 import { monitoringApi, MonitoringApiError, type PendingRequest, type RequestAction } from './monitoringApi';
+import { isAccessDenied, useAccessRevocation } from './useAccessRevocation';
 import { useStudyResource } from './useStudyResource';
 
 interface RequestsPanelProps {
@@ -13,6 +14,8 @@ interface RequestsPanelProps {
   participationId?: string;
   /** Estudos encerrados são somente leitura. */
   writable: boolean;
+  /** O estudo passou a negar acesso (vínculo revogado): quem hospeda o painel limpa a seleção e recarrega os estudos. */
+  onAccessDenied?: (studyId: string) => void;
 }
 
 /** Nome do participante; sem ele na resposta, identifica o pedido pela participação ou pela visita. */
@@ -24,9 +27,10 @@ const DONE: Record<RequestAction, (kind: PendingRequest['kind']) => string> = {
 };
 
 /** Pedidos pendentes de reagendamento (aceitar/recusar) e de retirada (efetivar) do estudo (RF19/RF20). */
-export function RequestsPanel({ studyId, participationId, writable }: RequestsPanelProps) {
+export function RequestsPanel({ studyId, participationId, writable, onAccessDenied }: RequestsPanelProps) {
   const { request } = useAuth();
   const { state, reload } = useStudyResource(monitoringApi.listPendingRequests, studyId || null);
+  useAccessRevocation(state.status === 'error' && isAccessDenied(state.httpStatus), studyId, (id) => onAccessDenied?.(id));
   const [busy, setBusy] = useState<string | null>(null);
   const [failure, setFailure] = useState<{ id: string; message: string } | null>(null);
   const [notice, setNotice] = useState('');
