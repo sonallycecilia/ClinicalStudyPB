@@ -20,13 +20,13 @@ O diagnóstico vem de uma revisão de código em modo leitura. Os cenários abai
 
 ## S4-CONT-PO-01 · Regras de negócio e aceite
 
-**Estado da entrega:** V1–V4 aprovadas. A cardinalidade definitiva é 1:N: cada estudo tem zero ou um Coordenador vigente, e um Coordenador pode estar vinculado a vários estudos. Aceite funcional pendente.
+**Estado da entrega:** V1–V4 aprovadas e D-04 confirmada. A cardinalidade definitiva é 1:N: cada estudo tem zero ou um Coordenador vigente, e um Coordenador pode estar vinculado a vários estudos. S4-CONT-BE-01 e S4-CONT-WEB1-01 implementadas e validadas em testes automatizados (ver [Registro de implementação](#registro-de-implementação--s4-cont-be-01-e-s4-cont-web1-01)). Aceite funcional integrado pendente.
 
 ### Regras documentadas
 
 - **Vínculo e acesso.** O contrato `contratos-api-rf19-rf22.md` confirma que o Administrador vincula o Coordenador ao estudo. Cada consulta ou ação exige conta ativa, vínculo vigente e pertencimento do recurso ao estudo. A API deve aplicar a mesma regra em listagens, consultas por ID e gravações.
 - **Pedidos do aplicativo.** O Coordenador vinculado aceita ou recusa o reagendamento (RF19) e efetiva a retirada solicitada (RF20). RF20 não oferece recusa. A propriedade do estudo, por si só, não autoriza essas operações. Validar essa permissão antes de chamar a rotina compartilhada de retirada.
-- **Pesquisador.** Preservar RF04–RF07 e RF14. Manter RF12, RF13 e a retirada direta de RF16 no estudo próprio conforme a D-04 da Sprint 3 citada pela auditoria. A equipe deve conferir a referência original ao publicar a especificação.
+- **Pesquisador.** Preservar RF04–RF07 e RF14. Manter RF12, RF13 e a retirada direta de RF16 no estudo próprio conforme a D-04 da Sprint 3. **D-04 confirmada** em [contratos-api-rf12-rf18.md, seção 13](../Sprint03/contratos-api-rf12-rf18.md) e na tabela de decisões de [diagramas-arquitetura-sequencia-rf12-rf18.md](../Sprint03/diagramas-arquitetura-sequencia-rf12-rf18.md): Pesquisador proprietário e Coordenador em RF12, RF13 e RF16; somente o Pesquisador proprietário em RF14; ambos em RF15.
 
 ### Decisões da PO
 
@@ -121,15 +121,17 @@ O perfil define as ações disponíveis. O vínculo determina em quais estudos o
 - [x] Conferir RF04–RF16, RF21–RF22 e o processamento dos pedidos de RF19–RF20.
 - [x] Validar se candidato, participante, visita ou pedido pertence ao estudo autorizado, inclusive quando o cliente altera um ID.
 - [x] Atualizar OpenAPI e testes automatizados de acesso permitido, negado e revogado.
+- [x] Disponibilizar a listagem administrativa `GET /admin/studies`, exclusiva do Administrador, em consulta única.
+- [x] Aplicar controle de concorrência otimista (`expectedCoordinatorId`) na atribuição, substituição e remoção, preservando o lock existente.
 
 **Aceite:** as listagens retornam somente estudos autorizados. A API rejeita ações indevidas com `403` conforme o contrato, sem gravar alterações. A remoção do vínculo revoga o acesso e preserva os registros históricos.
 
 ### S4-CONT-WEB1-01 — Corrigir gestão de vínculos e telas de estudos
 
-- [ ] Exibir o Coordenador atual ou “Sem coordenador”. Usar seleção única e ações de atribuir, substituir e remover. Confirmar a troca indicando os dois nomes.
-- [ ] Conferir a listagem por usuário e o estado vazio para Coordenador sem vínculo.
-- [ ] Disponibilizar detalhes, critérios, visitas e atividades previstas para consulta pelo Coordenador.
-- [ ] Revisar menus, botões, rotas diretas e mensagens de acesso negado para criação, edição e mudança de fase.
+- [x] Exibir o Coordenador atual ou “Sem coordenador”. Usar seleção única e ações de atribuir, substituir e remover. Confirmar a troca indicando os dois nomes.
+- [x] Conferir a listagem por usuário e o estado vazio para Coordenador sem vínculo.
+- [x] Disponibilizar detalhes, critérios, visitas e atividades previstas para consulta pelo Coordenador.
+- [x] Revisar menus, botões, rotas diretas e mensagens de acesso negado para criação, edição e mudança de fase.
 
 **Aceite:** o Administrador gerencia vínculos. O Coordenador consulta os estudos atribuídos e suas definições. O Pesquisador responsável consegue editar o protocolo e gerenciar a fase conforme as regras aprovadas.
 
@@ -159,6 +161,44 @@ O perfil define as ações disponíveis. O vínculo determina em quais estudos o
 - [ ] Anexar evidências, registrar falhas com passos de reprodução e repetir os testes após as correções.
 
 **Aceite:** os cenários positivos e negativos têm resultados registrados, as correções foram retestadas e a pipeline passou.
+
+## Registro de implementação · S4-CONT-BE-01 e S4-CONT-WEB1-01
+
+### Regras implementadas
+
+| Tema | Comportamento verificado no código e nos testes |
+|---|---|
+| Cardinalidade 1:N (V1) | A migration 026 verifica vínculos ambíguos e cria índice único por estudo em `estudos_coordenadores`, sem remover vínculos automaticamente. Um Coordenador pode ser vinculado a vários estudos. Leituras e alterações de estudo com vínculos ambíguos legados respondem `409`. |
+| Gestão administrativa (RF01) | Somente o Administrador lista estudos, consulta, atribui, substitui e remove o Coordenador. A Web 1 oferece a tela **Coordenadores dos estudos** (`/administracao/coordenadores`), com busca por título ou código, seleção única, confirmação nominal para substituição e remoção e atualização sem recarregar a página. |
+| Coordenador inativo | A API recusa a atribuição de conta inativa (`400`) e nega acesso a Coordenador inativo. O vínculo existente é preservado até intervenção administrativa; a Web 1 o sinaliza como **Inativo**, permite substituí-lo ou removê-lo e não oferece contas inativas no seletor. |
+| Revogação | A remoção ou substituição nega a próxima requisição do Coordenador anterior ao estudo (`403`), preserva seus demais vínculos e os registros históricos. Na Web 1, um `403` ao abrir o detalhe ou ao ler critérios e visitas descarta os dados do estudo, volta à lista, informa a perda de acesso e consulta novamente os estudos autorizados. |
+| Consulta pelo Coordenador (V4) | `/estudos` lista apenas estudos vinculados, com estado vazio sem vínculo. Detalhes, critérios, visitas previstas e atividades são somente leitura nas quatro fases. Criar, editar e alterar a fase permanecem exclusivos do Pesquisador responsável; agenda, histórico e RF14 continuam na tela do Pesquisador (D-04). |
+| Concorrência | A alteração do vínculo usa lock consultivo por estudo (`409` se outra alteração estiver em andamento), `FOR UPDATE` e transação. Com `expectedCoordinatorId`, o vínculo vigente é comparado após o lock, dentro da transação; divergência responde `409` sem alterar dados. |
+
+### Contratos administrativos
+
+| Operação | Contrato | Respostas |
+|---|---|---|
+| Listar estudos | `GET /admin/studies` · Administrador ativo | `200` com `[{ id, code, title, status, coordinator: { id, name, email } \| null }]`: todas as fases, ordenadas por código, sem paginação e sem dados clínicos ou de participantes. `401`, `403`. |
+| Consultar vínculo | `GET /studies/{studyId}/coordinators` · Administrador | `200` com `{ studyId, coordinator \| null }`. `400`, `401`, `403`, `404`, `409` (vínculo legado ambíguo). |
+| Atribuir ou substituir | `PUT /studies/{studyId}/coordinators/{coordinatorId}?expectedCoordinatorId=` · Administrador | `200` com o vínculo vigente. `400` (ID inválido, conta sem perfil Coordenador ou inativa), `404`, `409`. |
+| Remover | `DELETE /studies/{studyId}/coordinators?expectedCoordinatorId=` · Administrador | `200` com `coordinator: null`. `400`, `404`, `409`. |
+| Contas para o seletor | `GET /users` · Administrador | Lista não paginada; a Web filtra o perfil Coordenador e oferece somente contas ativas. |
+
+**Parâmetro `expectedCoordinatorId`.** Opcional. Aceita o UUID do Coordenador que o cliente considera vigente ou `none` para ausência de vínculo; outro valor responde `400`. Se omitido, mantém o comportamento anterior, compatível com seeds, scripts de QA e Cypress atuais. A Web 1 sempre o envia e, em `409`, informa o conflito e recarrega os estudos.
+
+### Evidências de validação
+
+| Verificação | Resultado |
+|---|---|
+| Backend · build e lint (`oxlint`) | Aprovados, sem avisos |
+| Backend · testes unitários | 289/289 aprovados (25 suítes) |
+| Backend · E2E | 179/179 aprovados (14 suítes) em PostgreSQL 17 descartável migrado até a 026: listagem administrativa, acesso indevido (`401`/`403`), vínculo ausente, `expectedCoordinatorId` inválido e alterações sobre dados desatualizados |
+| Web · build (`tsc` + `vite`) | Aprovado |
+| Web · testes completos | 913/913 aprovados (53 arquivos): permissões por perfil, rotas, estados vazios, Coordenador inativo, revogação com detalhe aberto, respostas assíncronas atrasadas e regressão do Pesquisador |
+| `git diff --check` | Sem ocorrências |
+
+As evidências são de testes automatizados. O aceite integrado Web 1–Web 2–Backend permanece com QA e PO.
 
 ## Cenários mínimos de aceite
 
