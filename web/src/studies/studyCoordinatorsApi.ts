@@ -69,11 +69,14 @@ export const studyCoordinatorsApi = {
     coordinatorsRequest<StudyCoordinatorAssignment>(request, `${coordinatorsPath(studyId)}/${encodeURIComponent(coordinatorId)}${expectedQuery(expected)}`, { method: 'PUT' }),
   remove: (request: AuthenticatedRequest, studyId: string, expected: string | null) =>
     coordinatorsRequest<StudyCoordinatorAssignment>(request, `${coordinatorsPath(studyId)}${expectedQuery(expected)}`, { method: 'DELETE' }),
-  /** GET /users não é paginado; somente contas ativas com perfil Coordenador podem ser vinculadas. */
-  listActiveCoordinators: async (request: AuthenticatedRequest, signal?: AbortSignal) => {
+  /**
+   * GET /users (não paginado): todas as contas Coordenador, ativas e inativas. A situação identifica
+   * vínculos de contas inativadas depois da atribuição; somente as ativas podem ser selecionadas.
+   */
+  listCoordinatorAccounts: async (request: AuthenticatedRequest, signal?: AbortSignal) => {
     const users = await coordinatorsRequest<User[]>(request, '/users', { signal });
     return users
-      .filter((user) => user.role === 'Coordenador' && user.status === 'Ativo')
+      .filter((user) => user.role === 'Coordenador')
       .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   },
 };

@@ -203,8 +203,10 @@ function CriteriaGroup({ type, criteria }: { type: CriterionType; criteria: Elig
   );
 }
 
-function useStudyCriteria(studyId: string) {
+function useStudyCriteria(studyId: string, onAccessLost?: () => void) {
   const { request } = useAuth();
+  const accessLostRef = useRef(onAccessLost);
+  accessLostRef.current = onAccessLost;
   const [criteria, setCriteria] = useState<EligibilityCriterion[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<CriteriaApiError | null>(null);
@@ -222,6 +224,8 @@ function useStudyCriteria(studyId: string) {
         if (!controller.signal.aborted) {
           setCriteria([]);
           setLoadError(reason instanceof CriteriaApiError ? reason : new CriteriaApiError(UNEXPECTED_LOAD_ERROR, true));
+          // 403 na leitura: o estudo saiu do escopo da conta (ex.: vínculo revogado); a página decide o descarte.
+          if (reason instanceof CriteriaApiError && reason.status === 403) accessLostRef.current?.();
         }
       })
       .finally(() => {
@@ -254,8 +258,8 @@ export function StudyCriteriaSummary({ studyId, studyTitle }: { studyId: string;
 }
 
 /** Critérios vigentes, exibidos nos detalhes do estudo; remover um critério o desativa na API. */
-export function StudyCriteriaSection({ studyId }: { studyId: string }) {
-  const { criteria, isLoading, loadError, retry } = useStudyCriteria(studyId);
+export function StudyCriteriaSection({ studyId, onAccessLost }: { studyId: string; onAccessLost?: () => void }) {
+  const { criteria, isLoading, loadError, retry } = useStudyCriteria(studyId, onAccessLost);
   const inactiveCount = criteria.filter((item) => !item.active).length;
 
   return (

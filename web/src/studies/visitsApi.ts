@@ -33,6 +33,8 @@ const CONNECTION_ERROR = 'Não foi possível conectar ao servidor. Verifique sua
 export class VisitsApiError extends Error {
   readonly retryable: boolean;
   readonly fieldErrors: Record<string, string>;
+  /** Status HTTP da resposta, quando houve resposta (403 em leitura = perda de acesso ao estudo). */
+  status?: number;
 
   constructor(message: string, retryable: boolean, fieldErrors: Record<string, string> = {}) {
     super(message);
@@ -123,7 +125,9 @@ async function visitsRequest(request: AuthenticatedRequest, path: string, init: 
   }
   if (!response.ok) {
     const body = await response.json().catch(() => null) as ErrorBody | null;
-    throw errorFromResponse(response.status, body, texts);
+    const error = errorFromResponse(response.status, body, texts);
+    error.status = response.status;
+    throw error;
   }
   return await response.json().catch(() => null);
 }

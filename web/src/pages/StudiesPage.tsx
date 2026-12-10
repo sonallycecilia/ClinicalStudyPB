@@ -12,7 +12,7 @@ import { StudyParticipantHistorySection } from '../visits/StudyParticipantHistor
 import { StudyStatusBadge, StudyStatusDialog } from '../components/StudyStatusDialog';
 import { CriteriaApiError, UNEXPECTED_LOAD_ERROR, applyCriteriaChanges, criteriaApi, planCriteriaChanges } from '../studies/criteriaApi';
 import type { CriteriaChange, CriterionDraft, CriterionType, EligibilityCriterion } from '../studies/criteriaApi';
-import { studiesApi } from '../studies/studiesApi';
+import { studiesApi, StudiesApiError } from '../studies/studiesApi';
 import { onlyDigits } from '../studies/studyForm';
 import type { Study } from '../studies/studiesApi';
 import { STUDY_STATUSES, STUDY_STATUS_LABELS, allowedStatusTransitions, studyStatusLabel } from '../studies/studyStatus';
@@ -123,7 +123,12 @@ export function StudiesPage() {
   // Muda a cada gravação de visita prevista ou atividade: a agenda e o histórico são consultados de novo.
   const [visitsVersions, setVisitsVersions] = useState<Record<string, number>>({});
   const [notice, setNotice] = useState('');
+  const [listVersion, setListVersion] = useState(0);
   const pendingCriteria = useRef(new Set<CriterionType>());
+  // Cada consulta de detalhe recebe um número; respostas de consultas substituídas ou descartadas são ignoradas.
+  const detailRequestRef = useRef(0);
+  // Estudo aberto no momento: torna idempotente o descarte disparado por várias seções com 403.
+  const openStudyRef = useRef('');
   const studyStats = useMemo(() => ({
     total: studies.length,
     inProgress: studies.filter((item) => item.status === 'recrutamento' || item.status === 'execução').length,
@@ -139,6 +144,15 @@ export function StudiesPage() {
       setLoadError('Entre para consultar e gerenciar estudos.');
       return () => controller.abort();
     }
+    // Troca de usuário (ex.: sessão sincronizada entre abas): descarta tudo do usuário anterior antes de consultar.
+    detailRequestRef.current += 1;
+    openStudyRef.current = '';
+    setIsLoadingDetail(false);
+    setStudies([]);
+    setSelectedId('');
+    setViewMode('list');
+    setDialogMode(null);
+    setOpenActionsFor(null);
     setIsLoading(true);
     setLoadError('');
     void studiesApi.list(request, controller.signal)
@@ -155,7 +169,7 @@ export function StudiesPage() {
         if (!controller.signal.aborted) setIsLoading(false);
       });
     return () => controller.abort();
-  }, [accessToken, request, user]);
+  }, [accessToken, request, user, listVersion]);
 
   useEffect(() => {
     if (!dialogMode) return;
@@ -207,7 +221,11 @@ export function StudiesPage() {
     if (pendingCriteria.current.size === 0) setFormError((current) => current === PENDING_CRITERIA_ERROR ? '' : current);
   }, []);
 
-  const selectedStudy = studies.find((study) => study.id === selectedId) ?? studies[0];
+  // Sem fallback para outro estudo: um vínculo revogado nunca exibe dados de um estudo diferente.
+  const selectedStudy = studies.find((study) => study.id === selectedId);
+  // V4/matriz: criar, editar e alterar a fase cabem somente ao Pesquisador responsável; o Coordenador só consulta.
+  const isCoordinator = user?.role === 'Coordenador';
+  const canManage = (study?: Study) => user?.role === 'Pesquisador' && (!study || study.researcherId === user.id);
   const editingStudy = editingId ? studies.find((study) => study.id === editingId) : undefined;
   const [statusStudyId, setStatusStudyId] = useState<string | null>(null);
   const statusStudy = statusStudyId ? studies.find((study) => study.id === statusStudyId) : undefined;
@@ -231,6 +249,7 @@ export function StudiesPage() {
   }
 
   function openCreate() {
+    if (!canManage()) return;
     setEditingId(null);
     setForm({ ...EMPTY_FORM, researcher: researcherOptions[0] ?? user?.name ?? '' });
     setCriteriaDrafts([]);
@@ -247,6 +266,7 @@ export function StudiesPage() {
   }
 
   function openEdit(study: Study) {
+    if (!canManage(study)) return;
     if (study.status === 'encerrado') return;
     setEditOrigin(viewMode);
     setEditingId(study.id);
@@ -264,6 +284,7 @@ export function StudiesPage() {
   }
 
   function openStatusChange(study: Study) {
+    if (!canManage(study)) return;
     setNotice('');
     setStatusStudyId(study.id);
     setDialogMode('status');
@@ -418,21 +439,62 @@ export function StudiesPage() {
       setLoadError('Entre novamente para consultar os detalhes.');
       return;
     }
+    const requestId = ++detailRequestRef.current;
     setIsLoadingDetail(true);
     setLoadError('');
     try {
       const detail = await studiesApi.detail(request, study.id);
+      if (requestId !== detailRequestRef.current) return;
       setStudies((current) => current.map((item) => item.id === detail.id ? detail : item));
+      openStudyRef.current = detail.id;
       setSelectedId(detail.id);
       setViewMode('detail');
     } catch (reason) {
+      if (requestId !== detailRequestRef.current) return;
+      if (reason instanceof StudiesApiError && (reason.status === 403 || reason.status === 404)) {
+        discardStudyAfterAccessLoss(study.id);
+        return;
+      }
       setLoadError(reason instanceof Error ? reason.message : 'Não foi possível consultar o estudo.');
     } finally {
-      setIsLoadingDetail(false);
+      if (requestId === detailRequestRef.current) setIsLoadingDetail(false);
     }
   }
 
+  /**
+   * Perda de acesso ao estudo (ex.: vínculo do Coordenador revogado): descarta cabeçalho, detalhes e estados
+   * derivados, volta à lista sem selecionar outro estudo e consulta de novo os estudos autorizados.
+   * As seções desmontadas abortam as próprias consultas; o contador invalida o detalhe em andamento.
+   */
+  function discardStudyAfterAccessLoss(studyId: string) {
+    detailRequestRef.current += 1;
+    openStudyRef.current = '';
+    const dropKey = (current: Record<string, number>) => {
+      const { [studyId]: _discarded, ...rest } = current;
+      return rest;
+    };
+    setStudies((current) => current.filter((item) => item.id !== studyId));
+    setSelectedId('');
+    setViewMode('list');
+    setDialogMode(null);
+    setOpenActionsFor(null);
+    setStatusStudyId(null);
+    setEditingId(null);
+    setCriteriaVersions(dropKey);
+    setVisitsVersions(dropKey);
+    setIsLoadingDetail(false);
+    setNotice('Você não tem mais acesso a este estudo. A lista foi atualizada.');
+    setListVersion((version) => version + 1);
+  }
+
+  function handleSectionAccessLost(studyId: string) {
+    if (openStudyRef.current === studyId) discardStudyAfterAccessLoss(studyId);
+  }
+
   function backToStudies() {
+    detailRequestRef.current += 1;
+    openStudyRef.current = '';
+    setIsLoadingDetail(false);
     setNotice('');
     setViewMode('list');
     setDialogMode(null);
@@ -540,8 +602,8 @@ export function StudiesPage() {
             <div><h1>{selectedStudy.title}</h1><p>{selectedStudy.kind} <span>•</span> Código {selectedStudy.code}</p></div>
             <div className="study-detail-hero-actions">
               <StudyStatusBadge status={selectedStudy.status} />
-              {allowedStatusTransitions(selectedStudy.status).length > 0 && <button className="button button-outline" type="button" onClick={() => openStatusChange(selectedStudy)}><RefreshCw size={14} /> Alterar estado</button>}
-              {selectedStudy.status !== 'encerrado' && <button className="button button-primary" type="button" onClick={() => openEdit(selectedStudy)}><Pencil size={14} /> Editar estudo</button>}
+              {canManage(selectedStudy) && allowedStatusTransitions(selectedStudy.status).length > 0 && <button className="button button-outline" type="button" onClick={() => openStatusChange(selectedStudy)}><RefreshCw size={14} /> Alterar estado</button>}
+              {canManage(selectedStudy) && selectedStudy.status !== 'encerrado' && <button className="button button-primary" type="button" onClick={() => openEdit(selectedStudy)}><Pencil size={14} /> Editar estudo</button>}
             </div>
           </header>
           <div className="study-detail-grid">
@@ -567,11 +629,16 @@ export function StudiesPage() {
               </section>
             </aside>
           </div>
-          <StudyCriteriaSection key={`${selectedStudy.id}-${criteriaVersions[selectedStudy.id] ?? 0}`} studyId={selectedStudy.id} />
-          <StudyVisitsSection key={selectedStudy.id} studyId={selectedStudy.id} readOnly={selectedStudy.status === 'encerrado'}
+          <StudyCriteriaSection key={`${selectedStudy.id}-${criteriaVersions[selectedStudy.id] ?? 0}`} studyId={selectedStudy.id}
+            onAccessLost={isCoordinator ? () => handleSectionAccessLost(selectedStudy.id) : undefined} />
+          <StudyVisitsSection key={selectedStudy.id} studyId={selectedStudy.id} readOnly={!canManage(selectedStudy) || selectedStudy.status === 'encerrado'}
+            readOnlyMessage={canManage(selectedStudy) ? undefined : 'Consulta do protocolo: as visitas previstas e as atividades são definidas pelo Pesquisador responsável.'}
+            onAccessLost={isCoordinator ? () => handleSectionAccessLost(selectedStudy.id) : undefined}
             onChanged={() => setVisitsVersions((current) => ({ ...current, [selectedStudy.id]: (current[selectedStudy.id] ?? 0) + 1 }))} />
-          <StudyScheduledVisitsSection key={`scheduled-${selectedStudy.id}-${visitsVersions[selectedStudy.id] ?? 0}`} studyId={selectedStudy.id} readOnly={selectedStudy.status === 'encerrado'} />
-          <StudyParticipantHistorySection key={`history-${selectedStudy.id}-${visitsVersions[selectedStudy.id] ?? 0}`} studyId={selectedStudy.id} readOnly={selectedStudy.status === 'encerrado'} />
+{canManage(selectedStudy) && <>
+            <StudyScheduledVisitsSection key={`scheduled-${selectedStudy.id}-${visitsVersions[selectedStudy.id] ?? 0}`} studyId={selectedStudy.id} readOnly={selectedStudy.status === 'encerrado'} />
+            <StudyParticipantHistorySection key={`history-${selectedStudy.id}-${visitsVersions[selectedStudy.id] ?? 0}`} studyId={selectedStudy.id} readOnly={selectedStudy.status === 'encerrado'} />
+          </>}
         </section>
         {dialogMode === 'edit' && renderStudyForm(true)}
         {dialogMode === 'criteria-recovery' && renderCriteriaRecoveryDialog()}
@@ -582,7 +649,7 @@ export function StudiesPage() {
 
   return (
     <div className="page-wrap studies-page">
-      <section className="page-heading studies-heading"><h1>Estudos clínicos</h1><button className="button button-primary new-study-button" type="button" onClick={openCreate} disabled={isLoading || Boolean(loadError)}>+ Cadastrar estudo</button></section>
+      <section className="page-heading studies-heading"><h1>{isCoordinator ? 'Estudos vinculados' : 'Estudos clínicos'}</h1>{canManage() && <button className="button button-primary new-study-button" type="button" onClick={openCreate} disabled={isLoading || Boolean(loadError)}>+ Cadastrar estudo</button>}</section>
       <div className="page-content-offset">
         {loadError && <p role="alert" className="form-error">{loadError}</p>}
         {isLoading && <p role="status">Carregando estudos da API...</p>}
@@ -595,7 +662,7 @@ export function StudiesPage() {
           <article className="study-stat-card"><p>Encerrados</p><strong>{String(studyStats.closed).padStart(2, '0')}</strong></article>
         </section>
         <section className="study-list-panel">
-          <div className="study-list-heading"><h2>Meus estudos</h2><div className="study-list-tools"><label className="study-search"><Search size={15} /><span className="sr-only">Buscar estudo</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar estudo..." /></label><label className="study-filter"><span className="sr-only">Filtrar estudos</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="Todos">Todos</option>{STUDY_STATUSES.map((status) => <option key={status} value={status}>{STUDY_STATUS_LABELS[status]}</option>)}</select><ChevronDown size={13} /></label></div></div>
+          <div className="study-list-heading"><h2>{isCoordinator ? 'Estudos sob sua coordenação' : 'Meus estudos'}</h2><div className="study-list-tools"><label className="study-search"><Search size={15} /><span className="sr-only">Buscar estudo</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar estudo..." /></label><label className="study-filter"><span className="sr-only">Filtrar estudos</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="Todos">Todos</option>{STUDY_STATUSES.map((status) => <option key={status} value={status}>{STUDY_STATUS_LABELS[status]}</option>)}</select><ChevronDown size={13} /></label></div></div>
           <div className="study-cards-grid">
             {visibleStudies.map((study) => {
               const progress = progressFor(study);
@@ -603,7 +670,7 @@ export function StudiesPage() {
                 <div className="study-card-top">
                   <div className="study-card-symbol">{studyIcon(study.symbol, 18)}</div>
                   <div className="study-card-title"><h3>{study.title}</h3><p>{study.kind}</p></div>
-                  <div className="study-card-menu-wrap"><button className="study-menu-trigger" type="button" aria-label={`Ações de ${study.title}`} aria-expanded={openActionsFor === study.id} onClick={() => setOpenActionsFor((current) => current === study.id ? null : study.id)}><MoreVertical size={17} /></button>{openActionsFor === study.id && <div className="study-action-menu"><button type="button" onClick={() => void startDetails(study)}><Eye size={14} />Ver detalhes</button>{study.status !== 'encerrado' && <button type="button" onClick={() => openEdit(study)}><Pencil size={14} />Editar estudo</button>}{allowedStatusTransitions(study.status).length > 0 && <button type="button" onClick={() => openStatusChange(study)}><RefreshCw size={14} />Alterar estado</button>}</div>}</div>
+                  <div className="study-card-menu-wrap"><button className="study-menu-trigger" type="button" aria-label={`Ações de ${study.title}`} aria-expanded={openActionsFor === study.id} onClick={() => setOpenActionsFor((current) => current === study.id ? null : study.id)}><MoreVertical size={17} /></button>{openActionsFor === study.id && <div className="study-action-menu"><button type="button" onClick={() => void startDetails(study)}><Eye size={14} />Ver detalhes</button>{canManage(study) && study.status !== 'encerrado' && <button type="button" onClick={() => openEdit(study)}><Pencil size={14} />Editar estudo</button>}{canManage(study) && allowedStatusTransitions(study.status).length > 0 && <button type="button" onClick={() => openStatusChange(study)}><RefreshCw size={14} />Alterar estado</button>}</div>}</div>
                   <StudyStatusBadge status={study.status} />
                 </div>
                 <div className="study-card-body">
@@ -615,7 +682,7 @@ export function StudiesPage() {
                 </div>
               </article>;
             })}
-            {!isLoading && !loadError && visibleStudies.length === 0 && <div className="study-empty-state">Nenhum estudo corresponde à busca.</div>}
+            {!isLoading && !loadError && visibleStudies.length === 0 && <div className="study-empty-state">{studies.length > 0 ? 'Nenhum estudo corresponde à busca.' : isCoordinator ? 'Nenhum estudo vinculado a você. Aguarde a designação pelo Administrador.' : 'Nenhum estudo cadastrado.'}</div>}
           </div>
         </section>
       </div>

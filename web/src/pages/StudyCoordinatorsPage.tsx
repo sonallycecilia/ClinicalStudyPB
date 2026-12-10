@@ -40,7 +40,7 @@ export function StudyCoordinatorsPage() {
     const controller = new AbortController();
     setCoordinatorsLoading(true);
     setCoordinatorsError('');
-    studyCoordinatorsApi.listActiveCoordinators(request, controller.signal)
+    studyCoordinatorsApi.listCoordinatorAccounts(request, controller.signal)
       .then(setCoordinators)
       .catch((reason) => { if (!controller.signal.aborted) setCoordinatorsError(errorMessage(reason, 'Não foi possível carregar os Coordenadores.')); })
       .finally(() => { if (!controller.signal.aborted) setCoordinatorsLoading(false); });
@@ -84,7 +84,9 @@ export function StudyCoordinatorsPage() {
   const studyParamError = !studyId || studiesLoading || studiesError || study ? ''
     : isStudyId(studyId) ? 'Estudo não encontrado.' : 'Identificador de estudo inválido.';
   const current = study?.coordinator ?? null;
-  const options = coordinators.filter((entry) => entry.id !== current?.id);
+  // Vínculo de conta inativada é preservado até a intervenção do Administrador, mas a conta não volta ao seletor.
+  const inactiveIds = useMemo(() => new Set(coordinators.filter((entry) => entry.status !== 'Ativo').map((entry) => entry.id)), [coordinators]);
+  const options = coordinators.filter((entry) => entry.status === 'Ativo' && entry.id !== current?.id);
   const selected = options.find((entry) => entry.id === selectedId) ?? null;
 
   function selectStudy(id: string) {
@@ -161,7 +163,7 @@ export function StudyCoordinatorsPage() {
                   <td><strong>{entry.code}</strong></td>
                   <td className="coordinator-title-cell">{entry.title}</td>
                   <td><StudyStatusBadge status={entry.status} /></td>
-                  <td>{entry.coordinator ? entry.coordinator.name : <span className="coordinator-empty">Sem coordenador</span>}</td>
+                  <td>{entry.coordinator ? <>{entry.coordinator.name}{inactiveIds.has(entry.coordinator.id) && <InactiveTag />}</> : <span className="coordinator-empty">Sem coordenador</span>}</td>
                   <td><div className="row-actions"><button type="button" className="text-action edit-action" onClick={() => selectStudy(entry.id)} aria-label={`Gerenciar Coordenador do estudo ${entry.code}`}>Gerenciar</button></div></td>
                 </tr>)}
                 {!studiesLoading && !studiesError && filteredStudies.length === 0 && <tr><td colSpan={5} className="table-message">{studies.length ? 'Nenhum estudo corresponde à busca.' : 'Nenhum estudo cadastrado.'}</td></tr>}
@@ -179,7 +181,7 @@ export function StudyCoordinatorsPage() {
             <div className="coordinator-current">
               <span className="eyebrow">COORDENADOR ATUAL</span>
               {current
-                ? <div className="user-cell"><div className="avatar">{getInitials(current.name)}</div><div><strong>{current.name}</strong><p>{current.email}</p></div></div>
+                ? <div className="user-cell"><div className="avatar">{getInitials(current.name)}</div><div><strong>{current.name}</strong>{inactiveIds.has(current.id) && <InactiveTag />}<p>{current.email}</p>{inactiveIds.has(current.id) && <p className="form-error">Conta inativa: o vínculo continua registrado. Substitua ou remova o Coordenador.</p>}</div></div>
                 : <p className="coordinator-empty">Sem coordenador</p>}
             </div>
             <div className="coordinator-actions">
@@ -225,4 +227,8 @@ export function StudyCoordinatorsPage() {
 
 function getInitials(name: string): string {
   return name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join('');
+}
+
+function InactiveTag() {
+  return <span className="status-pill status-inativo coordinator-inactive-tag"><span />Inativo</span>;
 }

@@ -218,6 +218,7 @@ body:has(.modal-backdrop), body:has(.study-dialog-backdrop) { overflow: hidden; 
 .coordinator-message { padding: 0 18px 14px; }
 .coordinator-studies-table .coordinator-title-cell { white-space: normal; min-width: 220px; }
 .coordinator-row-selected td { background: #f1faf9; }
+.coordinator-inactive-tag { min-width: 0; margin-left: 8px; vertical-align: middle; }
 .coordinator-card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .coordinator-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px; padding: 4px 18px 18px; }
 .coordinator-current .user-cell p { margin: 2px 0 0; color: #76909a; font-size: 10px; }

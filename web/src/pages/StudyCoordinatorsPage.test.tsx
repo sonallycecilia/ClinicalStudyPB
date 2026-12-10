@@ -134,6 +134,21 @@ describe('StudyCoordinatorsPage — RF01/V1', () => {
     expect(await screen.findByText(/está em andamento/)).toBeTruthy();
   });
 
+  it('sinaliza Coordenador vinculado que foi inativado e permite substituí-lo ou removê-lo', async () => {
+    const carlos = users.find((user) => user.id === 'c3')!;
+    server({ [SLEEP]: carlos });
+    renderPage(`?estudo=${SLEEP}`);
+    await waitFor(() => expect(within(panel()).getByText(/Conta inativa: o vínculo continua registrado/)).toBeTruthy());
+    expect(within(screen.getByRole('table')).getByText('Inativo')).toBeTruthy();
+    const select = within(panel()).getByRole('combobox');
+    await waitFor(() => expect(within(select).getAllByRole('option')).toHaveLength(3));
+    expect(within(select).queryByText(/Carlos Inativo/)).toBeNull();
+    expect(within(panel()).getByRole('button', { name: /Remover/ })).toBeTruthy();
+    await selectCoordinator(rafael);
+    fireEvent.click(within(panel()).getByRole('button', { name: /Substituir/ }));
+    expect(screen.getByRole('dialog').textContent).toContain('Carlos Inativo será substituído por Rafael Lima');
+  });
+
   it('informa estudo da URL inexistente ou inválido, lista vazia e erro de carregamento', async () => {
     server({});
     renderPage('?estudo=00000000-0000-4000-8000-000000000000');
