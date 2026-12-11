@@ -6,6 +6,7 @@ import { studies } from '../../../tests/fixtures/studies';
 import type { AuthenticatedHttpClient } from '../../api/http';
 import type { ParticipantStudy } from '../../studies/participantStudiesApi';
 import type { ParticipantWithdrawalRequest } from '../../withdrawal/participantWithdrawalApi';
+import type { ParticipantWithdrawalState } from '../../withdrawal/useParticipantWithdrawal';
 
 jest.mock('expo-secure-store');
 jest.setTimeout(30000);
@@ -28,6 +29,19 @@ jest.mock('../../withdrawal/participantWithdrawalApi', () => ({
     requestWithdrawal: (client: AuthenticatedHttpClient, participation: ParticipantStudy, reason: string | null) => mockWithdrawalRequest(client, participation, reason),
   },
 }));
+// Records every render of the withdrawal hook: which participation it received and which state it returned.
+const mockWithdrawalHookRenders: { participation: ParticipantStudy | undefined; state: ParticipantWithdrawalState }[] = [];
+jest.mock('../../withdrawal/useParticipantWithdrawal', () => {
+  const actual = jest.requireActual<typeof import('../../withdrawal/useParticipantWithdrawal')>('../../withdrawal/useParticipantWithdrawal');
+  return {
+    ...actual,
+    useParticipantWithdrawal: (...args: Parameters<typeof actual.useParticipantWithdrawal>) => {
+      const result = actual.useParticipantWithdrawal(...args);
+      mockWithdrawalHookRenders.push({ participation: args[1], state: result.state });
+      return result;
+    },
+  };
+});
 beforeEach(() => {
   process.env.EXPO_PUBLIC_API_URL = 'http://localhost:3000';
   studyResponses = [];
@@ -41,6 +55,7 @@ beforeEach(() => {
     return response(201);
   });
   latestWithdrawal = null;
+  mockWithdrawalHookRenders.length = 0;
   mockWithdrawalGet.mockReset().mockImplementation(async () => latestWithdrawal);
   mockWithdrawalRequest.mockReset().mockRejectedValue(new Error('Unexpected withdrawal request.'));
   jest.mocked(SecureStore.getItemAsync).mockReset().mockResolvedValue('saved-token');
@@ -207,6 +222,46 @@ describe('RF17 — detalhes dos estudos autenticados', () => {
     expect(screen.queryByText(/continua ativa/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Revisar solicitação' })).toBeNull();
     expect(mockWithdrawalRequest).not.toHaveBeenCalled();
+  });
+
+  it('só consulta a retirada depois do aceite e do toque em “Acessar estudo” (S4-QA-03)', async () => {
+    const unavailable = 'A participação selecionada não está disponível nesta sessão.';
+    const defaultFetch = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (url, init) => {
+      if (String(url).includes('/me/consents?estudo_id=')) {
+        const studyId = String(url).split('estudo_id=')[1];
+        return response(200, { estudo_id: studyId, versao: '1.0', texto: 'Termo de teste.', estado: 'pendente', aceito_em: null });
+      }
+      if (String(url).endsWith('/me/consents') && init?.method === 'POST') {
+        return response(201, { estudo_id: 'study-1', versao: '1.0', estado: 'aceito', aceito_em: '2026-12-11T05:16:00.000Z' });
+      }
+      return defaultFetch(url, init);
+    });
+    let releaseWithdrawal!: (value: ParticipantWithdrawalRequest | null) => void;
+    mockWithdrawalGet.mockImplementation(() => new Promise(done => { releaseWithdrawal = done; }));
+
+    await openDetails();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Li e aceito' }));
+    expect(await screen.findByRole('button', { name: 'Acessar estudo' })).toBeTruthy();
+    expect(screen.queryByText('DETALHES DO ESTUDO')).toBeNull();
+    expect(mockWithdrawalGet).not.toHaveBeenCalled();
+    expect(mockWithdrawalHookRenders).toHaveLength(0);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Acessar estudo' }));
+    expect(await screen.findByText('DETALHES DO ESTUDO')).toBeTruthy();
+    expect(screen.getByLabelText('Consultando solicitação de retirada')).toBeTruthy();
+    expect(mockWithdrawalGet).toHaveBeenCalledTimes(1);
+    expect(mockWithdrawalGet).toHaveBeenCalledWith(expect.anything(),
+      expect.objectContaining({ participationId: 'participation-1', study: expect.objectContaining({ id: 'study-1' }) }));
+
+    await act(async () => { releaseWithdrawal(null); });
+    expect(await screen.findByRole('button', { name: 'Solicitar retirada voluntária' })).toBeTruthy();
+    expect(screen.getByText('Participação: Ativo')).toBeTruthy();
+    expect(screen.queryByText(unavailable)).toBeNull();
+    expect(mockWithdrawalHookRenders.length).toBeGreaterThan(0);
+    expect(mockWithdrawalHookRenders.every(render => render.participation?.study.id === 'study-1')).toBe(true);
+    expect(mockWithdrawalHookRenders.map(render => render.state.kind)).not.toContain('error');
+    expect(fetchMock.mock.calls.filter(([, options]) => options?.method === 'POST')).toHaveLength(1);
   });
 
   it('protege o link de detalhes sem sessão', async () => {

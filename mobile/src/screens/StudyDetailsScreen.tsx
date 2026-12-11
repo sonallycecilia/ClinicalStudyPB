@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { useParticipantWithdrawal, type ParticipantWithdrawalState } from '../withdrawal/useParticipantWithdrawal';
 import { CLOSED_BY_DIRECT_WITHDRAWAL } from '../withdrawal/participantWithdrawalApi';
 import type { ParticipantStudy } from '../studies/participantStudiesApi';
+import type { AuthenticatedHttpClient } from '../api/http';
 
 export default function StudyDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -23,9 +24,6 @@ export default function StudyDetailsScreen() {
   // Resolve only from E09, never from the administrative study endpoint or route data.
   const participation = state.kind === 'success' ? state.studies.find(item => item.study.id === id) : undefined;
   const consentFlow = useParticipantStudyConsent(client, participation?.study.id);
-  const canShowDetails = Boolean(participation && (consentFlow.state.kind === 'accepted'
-    || (consentFlow.state.kind === 'confirmed' && openedAfterAcceptance)));
-  const withdrawal = useParticipantWithdrawal(client, canShowDetails ? participation : undefined);
   const backToStudies = () => router.replace('/');
 
   if (participation && (consentFlow.state.kind !== 'accepted'
@@ -50,14 +48,27 @@ export default function StudyDetailsScreen() {
           <View style={styles.info}><Text style={[styles.label, type.bold]}>PESQUISADOR RESPONSÁVEL</Text><Text style={[styles.value, type.extraBold]}>{participation.study.researcher}</Text></View>
         </View>
         <View style={styles.period}><StudyDates study={participation.study} /></View>
-        <Text style={[styles.description, type.regular]}>
-          Participação: {withdrawalRequest(withdrawal.state)?.participationStatus ?? participation.participationStatus}
-        </Text>
-        <StudyWithdrawalSummary participation={participation} state={withdrawal.state} onRetry={() => void withdrawal.refresh()}
-          onOpen={() => router.push(`/estudos/${encodeURIComponent(participation.study.id)}/retirada` as Href)} />
+        <StudyWithdrawalSection client={client} participation={participation} />
       </View>
     </View>}
   </DashboardScaffold>;
+}
+
+// Mounted only after the details are released, so the withdrawal query never runs behind the consent term
+// and the card's last children go straight from loading to the server result.
+function StudyWithdrawalSection({ client, participation }: {
+  client: AuthenticatedHttpClient | null;
+  participation: ParticipantStudy;
+}) {
+  const type = useTypography();
+  const withdrawal = useParticipantWithdrawal(client, participation);
+  return <>
+    <Text style={[styles.description, type.regular]}>
+      Participação: {withdrawalRequest(withdrawal.state)?.participationStatus ?? participation.participationStatus}
+    </Text>
+    <StudyWithdrawalSummary participation={participation} state={withdrawal.state} onRetry={() => void withdrawal.refresh()}
+      onOpen={() => router.push(`/estudos/${encodeURIComponent(participation.study.id)}/retirada` as Href)} />
+  </>;
 }
 
 function withdrawalRequest(state: ParticipantWithdrawalState) {
