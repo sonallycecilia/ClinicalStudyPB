@@ -63,7 +63,33 @@ O contrato e os critérios conferidos são os da [S4-PO-01](./contratos-api-rf19
 
 - **RF19 e RF20 no app:** aceite permanece pendente; não havia emulador/`adb`. Os resultados desta execução são de API e Web, sem validação do retorno visual no app.
 - **Versão integrada (11/12/2026):** a correção mobile `11fb6a3` (DV-01) e o encerramento do pedido RF20 pela retirada direta (DV-04) foram aplicados sobre `origin/main` (`181fa5f`) na branch `fix/s4-dv01-dv04`, ainda sem commit. Nessa versão, os passos 1 a 4 deste roteiro não foram executados no app, porque continua não havendo emulador nem `adb`. A cobertura automatizada está em [evidencias-dv01-dv04](./testes/evidencias-dv01-dv04/).
+- **Integração e S4-QA-03 (11/12/2026):** a branch `fix/s4-dv01-dv04` foi integrada pelo [PR #63](https://github.com/sonallycecilia/ClinicalStudyPB/pull/63), merge `4a00e13ae7512b6852a369ed923aad1d4f54d23c`. O workflow S4-QA-03 E2E Mobile (Maestro em emulador, API e PostgreSQL reais) **passou** no fluxo de login e aceite do termo (`s4-qa-03-login-aceite.yaml`), na reabertura com aceite mantido e na consulta de visitas: run [48728765826](https://github.com/sonallycecilia/ClinicalStudyPB/actions/runs/48728765826) no PR (head `d4931cb`) e run [48730954005](https://github.com/sonallycecilia/ClinicalStudyPB/actions/runs/48730954005) no merge `4a00e13`. Esse resultado aprova o fluxo de aceite do termo no app. Ele não cobre os passos 1 a 4 deste roteiro: o **aceite de RF19 e RF20 no app continua pendente**, com a validação por API e Web registrada acima.
 - **PDF salvo em arquivo:** a prévia de impressão do Estudo B carregou como PDF de uma página; a captura da mídia de impressão foi guardada. O arquivo PDF não foi persistido.
+
+### Execução no celular Android (R2-01) · executada parcialmente
+
+- **SHA:** `4a00e13ae7512b6852a369ed923aad1d4f54d23c` (`origin/main`, merge do PR #63). O código local de onde o ambiente subiu (`d4931cb`) tem a mesma árvore.
+- **Data:** preparação e execução no aparelho em 11/12/2026, entre 04:20 e 04:41 (horário de Brasília), pelo PO.
+- **Ambiente:** Docker Compose isolado (projeto `clinicalstudypb-s4po08`, volume próprio), PostgreSQL 17, migrations 001 a 027 aplicadas, `db:seed:demo` e `npm run seed:qa:rf12-rf15`. API em `http://192.168.101.5:3000` (Wi-Fi do PC), Web em `http://localhost:5173`. App no Expo Go (SDK 58) por `exp://192.168.101.5:8081`, com `EXPO_PUBLIC_API_URL=http://192.168.101.5:3000` definido só no processo do Metro.
+- **Massa:** Estudo A = `EST-004` “QA RF12-RF15 2026-12-11 04:13”, em recrutamento, Coordenador Rafael Lima vinculado. Senha dos participantes: `QaDemo123!`.
+
+Por falta de tempo, os três cenários foram executados **só com a conta da Ana** (`qa.ana.mxing0yl@example.test`), na visita Retorno e na participação dela. As contas de Bruno e Carla não foram usadas e continuam com os dados iniciais. A tabela abaixo é o plano original. O resultado observado está na coluna própria e na conferência do banco em [10-celular-r2-01-banco.txt](./testes/evidencias-s4-po-08/10-celular-r2-01-banco.txt). Não há capturas do app nem da Web.
+
+| Cenário | Conta no app | Visita ou participação | Resultado esperado | Resultado observado | Evidência a guardar |
+| --- | --- | --- | --- | --- | --- |
+| RF19-01/02/03 · Confirmar, pedir reagendamento e aceite na Web | `qa.ana.mxing0yl@example.test` | Retorno, 25/12/2026 09:00 (`d792ac3e…`) | Confirmação mantida no segundo toque; pedido pendente conserva 25/12; após o aceite de Rafael na Web, a mesma visita mostra a nova data, estado `Aceita` e volta a oferecer a confirmação, sem reiniciar o app. | **Passou (relato do PO e banco).** A presença foi confirmada e o pedido de reagendamento enviado. Rafael aceitou três pedidos na Web (25/12 → 14/12 → 21/12 → 26/12), e o app mostrou a nova data e a nova opção de confirmação sem reiniciar. Cada aceite invalidou a confirmação anterior, e a nova confirmação de 04:37 ficou `Aceita`. O PO observou que o app permite um pedido de reagendamento por vez. | App: visita confirmada, pedido pendente com a data vigente, visita após o aceite com nova data e botão de confirmação. Web: pedido de Ana em `/coordenador/reagendamentos` antes e depois de aceitar. |
+| RF19-04 · Recusa na Web | `qa.bruno.mxing0yl@example.test` | Consulta inicial, 18/12/2026 09:00 (`fe9d59b8…`) | Confirmar no app, pedir reagendamento, Rafael recusa na Web. O pedido fica `Recusada`, e a data 18/12/2026 09:00 e a confirmação anterior são preservadas. | **Passou em parte, na conta da Ana.** O pedido de 04:27 foi `Recusada` e a data vigente (21/12/2026) foi preservada. Na hora da recusa, a visita **não tinha confirmação ativa**, porque o aceite anterior a invalidou. Por isso, a preservação da confirmação não foi exercitada. | App: visita confirmada, pedido pendente, visita após a recusa. Web: pedido de Bruno recusado. |
+| RF20-01 · Retirada | `qa.carla.mxing0yl@example.test` | Participação ativa, sem visita agendada (consulta inicial cancelada) | Pedido pendente com a participação ainda `Ativo`; após a efetivação por Rafael na Web, o app mostra a participação `Retirado` e o pedido `Efetivada`. | **Passou, na conta da Ana.** Pedido enviado às 04:40, pendente no app e efetivado por Rafael às 04:41. A participação ficou `Retirado` e o pedido `Efetivada`, com uma auditoria de cada. Diferença: a participação da Ana **tinha** uma visita agendada (Retorno, 26/12), que continua `Agendada` depois da retirada. O caso “sem visita agendada” (Carla) não foi executado. | App: pedido enviado e pendente, estudo após a efetivação. Web: pedido de Carla antes e depois de efetivar. |
+
+**Observação de usabilidade (Web):** os pedidos de reagendamento (RF19) e de retirada (RF20) aparecem na mesma página, `/coordenador/reagendamentos`. A rota é única no código (`web/src/App.tsx`), mas o nome da página indica só reagendamento. Registrado para avaliação, sem alteração nesta task.
+
+**A R2-01 continua pendente.** Os fluxos principais de RF19 e RF20 funcionaram no celular, mas para fechar falta:
+
+- a recusa numa visita com confirmação ativa (RF19-04), por exemplo com Bruno;
+- a retirada numa participação sem visita agendada (RF20-01), por exemplo com Carla;
+- as capturas do app e da Web.
+
+
 
 Use este registro para a review e para o README da Release 2.
 
@@ -71,5 +97,5 @@ Use este registro para a review e para o README da Release 2.
 
 - [Planejamento da Sprint 4](./planejamento.md)
 - [S4-PO-01 · Contratos e cenários de aceite RF19–RF22](./contratos-api-rf19-rf22.md)
-- S4-PO-04 · Resultado de integração reportado para o SHA `181fa5f`. Não há documento versionado no repositório.
+- S4-PO-04 · Resultado de integração reportado para o SHA `181fa5f`. DV-01 e DV-04 integradas pelo [PR #63](https://github.com/sonallycecilia/ClinicalStudyPB/pull/63), merge `4a00e13ae7512b6852a369ed923aad1d4f54d23c` (11/12/2026). Não há documento próprio da S4-PO-04 no repositório.
 - [S4-PO-03 · Arquitetura e diagramas](./S4-PO-03-arquitetura-e-diagramas.md), divergências DV-01 e DV-04.
