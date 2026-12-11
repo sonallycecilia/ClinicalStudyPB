@@ -871,83 +871,238 @@ describe('Consultas autenticadas do participante (E2E)', () => {
     }]);
   });
 
-  it('serializa RF16 e RF20 concorrentes sem retirar a participação duas vezes', async () => {
+  // DV-04 (S4-PO-03): RF16 e RF20 em ambas as ordens e em concorrência.
+  async function withdrawalCase(title: string, withRequest: boolean) {
     const participant = await createAccount('Participante');
     const coordinator = await createAccount('Coordenador');
-    const study = await createStudy('RF16 RF20 concorrencia');
+    const study = await createStudy(title);
     const { participationId } = await createLinkedParticipation(
       study.id,
       participant.user.id,
-      'Candidato RF16 RF20',
+      `Candidato ${title}`,
     );
     await request(api())
       .patch(`/studies/${study.id}/status`)
       .set('Authorization', bearer(researcherToken))
       .send({ status: 'recrutamento' })
       .expect(200);
-    const { body: pending } = await request(api())
-      .post(`/me/participations/${participationId}/withdrawal-requests`)
-      .set('Authorization', bearer(participant.token))
-      .expect(201);
     await linkCoordinator(study.id, coordinator.user.id);
+    const ownRequest = () =>
+      request(api())
+        .post(`/me/participations/${participationId}/withdrawal-requests`)
+        .set('Authorization', bearer(participant.token));
+    const pending = withRequest
+      ? ((await ownRequest().expect(201)).body as { requestId: string })
+      : null;
     const db = fixture.app.get(DatabaseService);
-    const { rows: [{ today }] } = await db.query<{ today: string }>(
+    const {
+      rows: [{ today }],
+    } = await db.query<{ today: string }>(
       `SELECT (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date::text AS today`,
     );
-
-    const operations = await Promise.all([
+    const directWithdrawal = () =>
       request(api())
         .post(`/studies/${study.id}/participants/${participationId}/withdrawal`)
         .set('Authorization', bearer(researcherToken))
-        .send({ withdrawalDate: today, reason: 'Retirada RF16 concorrente' }),
+        .send({ withdrawalDate: today, reason: `Retirada direta ${title}` });
+    const completion = (requestId: string) =>
       request(api())
-        .put(`/studies/${study.id}/withdrawal-requests/${pending.requestId}/completion`)
-        .set('Authorization', bearer(coordinator.token)),
-    ]);
-    const statuses = operations
-      .map(({ status }) => status)
-      .sort((a, b) => a - b);
-    expect([[200, 400], [201, 409]]).toContainEqual(statuses);
+        .put(`/studies/${study.id}/withdrawal-requests/${requestId}/completion`)
+        .set('Authorization', bearer(coordinator.token));
+    const queue = (status = 'Pendente') =>
+      request(api())
+        .get(
+          `/studies/${study.id}/withdrawal-requests?status=${encodeURIComponent(status)}`,
+        )
+        .set('Authorization', bearer(coordinator.token));
+    async function finalState() {
+      const {
+        rows: [participation],
+      } = await db.query<{ status: string; recruitmentStatus: string }>(
+        `SELECT p.status, c.status_recrutamento AS "recruitmentStatus"
+         FROM participacoes_estudo p
+         JOIN candidatos c ON c.id_candidato = p.id_candidato
+         WHERE p.id_participacao = $1`,
+        [participationId],
+      );
+      const { rows: requests } = await db.query<{
+        requestId: string;
+        requestStatus: string;
+        completedAt: Date | null;
+      }>(
+        `SELECT "requestId"::text, "requestStatus", "completedAt"
+         FROM pedidos_retirada_api WHERE "participationId" = $1`,
+        [participationId],
+      );
+      const { rows: withdrawalAudit } = await db.query(
+        `SELECT acao FROM auditoria
+         WHERE entidade = 'participacoes_estudo' AND entidade_id = $1`,
+        [participationId],
+      );
+      const { rows: requestAudit } = await db.query<{ action: string }>(
+        `SELECT a.acao AS action FROM auditoria a
+         JOIN solicitacoes_retirada s ON s.id_solicitacao = a.entidade_id
+         WHERE a.entidade = 'solicitacoes_retirada' AND s.id_participacao = $1`,
+        [participationId],
+      );
+      const { body: mobile } = await request(api())
+        .get('/me/studies')
+        .set('Authorization', bearer(participant.token))
+        .expect(200);
+      const mobileItem = (
+        mobile as {
+          participationId: string;
+          participationStatus: string;
+          withdrawalRequest: { requestStatus: string } | null;
+        }[]
+      ).find((item) => item.participationId === participationId);
+      return {
+        participation,
+        requests,
+        withdrawalAudit,
+        requestAudit: requestAudit.map(({ action }) => action),
+        mobileItem,
+      };
+    }
+    return {
+      pending,
+      ownRequest,
+      directWithdrawal,
+      completion,
+      queue,
+      finalState,
+    };
+  }
 
-    const { rows: [state] } = await db.query<{
-      status: string;
-      recruitmentStatus: string;
-      processedAt: Date | null;
-    }>(
-      `SELECT p.status, c.status_recrutamento AS "recruitmentStatus",
-              sr.processada_em AS "processedAt"
-       FROM participacoes_estudo p
-       JOIN candidatos c ON c.id_candidato = p.id_candidato
-       JOIN solicitacoes_retirada sr ON sr.id_participacao = p.id_participacao
-       WHERE p.id_participacao = $1`,
-      [participationId],
-    );
-    expect(state).toMatchObject({
+  function expectSingleWithdrawal(state: Awaited<
+    ReturnType<Awaited<ReturnType<typeof withdrawalCase>>['finalState']>
+  >) {
+    expect(state.participation).toEqual({
       status: 'Retirado',
       recruitmentStatus: 'Incluído',
     });
-    const { rows: participationAudit } = await db.query(
-      `SELECT id_auditoria FROM auditoria
-       WHERE entidade = 'participacoes_estudo' AND entidade_id = $1`,
-      [participationId],
-    );
-    expect(participationAudit).toHaveLength(1);
-    const { rows: requestAudit } = await db.query(
-      `SELECT id_auditoria FROM auditoria
-       WHERE entidade = 'solicitacoes_retirada' AND entidade_id = $1`,
-      [pending.requestId],
-    );
-    expect(requestAudit).toHaveLength(state.processedAt ? 1 : 0);
-    await request(api())
-      .get('/me/studies')
-      .set('Authorization', bearer(participant.token))
-      .expect(200)
-      .then(({ body }) => expect(body).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ participationId, participationStatus: 'Retirado' }),
-        ]),
-      ));
+    // Uma única retirada auditada: a mudança Ativo → Retirado da participação.
+    expect(state.withdrawalAudit).toEqual([{ acao: 'ALTERAR_SITUACAO' }]);
+    expect(state.requests.every(({ requestStatus }) => requestStatus !== 'Pendente')).toBe(true);
+    expect(state.mobileItem?.participationStatus).toBe('Retirado');
+  }
+
+  it('DV-04 · RF20 pendente e depois RF16 encerra o pedido na mesma transação', async () => {
+    const flow = await withdrawalCase('DV04 RF20 depois RF16', true);
+    await flow.queue().expect(200).expect(({ body }) => expect(body).toHaveLength(1));
+
+    await flow.directWithdrawal().expect(201);
+
+    await flow.queue().expect(200, []);
+    const closed = await flow.queue('Encerrada por retirada direta').expect(200);
+    expect(closed.body).toEqual([
+      expect.objectContaining({
+        requestId: flow.pending!.requestId,
+        requestStatus: 'Encerrada por retirada direta',
+        participationStatus: 'Retirado',
+        reason: null,
+      }),
+    ]);
+    expect(closed.body[0].completedAt).not.toBeNull();
+
+    // O Coordenador que tentar efetivar recebe o estado final, sem nova retirada.
+    const late = await flow.completion(flow.pending!.requestId).expect(200);
+    expect(late.body).toEqual(closed.body[0]);
+    // O participante não consegue reabrir o pedido.
+    await flow.ownRequest().expect(409);
+
+    const state = await flow.finalState();
+    expectSingleWithdrawal(state);
+    expect(state.requests).toEqual([
+      expect.objectContaining({ requestStatus: 'Encerrada por retirada direta' }),
+    ]);
+    expect(state.requestAudit).toEqual(['ENCERRAR_PEDIDO_RETIRADA']);
+    expect(state.mobileItem?.withdrawalRequest).toMatchObject({
+      requestStatus: 'Encerrada por retirada direta',
+    });
   });
+
+  it('DV-04 · RF16 antes de qualquer pedido impede o RF20 sem criar pedido', async () => {
+    const flow = await withdrawalCase('DV04 RF16 antes do pedido', false);
+    await flow.directWithdrawal().expect(201);
+    await flow.ownRequest().expect(409);
+    await flow.directWithdrawal().expect(400);
+
+    const state = await flow.finalState();
+    expectSingleWithdrawal(state);
+    expect(state.requests).toEqual([]);
+    expect(state.requestAudit).toEqual([]);
+    expect(state.mobileItem?.withdrawalRequest).toBeNull();
+  });
+
+  it('DV-04 · RF20 efetivado e depois RF16 mantém uma única retirada', async () => {
+    const flow = await withdrawalCase('DV04 RF20 efetivado depois RF16', true);
+    await flow
+      .completion(flow.pending!.requestId)
+      .expect(200)
+      .expect(({ body }) => expect(body.requestStatus).toBe('Efetivada'));
+    await flow
+      .directWithdrawal()
+      .expect(400)
+      .expect(({ body }) => expect(body.code).toBe('PARTICIPATION_NOT_ACTIVE'));
+
+    const state = await flow.finalState();
+    expectSingleWithdrawal(state);
+    expect(state.requests).toEqual([
+      expect.objectContaining({ requestStatus: 'Efetivada' }),
+    ]);
+    expect(state.requestAudit).toEqual(['EFETIVAR_RETIRADA']);
+  });
+
+  it('serializa RF16 e a efetivação RF20 concorrentes sem retirar a participação duas vezes', async () => {
+    for (let round = 1; round <= 5; round += 1) {
+      const flow = await withdrawalCase(`DV04 concorrencia efetivacao ${round}`, true);
+      const [direct, completion] = await Promise.all([
+        flow.directWithdrawal(),
+        flow.completion(flow.pending!.requestId),
+      ]);
+      const state = await flow.finalState();
+      expectSingleWithdrawal(state);
+      await flow.queue().expect(200, []);
+      if (direct.status === 201) {
+        // RF16 venceu: o pedido foi encerrado e a efetivação devolve o estado final.
+        expect(completion.status).toBe(200);
+        expect(completion.body.requestStatus).toBe('Encerrada por retirada direta');
+        expect(state.requestAudit).toEqual(['ENCERRAR_PEDIDO_RETIRADA']);
+      } else {
+        // RF20 venceu: a retirada direta encontra a participação já retirada.
+        expect(direct.status).toBe(400);
+        expect(completion.status).toBe(200);
+        expect(completion.body.requestStatus).toBe('Efetivada');
+        expect(state.requestAudit).toEqual(['EFETIVAR_RETIRADA']);
+      }
+    }
+  }, 30_000);
+
+  it('serializa RF16 e a solicitação RF20 concorrentes sem deixar pedido pendente', async () => {
+    for (let round = 1; round <= 5; round += 1) {
+      const flow = await withdrawalCase(`DV04 concorrencia solicitacao ${round}`, false);
+      const [direct, created] = await Promise.all([
+        flow.directWithdrawal(),
+        flow.ownRequest(),
+      ]);
+      expect(direct.status).toBe(201);
+      const state = await flow.finalState();
+      expectSingleWithdrawal(state);
+      await flow.queue().expect(200, []);
+      if (created.status === 201) {
+        // O pedido chegou primeiro e foi encerrado pela retirada direta.
+        expect(state.requests).toEqual([
+          expect.objectContaining({ requestStatus: 'Encerrada por retirada direta' }),
+        ]);
+        expect(state.requestAudit).toEqual(['ENCERRAR_PEDIDO_RETIRADA']);
+      } else {
+        expect(created.status).toBe(409);
+        expect(state.requests).toEqual([]);
+        expect(state.requestAudit).toEqual([]);
+      }
+    }
+  }, 30_000);
 
   it('serializa a decisão do reagendamento com a atualização operacional da visita', async () => {
     const participant = await createAccount('Participante');

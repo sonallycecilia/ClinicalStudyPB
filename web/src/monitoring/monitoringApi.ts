@@ -58,7 +58,9 @@ export interface PendingRequest {
   reason: string | null;
 }
 export type RequestAction = 'Aceitar' | 'Recusar' | 'Efetivar';
-export type DecisionStatus = 'Aceita' | 'Recusada' | 'Efetivada';
+/** Retirada encerrada pela retirada direta (RF16) registrada antes da efetivação (DV-04). */
+export const CLOSED_BY_DIRECT_WITHDRAWAL = 'Encerrada por retirada direta';
+export type DecisionStatus = 'Aceita' | 'Recusada' | 'Efetivada' | typeof CLOSED_BY_DIRECT_WITHDRAWAL;
 export interface DecisionResult { id: string; status: DecisionStatus }
 
 export class MonitoringApiError extends Error {
@@ -215,7 +217,14 @@ export async function decideRequest(request: AuthenticatedRequest, item: Pending
       method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: expected }),
     }, fallback);
   }
-  if (!record(body) || idText(body.requestId) !== item.id || body.requestStatus !== expected) {
+  if (!record(body) || idText(body.requestId) !== item.id) {
+    throw new MonitoringApiError('O servidor retornou uma decisão inválida. Tente novamente.');
+  }
+  // DV-04: a equipe registrou a retirada direta antes; a API devolve o pedido já encerrado.
+  if (item.kind === 'Retirada' && body.requestStatus === CLOSED_BY_DIRECT_WITHDRAWAL) {
+    return { id: item.id, status: CLOSED_BY_DIRECT_WITHDRAWAL };
+  }
+  if (body.requestStatus !== expected) {
     throw new MonitoringApiError('O servidor retornou uma decisão inválida. Tente novamente.');
   }
   return { id: item.id, status: expected };

@@ -11,6 +11,7 @@ import { useParticipantStudies } from '../studies/useParticipantStudies';
 import { colors, shadows, useTypography } from '../ui/theme';
 import { useState } from 'react';
 import { useParticipantWithdrawal, type ParticipantWithdrawalState } from '../withdrawal/useParticipantWithdrawal';
+import { CLOSED_BY_DIRECT_WITHDRAWAL } from '../withdrawal/participantWithdrawalApi';
 import type { ParticipantStudy } from '../studies/participantStudiesApi';
 
 export default function StudyDetailsScreen() {
@@ -81,7 +82,9 @@ function StudyWithdrawalSummary({ participation, state, onRetry, onOpen }: {
     </Text>
     <Pressable accessibilityRole="button" onPress={onOpen} style={styles.withdrawalButton}>
       <Text style={[styles.withdrawalButtonText, type.extraBold]}>
-        {request.requestStatus === 'Efetivada' ? 'Ver decisão da retirada' : 'Acompanhar solicitação'}
+        {request.requestStatus === 'Efetivada' ? 'Ver decisão da retirada'
+          : request.requestStatus === CLOSED_BY_DIRECT_WITHDRAWAL || request.participationStatus === 'Retirado'
+            ? 'Ver situação da retirada' : 'Acompanhar solicitação'}
       </Text>
     </Pressable>
   </View>;

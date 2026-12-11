@@ -223,4 +223,47 @@ describe('Solicitação de retirada voluntária', () => {
     expect(screen.queryByRole('button', { name: 'Atualizar estado da solicitação' })).toBeNull();
     expect(mockRequest).not.toHaveBeenCalled();
   });
+
+  it('não oferece solicitação para participação já retirada sem pedido', async () => {
+    await openScreen({ ...participation, participationStatus: 'Retirado', withdrawnAt: '2026-12-04' });
+    expect(await screen.findByText('Participação não ativa')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Revisar solicitação' })).toBeNull();
+    expect(mockRequest).not.toHaveBeenCalled();
+  });
+
+  it('apresenta o pedido encerrado pela retirada direta registrada pela equipe (DV-04)', async () => {
+    mockGet.mockResolvedValue({
+      ...pendingRequest,
+      requestStatus: 'Encerrada por retirada direta',
+      completedAt: '2026-12-04T15:30:00.000Z',
+      participationStatus: 'Retirado',
+    });
+    await openScreen({ ...participation, participationStatus: 'Retirado', withdrawnAt: '2026-12-04' });
+
+    expect(await screen.findByText('Participação retirada')).toBeTruthy();
+    expect(screen.getByText('Encerrada por retirada direta')).toBeTruthy();
+    expect(screen.getByText('Situação da participação: Retirado')).toBeTruthy();
+    expect(screen.getByText(/registrou a sua retirada antes da decisão do pedido/)).toBeTruthy();
+    expect(screen.queryByText(/continua ativa/)).toBeNull();
+    expect(screen.queryByText(/continua registrada como pendente/)).toBeNull();
+    expect(screen.queryByText('Retirada solicitada')).toBeNull();
+    expect(screen.queryByText('O serviço retornou dados inválidos para esta participação.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Revisar solicitação' })).toBeNull();
+    expect(mockRequest).not.toHaveBeenCalled();
+  });
+
+  it('apresenta a participação retirada por RF16 com o pedido RF20 ainda pendente (I-02)', async () => {
+    mockGet.mockResolvedValue({ ...pendingRequest, participationStatus: 'Retirado' });
+    await openScreen({ ...participation, participationStatus: 'Retirado', withdrawnAt: '2026-12-04' });
+
+    expect(await screen.findByText('Participação retirada')).toBeTruthy();
+    expect(screen.getByText('Pendente')).toBeTruthy();
+    expect(screen.getByText('Situação da participação: Retirado')).toBeTruthy();
+    expect(screen.getByText(/já foi encerrada/)).toBeTruthy();
+    expect(screen.queryByText(/continua ativa/)).toBeNull();
+    expect(screen.queryByText('Retirada solicitada')).toBeNull();
+    expect(screen.queryByText('O serviço retornou dados inválidos para esta participação.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Revisar solicitação' })).toBeNull();
+    expect(mockRequest).not.toHaveBeenCalled();
+  });
 });

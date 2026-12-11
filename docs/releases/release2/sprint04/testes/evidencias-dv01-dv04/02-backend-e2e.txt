@@ -1,0 +1,159 @@
+(node:17596) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+[Nest] 17596  - 11/12/2026, 00:56:44   ERROR [ExceptionsHandler] error: new row for relation "solicitacoes_retirada" violates check constraint "teste_4137_processamento"
+    at <repo>\backend\node_modules\pg\lib\client.js:694:17
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at <repo>\backend\src\studies\participant-visits.service.ts:727:9
+    at DatabaseService.transaction (<repo>\backend\src\database\database.service.ts:45:22)
+    at <repo>\backend\node_modules\@nestjs\core\router\router-execution-context.js:68:62
+    at ParticipantVisitsController.completeWithdrawal (<repo>\backend\node_modules\@nestjs\core\router\router-proxy.js:6:17) {
+  length: 419,
+  severity: 'ERROR',
+  code: '23514',
+  detail: 'Failing row contains (fbc67842-ff9b-4371-b44e-5ac2b4dade7b, b530fbc6-7bb9-499d-866a-95c54925925e, null, 2026-12-11 03:56:44.184936+00, 2026-12-11 03:56:44.527152+00, f).',
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: 'test_7a2ac7186d5a47c8914dc3a56596864d',
+  table: 'solicitacoes_retirada',
+  column: undefined,
+  dataType: undefined,
+  constraint: 'teste_4137_processamento',
+  file: 'execMain.c',
+  line: '2074',
+  routine: 'ExecConstraints'
+}
+[Nest] 17596  - 11/12/2026, 00:57:08   ERROR [ExceptionsHandler] error: new row for relation "visitas" violates check constraint "e2e_visit_update_failure_259be42cf4fd486886c7bea9dcb51b45"
+    at <repo>\backend\node_modules\pg\lib\client.js:694:17
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at <repo>\backend\src\studies\participant-visits.service.ts:1373:22
+    at DatabaseService.transaction (<repo>\backend\src\database\database.service.ts:45:22)
+    at <repo>\backend\node_modules\@nestjs\core\router\router-execution-context.js:68:62
+    at ParticipantVisitsController.updateScheduledVisitStatus (<repo>\backend\node_modules\@nestjs\core\router\router-proxy.js:6:17) {
+  length: 534,
+  severity: 'ERROR',
+  code: '23514',
+  detail: 'Failing row contains (259be42c-f4fd-4868-86c7-bea9dcb51b45, b46b4a2d-263a-4548-ba6a-d7092e2af4bb, 401cf831-6f49-4ff8-9857-7faee9d43d06, 2025-03-15 13:00:00+00, null, Ausente, Esta alteração deve sofrer rollback., 2026-12-11 03:57:08.721706+00).',
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: 'test_0d8d34474dbe4cc48ece3b39471b82f2',
+  table: 'visitas',
+  column: undefined,
+  dataType: undefined,
+  constraint: 'e2e_visit_update_failure_259be42cf4fd486886c7bea9dcb51b45',
+  file: 'execMain.c',
+  line: '2074',
+  routine: 'ExecConstraints'
+}
+[Nest] 17596  - 11/12/2026, 00:57:11   ERROR [ExceptionsHandler] error: failure after result insert
+    at <repo>\backend\node_modules\pg\lib\client.js:694:17
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at <repo>\backend\src\studies\participant-visits.service.ts:1567:22
+    at DatabaseService.transaction (<repo>\backend\src\database\database.service.ts:45:22)
+    at <repo>\backend\node_modules\@nestjs\core\router\router-execution-context.js:68:62
+    at ParticipantVisitsController.registerAssessmentResult (<repo>\backend\node_modules\@nestjs\core\router\router-proxy.js:6:17) {
+  length: 175,
+  severity: 'ERROR',
+  code: 'P0001',
+  detail: undefined,
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: 'PL/pgSQL function e2e_fail_result_71d78991ff514167bc9ca4aea17a5e82() line 3 at RAISE',
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'pl_exec.c',
+  line: '3897',
+  routine: 'exec_stmt_raise'
+}
+[Nest] 17596  - 11/12/2026, 00:57:16   ERROR [ExceptionsHandler] error: failure after withdrawal update
+    at <repo>\backend\node_modules\pg\lib\client.js:694:17
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at ParticipantVisitsService.applyWithdrawal (<repo>\backend\src\studies\participant-visits.service.ts:867:21)
+    at <repo>\backend\src\studies\participant-visits.service.ts:842:27
+    at DatabaseService.transaction (<repo>\backend\src\database\database.service.ts:45:22)
+    at <repo>\backend\node_modules\@nestjs\core\router\router-execution-context.js:68:62
+    at ParticipantVisitsController.registerParticipantWithdrawal (<repo>\backend\node_modules\@nestjs\core\router\router-proxy.js:6:17) {
+  length: 183,
+  severity: 'ERROR',
+  code: 'P0001',
+  detail: undefined,
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: 'PL/pgSQL function e2e_fail_withdrawal_db13f1c5ee704e52a9dbf3e7a4fa0553() line 3 at RAISE',
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'pl_exec.c',
+  line: '3897',
+  routine: 'exec_stmt_raise'
+}
+[Nest] 17596  - 11/12/2026, 00:57:21   ERROR [ExceptionsHandler] error: new row for relation "auditoria" violates check constraint "simular_falha"
+    at <repo>\backend\node_modules\pg\lib\client.js:694:17
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at <repo>\backend\src\studies\studies.service.ts:425:24
+    at DatabaseService.transaction (<repo>\backend\src\database\database.service.ts:45:22)
+    at <repo>\backend\node_modules\@nestjs\core\router\router-execution-context.js:68:62
+    at StudiesController.transitionStatus (<repo>\backend\node_modules\@nestjs\core\router\router-proxy.js:6:17) {
+  length: 846,
+  severity: 'ERROR',
+  code: '23514',
+  detail: 'Failing row contains (9c5f5eba-4edb-402c-914c-386e8ff73687, 47b9731d-1f4c-4ab7-9874-48e5cd8b4076, ALTERAR_SITUACAO, estudos, a2ff5bba-3837-4b80-a299-5f3a445aad01, 2026-12-11 03:57:21.066005+00, {"estado_novo": "recrutamento", "estado_anterior": "planejamento...).',
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: `SQL statement "INSERT INTO auditoria (id_usuario, acao, entidade, entidade_id, detalhes)\n    VALUES (\n      ator, COALESCE(TG_ARGV[3], 'ALTERAR_SITUACAO'), TG_TABLE_NAME,\n      (to_jsonb(NEW) ->> TG_ARGV[0])::uuid,\n      jsonb_build_object('estado_anterior', anterior, 'estado_novo', novo)::text\n    )"\nPL/pgSQL function registrar_transicao_auditoria() line 12 at SQL statement`,
+  schema: 'test_08e647ef55914026811fc10fac1e8790',
+  table: 'auditoria',
+  column: undefined,
+  dataType: undefined,
+  constraint: 'simular_falha',
+  file: 'execMain.c',
+  line: '2074',
+  routine: 'ExecConstraints'
+}
+[Nest] 17596  - 11/12/2026, 00:57:23   ERROR [ExceptionsHandler] error: new row for relation "estudos" violates check constraint "e2e_inclusion_failure_feaddb5cf92443439fc3085190eecf57"
+    at <repo>\backend\node_modules\pg\lib\client.js:694:17
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at <repo>\backend\src\studies\candidates.service.ts:369:28
+    at DatabaseService.transaction (<repo>\backend\src\database\database.service.ts:45:22)
+    at <repo>\backend\node_modules\@nestjs\core\router\router-execution-context.js:68:62
+    at CandidatesController.include (<repo>\backend\node_modules\@nestjs\core\router\router-proxy.js:6:17) {
+  length: 596,
+  severity: 'ERROR',
+  code: '23514',
+  detail: 'Failing row contains (feaddb5c-f924-4343-9fc3-085190eecf57, EST-020, Estudo com rollback de inclusão, Analisar hábitos de sono com dados fictícios de participantes., 47b9731d-1f4c-4ab7-9874-48e5cd8b4076, 2099-10-01, 2099-12-31, 1, 1, Estudo observacional, activity, 2026-12-11 03:57:22.969026+00, recrutamento).',
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: 'test_08e647ef55914026811fc10fac1e8790',
+  table: 'estudos',
+  column: undefined,
+  dataType: undefined,
+  constraint: 'e2e_inclusion_failure_feaddb5cf92443439fc3085190eecf57',
+  file: 'execMain.c',
+  line: '2074',
+  routine: 'ExecConstraints'
+}
+
+Test Suites: 15 passed, 15 total
+Tests:       184 passed, 184 total
+Snapshots:   0 total
+Time:        72.26 s, estimated 102 s
+Ran all test suites.

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { formatDateTime } from '../participants/apiErrors';
 import { formatDay } from './format';
-import { monitoringApi, MonitoringApiError, type PendingRequest, type RequestAction } from './monitoringApi';
+import { CLOSED_BY_DIRECT_WITHDRAWAL, monitoringApi, MonitoringApiError, type PendingRequest, type RequestAction } from './monitoringApi';
 import { isAccessDenied, useAccessRevocation } from './useAccessRevocation';
 import { useStudyResource } from './useStudyResource';
 
@@ -47,8 +47,10 @@ export function RequestsPanel({ studyId, participationId, writable, onAccessDeni
     inFlight.current = true;
     setBusy(item.key); setFailure(null); setNotice('');
     try {
-      await monitoringApi.decideRequest(request, item, action);
-      setNotice(`${item.kind} de ${requestLabel(item)} ${DONE[action](item.kind)}.`);
+      const result = await monitoringApi.decideRequest(request, item, action);
+      setNotice(result.status === CLOSED_BY_DIRECT_WITHDRAWAL
+        ? `A retirada de ${requestLabel(item)} já havia sido registrada diretamente pela equipe (RF16). Pedido no estado “${CLOSED_BY_DIRECT_WITHDRAWAL}”.`
+        : `${item.kind} de ${requestLabel(item)} ${DONE[action](item.kind)}.`);
       reload();
     } catch (error) {
       const message = error instanceof Error && error.message ? error.message : 'Não foi possível registrar a decisão. Tente novamente.';

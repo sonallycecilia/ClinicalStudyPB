@@ -145,6 +145,70 @@ describe('RF17 — detalhes dos estudos autenticados', () => {
     expect(fetchMock.mock.calls.every(([, options]) => options?.method !== 'POST')).toBe(true);
   });
 
+  it('mostra nos detalhes o pedido RF20 encerrado pela retirada direta RF16 (DV-04)', async () => {
+    const withdrawnStudies = studies.map((item, index) => index === 0
+      ? { ...item, participationStatus: 'Retirado' as const, withdrawnAt: '2026-12-04' }
+      : item);
+    const defaultFetch = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (url, init) => String(url).endsWith('/me/studies')
+      ? response(200, withdrawnStudies)
+      : defaultFetch(url, init));
+    latestWithdrawal = {
+      requestId: 91,
+      studyId: 'study-1',
+      participationId: 'participation-1',
+      requestStatus: 'Encerrada por retirada direta',
+      requestedAt: '2026-12-03T12:00:00.000Z',
+      completedAt: '2026-12-04T15:30:00.000Z',
+      reason: null,
+      participationStatus: 'Retirado',
+    };
+
+    const app = await openDetails();
+    expect(await screen.findByText('Solicitação de retirada: Encerrada por retirada direta')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Solicitar retirada voluntária' })).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver situação da retirada' }));
+    await waitFor(() => expect(app.getPathname()).toBe('/estudos/study-1/retirada'));
+    expect(await screen.findByText('Participação retirada')).toBeTruthy();
+    expect(screen.getByText(/registrou a sua retirada antes da decisão do pedido/)).toBeTruthy();
+    expect(mockWithdrawalRequest).not.toHaveBeenCalled();
+  });
+
+  it('mostra nos detalhes a participação retirada por RF16 com pedido RF20 pendente (I-02)', async () => {
+    const withdrawnStudies = studies.map((item, index) => index === 0
+      ? { ...item, participationStatus: 'Retirado' as const, withdrawnAt: '2026-12-04' }
+      : item);
+    const defaultFetch = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (url, init) => String(url).endsWith('/me/studies')
+      ? response(200, withdrawnStudies)
+      : defaultFetch(url, init));
+    latestWithdrawal = {
+      requestId: 91,
+      studyId: 'study-1',
+      participationId: 'participation-1',
+      requestStatus: 'Pendente',
+      requestedAt: '2026-12-03T12:00:00.000Z',
+      completedAt: null,
+      reason: null,
+      participationStatus: 'Retirado',
+    };
+
+    const app = await openDetails();
+    expect(await screen.findByText('Solicitação de retirada: Pendente')).toBeTruthy();
+    expect(screen.getAllByText('Participação: Retirado').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Participação: Ativo')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Solicitar retirada voluntária' })).toBeNull();
+    expect(screen.queryByText('O serviço retornou dados inválidos para esta participação.')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver situação da retirada' }));
+    await waitFor(() => expect(app.getPathname()).toBe('/estudos/study-1/retirada'));
+    expect(await screen.findByText('Participação retirada')).toBeTruthy();
+    expect(screen.queryByText(/continua ativa/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Revisar solicitação' })).toBeNull();
+    expect(mockWithdrawalRequest).not.toHaveBeenCalled();
+  });
+
   it('protege o link de detalhes sem sessão', async () => {
     jest.mocked(SecureStore.getItemAsync).mockResolvedValue(null);
     const app = await renderRouter('./src/app', { initialUrl: '/estudos/study-1' });

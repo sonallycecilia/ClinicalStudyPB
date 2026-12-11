@@ -1,0 +1,15 @@
+Comparação do Jest Mobile em paralelo (comando: npx jest --ci, sem --runInBand), 11/12/2026.
+Árvores limpas com npm ci: wt-main = origin/main 181fa5f; wt-branch = origin/main + patch Mobile da branch (mobile/src idêntico ao da árvore de trabalho, mesmo lockfile). Execução alternada, 3 rodadas cada.
+
+main rodada 1 exit=0 tempo=52s Tests:       203 passed, 203 total
+branch rodada 1 exit=0 tempo=49s Tests:       235 passed, 235 total
+main rodada 2 exit=0 tempo=22s Tests:       203 passed, 203 total
+branch rodada 2 exit=0 tempo=22s Tests:       235 passed, 235 total
+main rodada 3 exit=0 tempo=18s Tests:       203 passed, 203 total
+branch rodada 3 exit=0 tempo=18s Tests:       235 passed, 235 total
+
+Árvore de trabalho local (mesmo comando, depois das rodadas acima):
+Test Suites: 22 passed, 22 total
+Tests:       235 passed, 235 total
+
+Conclusão: sem regressão. A falha 'Cannot read properties of null (reading useState)' observada antes não se reproduziu em nenhuma das 7 execuções paralelas. Como a origin/main e a branch passaram nas mesmas condições, a falha é intermitente e ligada ao ambiente de execução, não às alterações da branch. A CI deve continuar observando o Jest Mobile em paralelo.
