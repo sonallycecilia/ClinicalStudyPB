@@ -7,6 +7,7 @@ import { studies } from '../../../tests/fixtures/studies';
 
 const mockListForAuthenticatedParticipant = jest.fn<() => Promise<ParticipantStudy[]>>();
 let mockAuth: ReturnType<typeof useAuth>;
+let mockFocusEffects: (() => void | (() => void))[];
 
 jest.mock('../../auth/AuthContext', () => ({ useAuth: () => mockAuth }));
 jest.mock('expo-router', () => {
@@ -14,7 +15,10 @@ jest.mock('expo-router', () => {
   const React = jest.requireActual<typeof import('react')>('react');
   return {
     ...actual,
-    useFocusEffect: (effect: () => void | (() => void)) => React.useEffect(effect, [effect]),
+    useFocusEffect: (effect: () => void | (() => void)) => {
+      mockFocusEffects.push(effect);
+      React.useEffect(effect, [effect]);
+    },
   };
 });
 jest.mock('../../studies/participantStudiesApi', () => ({
@@ -52,6 +56,7 @@ function deferred<T>() {
 
 beforeEach(() => {
   mockAuth = authenticatedUser();
+  mockFocusEffects = [];
   mockListForAuthenticatedParticipant.mockReset().mockResolvedValue(studies);
 });
 
@@ -94,6 +99,21 @@ describe('HomeScreen — estudos do participante', () => {
     expect(await screen.findByText('Participação: Retirado')).toBeTruthy();
     expect(screen.getByText('Em execução')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Solicitar retirada do estudo' })).toBeNull();
+  });
+
+  it('atualiza a participação ao retornar à tela sem repetir a consulta em cada render', async () => {
+    const withdrawnStudies = [{ ...studies[0], participationStatus: 'Retirado' as const, withdrawnAt: '2026-11-18' }];
+    mockListForAuthenticatedParticipant.mockResolvedValueOnce(studies).mockResolvedValueOnce(withdrawnStudies);
+    await render(<HomeScreen />);
+
+    expect(await screen.findByText('Participação: Ativo')).toBeTruthy();
+    expect(mockListForAuthenticatedParticipant).toHaveBeenCalledTimes(1);
+    expect(mockFocusEffects.length).toBeGreaterThan(0);
+
+    await act(async () => { mockFocusEffects[0]?.(); });
+
+    expect(mockListForAuthenticatedParticipant).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText('Participação: Retirado')).toBeTruthy();
   });
 
   it('ignora dados antigos mesmo quando a nova sessão reutiliza o mesmo objeto de usuário', async () => {

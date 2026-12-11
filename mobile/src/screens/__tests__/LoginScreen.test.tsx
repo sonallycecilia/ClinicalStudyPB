@@ -9,6 +9,14 @@ import SessionScreen from '../SessionScreen';
 jest.mock('expo-secure-store');
 jest.setTimeout(15000);
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { hostUri: 'localhost:8081' } } }));
+jest.mock('expo-router', () => {
+  const actual = jest.requireActual<typeof import('expo-router')>('expo-router');
+  const React = jest.requireActual<typeof import('react')>('react');
+  return {
+    ...actual,
+    useFocusEffect: (effect: () => void | (() => void)) => React.useEffect(effect, [effect]),
+  };
+});
 const fetchMock = jest.fn<typeof fetch>();
 Object.defineProperty(globalThis, 'fetch', { configurable: true, writable: true, value: fetchMock });
 function App() {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAuth, type User } from '../auth/AuthContext';
 import type { AuthenticatedHttpClient } from '../api/http';
 import { participantStudiesService, type ParticipantStudy } from './participantStudiesApi';
@@ -33,5 +33,6 @@ export function useParticipantStudies(enabled = true) {
   }, [active, user, client, attempt]);
   const state: StudiesState = active && result?.user === user && result.client === client && result.attempt === attempt
     ? result.state : { kind: 'loading' };
-  return { state, retry: () => setAttempt(value => value + 1) };
+  const retry = useCallback(() => setAttempt(value => value + 1), []);
+  return { state, retry };
 }

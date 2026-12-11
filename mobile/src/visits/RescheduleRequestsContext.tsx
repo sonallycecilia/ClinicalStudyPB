@@ -47,8 +47,12 @@ function RescheduleRequestsSession({ children, active, client }: {
     const next: Record<string, StoredRescheduleRequest> = { ...requestsByVisitId };
     if (visitState.kind !== 'success') return next;
     for (const visit of visitState.visits) {
+      if (!Object.prototype.hasOwnProperty.call(visit, 'latestRescheduleRequest')) continue;
       const latest = visit.latestRescheduleRequest;
-      if (!latest || next[visit.id]) continue;
+      if (!latest || latest.requestStatus === 'Cancelada') {
+        delete next[visit.id];
+        continue;
+      }
       if (latest.requestStatus === 'Pendente' || latest.requestStatus === 'Aceita' || latest.requestStatus === 'Recusada') {
         const scheduledDate = localDateKey(new Date(visit.scheduledAt));
         next[visit.id] = {
@@ -86,7 +90,7 @@ function RescheduleRequestsSession({ children, active, client }: {
     if (errors.reason) throw new RescheduleRequestFieldError('reason', errors.reason);
     if (errors.suggestedDate) throw new RescheduleRequestFieldError('suggestedDate', errors.suggestedDate);
 
-    const existing = requestsByVisitId[input.scheduledVisitId];
+    const existing = hydratedRequests[input.scheduledVisitId];
     if (existing) {
       if (existing.response.requestStatus === 'Pendente') {
         if (sameRescheduleRequest(existing.input, normalizedInput)) return existing;
@@ -129,7 +133,7 @@ function RescheduleRequestsSession({ children, active, client }: {
         sending.current.delete(input.scheduledVisitId);
       }
     }
-  }, [active, client, requestsByVisitId, visitState]);
+  }, [active, client, hydratedRequests, visitState]);
 
   const value = useMemo(() => ({ requestsByVisitId: hydratedRequests, requestReschedule }), [hydratedRequests, requestReschedule]);
   return <RescheduleRequestsContext.Provider value={value}>{children}</RescheduleRequestsContext.Provider>;
