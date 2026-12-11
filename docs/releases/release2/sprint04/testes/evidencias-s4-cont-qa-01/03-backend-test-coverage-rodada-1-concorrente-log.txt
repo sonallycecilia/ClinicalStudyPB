@@ -1,0 +1,2581 @@
+(node:10048) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+[Nest] 10048  - 10/12/2026, 15:29:53   ERROR [ExceptionsHandler] error: new row for relation "solicitacoes_retirada" violates check constraint "teste_4137_processamento"
+    at C:\dev\ClinicalStudyPB\backend\node_modules\pg\lib\client.js:694:17
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at C:\dev\ClinicalStudyPB\backend\src\studies\participant-visits.service.ts:713:9
+    at DatabaseService.transaction (C:\dev\ClinicalStudyPB\backend\src\database\database.service.ts:45:22)
+    at C:\dev\ClinicalStudyPB\backend\node_modules\@nestjs\core\router\router-execution-context.js:68:62
+    at ParticipantVisitsController.completeWithdrawal (C:\dev\ClinicalStudyPB\backend\node_modules\@nestjs\core\router\router-proxy.js:6:17) {
+  length: 416,
+  severity: 'ERROR',
+  code: '23514',
+  detail: 'Failing row contains (1dbc809d-6671-44bc-b97a-f248e84aaced, 2216a0aa-0c4d-4a43-952b-84d8c439e966, null, 2026-12-10 18:29:52.859346+00, 2026-12-10 18:29:53.507997+00).',
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: 'test_f010268e351d4f5f95ada613472f865a',
+  table: 'solicitacoes_retirada',
+  column: undefined,
+  dataType: undefined,
+  constraint: 'teste_4137_processamento',
+  file: 'execMain.c',
+  line: '2074',
+  routine: 'ExecConstraints'
+}
+FAIL test/participant-self-service.e2e-spec.ts (38.944 s)
+  ● Consultas autenticadas do participante (E2E) › E10 aplica os escopos temporais, estados, ordenação, isolamento e integridade dos vínculos
+
+    thrown: "Exceeded timeout of 5000 ms for a test.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a test.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          1265 |   });
+          1266 |
+        > 1267 |   it('E10 aplica os escopos temporais, estados, ordenação, isolamento e integridade dos vínculos', async () => {
+               |   ^
+          1268 |     const participant = await createAccount('Participante');
+          1269 |     const otherParticipant = await createAccount('Participante');
+          1270 |     const activeStudy = await createStudy('E10 estudo ativo');
+
+          at test/participant-self-service.e2e-spec.ts:1267:3
+          at test/participant-self-service.e2e-spec.ts:20:1
+
+FAIL test/participant-visits.e2e-spec.ts (9.775 s)
+  ● Participantes e visitas agendadas (E2E) › lista participantes do estudo, aplica o filtro de situação e restringe o acesso à equipe autorizada
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › valida autenticação, filtros e estados de acesso em E01-E03
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › cria agendamentos, valida vínculos e limites, impede duplicidade e permite remarcar ausências/cancelamentos
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › serializa agendamentos concorrentes da mesma participação e visita prevista
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › edita visitas previstas conforme D09 e preserva atividades, agendamentos e resultados
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › serializa edição e inclusão de atividades com agendamento concorrente
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › compara data de agendamento com os dias civis de Brasília nas fronteiras de inclusão e encerramento
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › lista visitas com filtros e isola dados por estudo
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › aplica os filtros inclusivos E03 usando o dia civil de Brasília
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › atualiza visitas agendadas para estados finais e preserva observação omitida
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › valida presença, futuro e dia civil de Brasília de realizedAt
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › aplica participação ativa, isolamento, autorização e estados permitidos do estudo em E04
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › serializa atualizações concorrentes de status da mesma visita
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › reverte a atualização de E04 quando uma constraint do PostgreSQL falha
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › permite leitura X02/X03 ao Coordenador sem liberar escrita e aplica estados de estudo
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › E05 lista atividades na ordem de cadastro, resultados registrados e leitura do Coordenador
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › atribui posições distintas a atividades criadas concorrentemente
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › E06 registra resultado, persiste os campos e converte duplicidade em 409
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › E06 aplica status, vínculos e perfis autorizados
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › E06 impede resultados em estudo encerrado e visita de outro estudo
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › serializa E06 concorrente e reverte falhas reais de trigger PostgreSQL
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › E07 retorna participação, visitas cronológicas e resultados vinculados
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › E07 mantém histórico sem visitas e visitas sem resultados
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › E07 aplica perfis, estados do Coordenador e isolamento do estudo
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › E08 retira participante com sucesso e preserva visitas, resultados e demais registros
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › E08 autoriza Coordenador ativo em estudo permitido e rejeita perfis não autorizados
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › E08 valida estudo, participação, estado, data e motivo
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › E08 serializa retiradas concorrentes e reverte falhas durante a transação
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+FAIL test/studies.e2e-spec.ts (17.193 s)
+  ● Estudos clínicos com PostgreSQL (E2E) › nega acesso sem sessão e a perfis que não são pesquisadores
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › lista, cadastra, consulta e atualiza estudos persistidos no PostgreSQL
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › permite ao Administrador consultar, atribuir, substituir e remover o Coordenador vigente
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › lista estudos ao Administrador e aplica o controle otimista do vínculo (RF01/V1)
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › isola os estudos por pesquisador
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › cadastra, consulta e atualiza critérios vinculados ao estudo do pesquisador
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › valida critérios e impede acesso a critérios fora do estudo ou de outro pesquisador
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › cadastra, consulta e valida visitas previstas e atividades vinculadas ao estudo
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › persiste estados do estudo e permite somente transições sequenciais
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › audita somente uma mudanca de situacao efetivada pela API
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › reverte a transicao quando a gravacao da auditoria falha
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › reverte a situacao de recrutamento e a auditoria apos falha na mesma transacao
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › cadastra e consulta candidatos vinculados a um estudo próprio
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › avalia os critérios do candidato e persiste elegibilidade ou inelegibilidade
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › registra consentimento e inclui apenas candidatos aptos, respeitando o limite de vagas
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › inclui somente um candidato quando duas requisições disputam a última vaga
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › reverte participação, candidato e contador quando a atualização final falha
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › rejeita a inclusão de candidato com avaliação pendente
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › rejeita a inclusão quando o consentimento mais recente foi revogado
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › persiste os estudos após reiniciar a aplicação
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › permite ao Coordenador consultar somente estudos na fase Recrutamento, com ID e título
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › mantém a nova consulta restrita ao Coordenador e não libera as demais operações
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › RF08: somente Coordenador vinculado cadastra e lista candidatos em recrutamento
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › RF08–RF11: exige vínculo e recrutamento e nega Pesquisador proprietário
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › RF10 permite consentimento e RF11 rejeita inclusão sem elegibilidade
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+-----------------------------------------|---------|----------|---------|---------|---------------------------------------------------------------------------------------------------------------------
+File                                     | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s                                                                                                   
+-----------------------------------------|---------|----------|---------|---------|---------------------------------------------------------------------------------------------------------------------
+All files                                |   92.32 |    82.85 |   93.79 |   94.17 |                                                                                                                     
+ src                                     |     100 |       75 |     100 |     100 |                                                                                                                     
+  app.controller.ts                      |     100 |       75 |     100 |     100 | 8                                                                                                                   
+  app.service.ts                         |     100 |      100 |     100 |     100 |                                                                                                                     
+ src/auth                                |   91.75 |    78.65 |     100 |   96.29 |                                                                                                                     
+  access-token.guard.ts                  |     100 |     87.5 |     100 |     100 | 9                                                                                                                   
+  auth.controller.ts                     |    92.3 |    64.28 |     100 |     100 | 30-52                                                                                                               
+  auth.service.ts                        |   92.85 |    78.57 |     100 |    90.9 | 12                                                                                                                  
+  roles.decorator.ts                     |     100 |      100 |     100 |     100 |                                                                                                                     
+  roles.guard.ts                         |     100 |       90 |     100 |     100 | 9                                                                                                                   
+  sessions.service.ts                    |      90 |    66.66 |     100 |     100 | 7-17                                                                                                                
+  token.util.ts                          |   83.87 |    79.31 |     100 |   92.59 | 12,68                                                                                                               
+ src/database                            |   85.29 |    81.81 |      80 |   89.65 |                                                                                                                     
+  database.service.ts                    |   85.29 |    81.81 |      80 |   89.65 | 23-25                                                                                                               
+ src/studies                             |   90.12 |    82.84 |   92.12 |   92.15 |                                                                                                                     
+  admin-studies.controller.ts            |      80 |       75 |      50 |      75 | 37                                                                                                                  
+  candidates.controller.ts               |     100 |       75 |     100 |     100 | 67-181                                                                                                              
+  candidates.service.ts                  |   91.35 |    88.96 |     100 |   95.94 | 182,267,410,455,567,576                                                                                             
+  candidates.types.ts                    |     100 |      100 |     100 |     100 |                                                                                                                     
+  candidates.validation.ts               |     100 |       75 |     100 |     100 | 18                                                                                                                  
+  criteria.controller.ts                 |     100 |       75 |     100 |     100 | 47-112                                                                                                              
+  criteria.service.ts                    |    88.4 |    82.08 |     100 |   93.54 | 90,155,163,174                                                                                                      
+  participant-consents.controller.ts     |     100 |    78.57 |     100 |     100 | 56-115                                                                                                              
+  participant-consents.service.ts        |     100 |    93.75 |     100 |     100 | 27                                                                                                                  
+  participant-self-service.controller.ts |     100 |    78.94 |     100 |     100 | 75-97,140,176-340                                                                                                   
+  participant-self-service.service.ts    |    97.1 |    93.75 |     100 |   98.36 | 121                                                                                                                 
+  participant-visit-request.dto.ts       |     100 |    66.66 |     100 |     100 | 14-94                                                                                                               
+  participant-visits.controller.ts       |   89.79 |    78.94 |   73.68 |   88.88 | 129,556,652,740,790                                                                                                 
+  participant-visits.service.ts          |   89.67 |    81.64 |     100 |    91.9 | 214,329,345,351,395,531,607,612,699,758,773,815,963,995,1039,1054,1139,1245,1260,1292,1317,1369,1385,1485,1490,1512 
+  studies.controller.ts                  |   76.47 |    66.66 |      50 |      75 | 59,73,88,126                                                                                                        
+  studies.service.ts                     |   81.36 |    79.86 |   93.75 |   83.33 | 153-175,215,236,260,272,275,279,282,363-366,372,410,433,472,475,478,490                                             
+  study-indicators.dto.ts                |     100 |      100 |     100 |     100 |                                                                                                                     
+  study.types.ts                         |     100 |      100 |     100 |     100 |                                                                                                                     
+  visits.controller.ts                   |   73.68 |    66.66 |   44.44 |   72.22 | 55-57,97,143,160                                                                                                    
+  visits.service.ts                      |   91.35 |     87.5 |     100 |   93.24 | 207,262,291,294,314                                                                                                 
+  withdrawal-request.dto.ts              |     100 |       50 |     100 |     100 | 10                                                                                                                  
+ src/swagger                             |   99.64 |     67.9 |     100 |     100 |                                                                                                                     
+  api.models.ts                          |   99.64 |     67.9 |     100 |     100 | 245-575,621-655,783,828,852-1285                                                                                    
+ src/users                               |   98.97 |    97.34 |     100 |   98.88 |                                                                                                                     
+  user.types.ts                          |     100 |      100 |     100 |     100 |                                                                                                                     
+  users.controller.ts                    |     100 |     98.7 |     100 |     100 | 53                                                                                                                  
+  users.service.ts                       |   97.87 |    94.44 |     100 |    97.5 | 93                                                                                                                  
+-----------------------------------------|---------|----------|---------|---------|---------------------------------------------------------------------------------------------------------------------
+
+=============================== Coverage summary ===============================
+Statements   : 92.32% ( 1516/1642 )
+Branches     : 82.85% ( 1034/1248 )
+Functions    : 93.79% ( 272/290 )
+Lines        : 94.17% ( 1440/1529 )
+================================================================================
+
+Summary of all failing tests
+FAIL test/participant-self-service.e2e-spec.ts (38.944 s)
+  ● Consultas autenticadas do participante (E2E) › E10 aplica os escopos temporais, estados, ordenação, isolamento e integridade dos vínculos
+
+    thrown: "Exceeded timeout of 5000 ms for a test.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a test.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          1265 |   });
+          1266 |
+        > 1267 |   it('E10 aplica os escopos temporais, estados, ordenação, isolamento e integridade dos vínculos', async () => {
+               |   ^
+          1268 |     const participant = await createAccount('Participante');
+          1269 |     const otherParticipant = await createAccount('Participante');
+          1270 |     const activeStudy = await createStudy('E10 estudo ativo');
+
+          at test/participant-self-service.e2e-spec.ts:1267:3
+          at test/participant-self-service.e2e-spec.ts:20:1
+
+FAIL test/participant-visits.e2e-spec.ts (9.775 s)
+  ● Participantes e visitas agendadas (E2E) › lista participantes do estudo, aplica o filtro de situação e restringe o acesso à equipe autorizada
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › valida autenticação, filtros e estados de acesso em E01-E03
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › cria agendamentos, valida vínculos e limites, impede duplicidade e permite remarcar ausências/cancelamentos
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › serializa agendamentos concorrentes da mesma participação e visita prevista
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › edita visitas previstas conforme D09 e preserva atividades, agendamentos e resultados
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › serializa edição e inclusão de atividades com agendamento concorrente
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › compara data de agendamento com os dias civis de Brasília nas fronteiras de inclusão e encerramento
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › lista visitas com filtros e isola dados por estudo
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › aplica os filtros inclusivos E03 usando o dia civil de Brasília
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › atualiza visitas agendadas para estados finais e preserva observação omitida
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › valida presença, futuro e dia civil de Brasília de realizedAt
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › aplica participação ativa, isolamento, autorização e estados permitidos do estudo em E04
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › serializa atualizações concorrentes de status da mesma visita
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › reverte a atualização de E04 quando uma constraint do PostgreSQL falha
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › permite leitura X02/X03 ao Coordenador sem liberar escrita e aplica estados de estudo
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › E05 lista atividades na ordem de cadastro, resultados registrados e leitura do Coordenador
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › atribui posições distintas a atividades criadas concorrentemente
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › E06 registra resultado, persiste os campos e converte duplicidade em 409
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › E06 aplica status, vínculos e perfis autorizados
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › E06 impede resultados em estudo encerrado e visita de outro estudo
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › serializa E06 concorrente e reverte falhas reais de trigger PostgreSQL
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › E07 retorna participação, visitas cronológicas e resultados vinculados
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › E07 mantém histórico sem visitas e visitas sem resultados
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › E07 aplica perfis, estados do Coordenador e isolamento do estudo
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › E08 retira participante com sucesso e preserva visitas, resultados e demais registros
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › E08 autoriza Coordenador ativo em estudo permitido e rejeita perfis não autorizados
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › E08 valida estudo, participação, estado, data e motivo
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+  ● Participantes e visitas agendadas (E2E) › E08 serializa retiradas concorrentes e reverte falhas durante a transação
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          173 |   }
+          174 |
+        > 175 |   beforeAll(async () => {
+              |   ^
+          176 |     fixture = await databaseTestApp();
+          177 |     const users = fixture.app.get(UsersService);
+          178 |     const baseUser = {
+
+          at test/participant-visits.e2e-spec.ts:175:3
+          at test/participant-visits.e2e-spec.ts:16:1
+
+FAIL test/studies.e2e-spec.ts (17.193 s)
+  ● Estudos clínicos com PostgreSQL (E2E) › nega acesso sem sessão e a perfis que não são pesquisadores
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › lista, cadastra, consulta e atualiza estudos persistidos no PostgreSQL
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › permite ao Administrador consultar, atribuir, substituir e remover o Coordenador vigente
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › lista estudos ao Administrador e aplica o controle otimista do vínculo (RF01/V1)
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › isola os estudos por pesquisador
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › cadastra, consulta e atualiza critérios vinculados ao estudo do pesquisador
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › valida critérios e impede acesso a critérios fora do estudo ou de outro pesquisador
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › cadastra, consulta e valida visitas previstas e atividades vinculadas ao estudo
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › persiste estados do estudo e permite somente transições sequenciais
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › audita somente uma mudanca de situacao efetivada pela API
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › reverte a transicao quando a gravacao da auditoria falha
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › reverte a situacao de recrutamento e a auditoria apos falha na mesma transacao
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › cadastra e consulta candidatos vinculados a um estudo próprio
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › avalia os critérios do candidato e persiste elegibilidade ou inelegibilidade
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › registra consentimento e inclui apenas candidatos aptos, respeitando o limite de vagas
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › inclui somente um candidato quando duas requisições disputam a última vaga
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › reverte participação, candidato e contador quando a atualização final falha
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › rejeita a inclusão de candidato com avaliação pendente
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › rejeita a inclusão quando o consentimento mais recente foi revogado
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › persiste os estudos após reiniciar a aplicação
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › permite ao Coordenador consultar somente estudos na fase Recrutamento, com ID e título
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › mantém a nova consulta restrita ao Coordenador e não libera as demais operações
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › RF08: somente Coordenador vinculado cadastra e lista candidatos em recrutamento
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › RF08–RF11: exige vínculo e recrutamento e nega Pesquisador proprietário
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+  ● Estudos clínicos com PostgreSQL (E2E) › RF10 permite consentimento e RF11 rejeita inclusão sem elegibilidade
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 5000 ms for a hook.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+          43 |   }
+          44 |
+        > 45 |   beforeAll(async () => {
+             |   ^
+          46 |     fixture = await databaseTestApp();
+          47 |     const users = fixture.app.get(UsersService);
+          48 |     const baseUser = { name: 'Pessoa Teste', phone: '83999990000', password: 'Senha123!' };
+
+          at test/studies.e2e-spec.ts:45:3
+          at test/studies.e2e-spec.ts:18:1
+
+
+Test Suites: 3 failed, 36 passed, 39 total
+Tests:       54 failed, 414 passed, 468 total
+Snapshots:   0 total
+Time:        159.161 s
+Ran all test suites.
+Jest did not exit one second after the test run has completed.
+
+'This usually means that there are asynchronous operations that weren't stopped in your tests. Consider running Jest with `--detectOpenHandles` to troubleshoot this issue.

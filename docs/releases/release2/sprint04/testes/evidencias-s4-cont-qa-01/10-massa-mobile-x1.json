@@ -1,0 +1,15 @@
+{
+  "x1": "contqa.x1.vx61o@example.test",
+  "A": {
+    "studyId": "703a299b-dd4d-410b-bc08-96d38b95bfd1",
+    "participationId": "4ff5a427-5489-4677-a96d-2710ee81e9dc",
+    "visitId": "a4761cd3-489d-4130-8a09-e6e1b1f791ab",
+    "scheduledAt": "2026-12-15T13:00:00.000Z"
+  },
+  "B": {
+    "studyId": "f9b34b16-98e1-43ca-9820-5e4609426f1e",
+    "participationId": "6b6c8a76-eb90-4ae5-93bd-383b4925c733",
+    "visitId": "6dd006db-1052-4576-bfe5-552821444ef7",
+    "scheduledAt": "2026-12-17T13:00:00.000Z"
+  }
+}
