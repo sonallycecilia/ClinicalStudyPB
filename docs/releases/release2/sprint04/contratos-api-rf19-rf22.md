@@ -40,6 +40,8 @@ ClinicalStudyPB · Release 2 · Sprint 4 · PO: Letícia · 02/12/2026
 
 Os métodos, rotas novas, campos e códigos abaixo são uma proposta para revisão com backend, web e mobile antes da publicação no OpenAPI. O levantamento identificou `GET /me/visits` em funcionamento. Os novos campos dessa consulta fazem parte da proposta.
 
+**Identificadores.** Todos os IDs da API são UUID (`backend/migrations`). Os exemplos deste documento usam UUIDs fictícios. No texto, cada recurso é citado pelo final do seu UUID, por exemplo a visita `…042`.
+
 | Consumidor | Operação | Entrada | Saída esperada |
 |---|---|---|---|
 | Mobile | `PUT /me/visits/{scheduledVisitId}/confirmation` | ID no caminho, sem corpo | `200` com estado da visita, data e instante da confirmação. Repetir mantém o instante original. |
@@ -50,11 +52,11 @@ Os métodos, rotas novas, campos e códigos abaixo são uma proposta para revis�
 
 ### Exemplo para implementar a tela de confirmação
 
-Para a visita agendada 42, a resposta de confirmação seria:
+Para a visita agendada `…042`, a resposta de confirmação seria:
 
 ```json
 {
-  "scheduledVisitId": 42,
+  "scheduledVisitId": "00000000-0000-4000-8000-000000000042",
   "scheduledDate": "2026-12-04",
   "status": "Agendada",
   "attendanceConfirmed": true,
@@ -64,7 +66,7 @@ Para a visita agendada 42, a resposta de confirmação seria:
 
 ### Exemplo para integrar pedido, decisão e consulta
 
-A visita 42 está confirmada para **04/12**. O participante envia o seguinte corpo para pedir **07/12**:
+A visita `…042` está confirmada para **04/12**. O participante envia o seguinte corpo para pedir **07/12**:
 
 ```json
 {
@@ -77,8 +79,8 @@ O backend devolve o pedido criado:
 
 ```json
 {
-  "requestId": 81,
-  "scheduledVisitId": 42,
+  "requestId": "00000000-0000-4000-8000-000000000081",
+  "scheduledVisitId": "00000000-0000-4000-8000-000000000042",
   "requestStatus": "Pendente",
   "scheduledDate": "2026-12-04",
   "suggestedDate": "2026-12-07"
@@ -89,13 +91,13 @@ Se o coordenador aceitar, o item da visita em `GET /me/visits` passa a apresenta
 
 ```json
 {
-  "scheduledVisitId": 42,
+  "scheduledVisitId": "00000000-0000-4000-8000-000000000042",
   "scheduledDate": "2026-12-07",
   "status": "Agendada",
   "attendanceConfirmed": false,
   "confirmedAt": null,
   "latestRescheduleRequest": {
-    "requestId": 81,
+    "requestId": "00000000-0000-4000-8000-000000000081",
     "requestStatus": "Aceita",
     "suggestedDate": "2026-12-07"
   }
@@ -110,6 +112,7 @@ Se o coordenador aceitar, o item da visita em `GET /me/visits` passa a apresenta
 2. O pedido fica pendente e visível no app como “Retirada solicitada”. A participação permanece ativa até a efetivação.
 3. O coordenador vinculado ao estudo efetiva a retirada. A ação definida para a web é **efetivar**. Os botões de aceitar/recusar descritos em RF19 pertencem ao reagendamento.
 4. Na efetivação, reaproveitar a regra de RF16. Conforme D06, a **participação** passa a `Retirado` e o **candidato** permanece `Incluído` no recrutamento. O app passa a exibir o resultado efetivo.
+5. **Retirada direta com pedido pendente (DV-04, S4-PO-03).** Se a equipe registrar a retirada direta (RF16) enquanto houver pedido pendente, a mesma transação encerra o pedido no estado final `Encerrada por retirada direta`. O pedido sai da fila do Coordenador e o histórico é preservado. O app mostra a participação retirada e informa que não é preciso enviar um novo pedido.
 
 **Ponto de integração existente.** Segundo o levantamento, `POST /studies/{studyId}/participants/{participationId}/withdrawal` efetiva RF16 com `withdrawalDate` e `reason`. A consulta `GET /me/studies` já informa `participationStatus`, `withdrawnAt` e `withdrawalReason`. A permissão atual de RF16 também aceita Pesquisador. Ao reaproveitar a regra de serviço, aplicar a autorização específica do coordenador na decisão de RF20.
 
@@ -122,19 +125,19 @@ Os estados e as ações da seção anterior foram acordados com o PO. As rotas n
 | Participante · solicitar | `POST /me/participations/{participationId}/withdrawal-requests` | Após confirmação explícita no app, criar um pedido para a participação ativa da sessão. Aceitar corpo vazio ou `{"reason":"Mudança de disponibilidade"}`. Devolver `201` na criação. |
 | Participante · acompanhar | `GET /me/studies` (ampliar resposta) | Devolver `participationId` e `withdrawalRequest` junto ao estado de cada participação. Usar `null` quando não houver pedido. Manter o estudo consultável após a retirada. |
 | Coordenador · consultar | `GET /studies/{studyId}/withdrawal-requests?status=Pendente` | Conferir o vínculo e consultar a [orientação central do coordenador](#regras-do-coordenador) para a permissão de leitura. Devolver `200` com os pedidos daquele estudo, incluindo identificadores, motivo informado e instante da solicitação. Sem pendências, devolver `[]`. |
-| Coordenador · efetivar | `PUT /studies/{studyId}/withdrawal-requests/{requestId}/completion` | Conferir permissão de escrita, vínculo e pertencimento do pedido ao estudo. Sem corpo. Aplicar RF16 à participação identificada pelo pedido e devolver `200` com o resultado. A tela oferece a ação **Efetivar retirada**. |
+| Coordenador · efetivar | `PUT /studies/{studyId}/withdrawal-requests/{requestId}/completion` | Conferir permissão de escrita, vínculo e pertencimento do pedido ao estudo. Sem corpo. Aplicar RF16 à participação identificada pelo pedido e devolver `200` com o resultado. Se o pedido já foi encerrado pela retirada direta, devolver `200` com o pedido em `Encerrada por retirada direta`, sem nova retirada. A tela oferece a ação **Efetivar retirada**. |
 
 **Data e motivo · aprovados pelo PO em 02/12/2026.** O servidor registra o instante da solicitação em `requestedAt` e o da efetivação em `completedAt`. Para RF16, `withdrawalDate` recebe a data da efetivação no fuso adotado pelo projeto, respeitando as validações existentes. O motivo é opcional no app. Se a pessoa o informar, repassá-lo a RF16. Caso contrário, usar a descrição administrativa “Retirada voluntária solicitada pelo participante” no registro de RF16 e preservar o motivo original do pedido como `null`.
 
-### Exemplo de ponta a ponta · Participação 27 no estudo 5
+### Exemplo de ponta a ponta · Participação `…027` no estudo `…005`
 
-1. **Mobile.** O participante confirma “Solicitar retirada” em 02/12. O app envia o POST para a participação 27. Na resposta, os dados do pedido e da participação indicam:
+1. **Mobile.** O participante confirma “Solicitar retirada” em 02/12. O app envia o POST para a participação `…027`. Na resposta, os dados do pedido e da participação indicam:
 
 ```json
 {
-  "requestId": 91,
-  "studyId": 5,
-  "participationId": 27,
+  "requestId": "00000000-0000-4000-8000-000000000091",
+  "studyId": "00000000-0000-4000-8000-000000000005",
+  "participationId": "00000000-0000-4000-8000-000000000027",
   "requestStatus": "Pendente",
   "requestedAt": "2026-12-02T13:30:00Z",
   "completedAt": null,
@@ -143,18 +146,18 @@ Os estados e as ações da seção anterior foram acordados com o PO. As rotas n
 }
 ```
 
-2. **Web.** O coordenador vinculado ao estudo 5 encontra o pedido 91 na lista e seleciona **Efetivar retirada** em 03/12. A resposta repete os identificadores e o instante original e passa a trazer `requestStatus: "Efetivada"`, `participationStatus: "Retirado"` e `completedAt: "2026-12-03T14:00:00Z"`.
+2. **Web.** O coordenador vinculado ao estudo `…005` encontra o pedido `…091` na lista e seleciona **Efetivar retirada** em 03/12. A resposta repete os identificadores e o instante original e passa a trazer `requestStatus: "Efetivada"`, `participationStatus: "Retirado"` e `completedAt: "2026-12-03T14:00:00Z"`.
 3. **Mobile após novo login.** A consulta ao estudo devolve os campos abaixo. O app mostra “Retirada efetivada”. O histórico de recrutamento mantém o candidato como `Incluído`.
 
 ```json
 {
-  "studyId": 5,
-  "participationId": 27,
+  "studyId": "00000000-0000-4000-8000-000000000005",
+  "participationId": "00000000-0000-4000-8000-000000000027",
   "participationStatus": "Retirado",
   "withdrawnAt": "2026-12-03",
   "withdrawalReason": "Retirada voluntária solicitada pelo participante",
   "withdrawalRequest": {
-    "requestId": 91,
+    "requestId": "00000000-0000-4000-8000-000000000091",
     "requestStatus": "Efetivada",
     "requestedAt": "2026-12-02T13:30:00Z",
     "completedAt": "2026-12-03T14:00:00Z"
@@ -168,7 +171,8 @@ O exemplo mostra os campos relevantes do item do estudo. Na integração, conser
 
 - **Titularidade.** Resolver a identidade pelo token. No POST, validar que a participação pertence à pessoa autenticada. Na web, o solicitante deve ser coordenador ativo vinculado ao estudo. Para a fase de escrita, consultar a [orientação central do coordenador](#regras-do-coordenador).
 - **Reenvio.** Admitir um único pedido pendente por participação. Se o mesmo POST chegar duas vezes, inclusive simultaneamente, devolver o mesmo pedido (`200` no reenvio). Se houver pedido pendente com motivo diferente, responder `409` e preservar o original. Repetir a efetivação do mesmo pedido devolve o resultado original, com a mesma data.
-- **Estado incompatível.** Se a participação já estiver retirada por RF16 ou concluída antes de processar um pedido pendente, responder `409` e preservar o histórico para conciliação. A web deve recarregar a situação atual.
+- **Estado incompatível.** A retirada direta (RF16) encerra na mesma transação o pedido pendente da participação, com estado `Encerrada por retirada direta` e `completedAt` preenchido. O evento de auditoria do pedido é `ENCERRAR_PEDIDO_RETIRADA`, e a retirada continua auditada uma única vez pela mudança de situação da participação. A migration 027 encerra pedidos antigos presos nessa situação somente quando a auditoria da API comprova a retirada direta. Os demais continuam `Pendente` e devem ser conciliados manualmente. Se a participação estiver `Concluído` com pedido pendente, responder `409` e preservar o histórico para conciliação. A web deve recarregar a situação atual.
+- **Estados do pedido.** `Pendente`, `Efetivada` (efetivação pelo Coordenador) e `Encerrada por retirada direta` (RF16 antes da efetivação). O filtro `status` de `GET /studies/{studyId}/withdrawal-requests` aceita os três valores; o padrão é `Pendente`.
 - **Autorização e erros.** Adotar o envelope existente da API (`statusCode`, `message`, `error`); RF19–RF22 não emitem o campo opcional `code`, usado apenas por erros de domínio de outros endpoints. Usar `401` para sessão ausente/inválida e `403` para perfil sem permissão, conta inativa, fase não permitida ou estudo fora do vínculo do Coordenador. `404` indica estudo inexistente, pedido que não pertence ao estudo informado ou, no aplicativo, participação ou visita fora da conta autenticada.
 - **Persistência.** A efetivação atualiza pedido e participação na mesma transação, com a auditoria prevista em D04–D05. Uma falha reverte as alterações. Um segundo clique não cria outra retirada nem outro evento. O efeito sobre vagas e indicadores será especificado em RF21.
 
@@ -189,11 +193,11 @@ O exemplo mostra os campos relevantes do item do estudo. Na integração, conser
 | `pendingVisitCount` | Visitas pendentes de registro | Contar todas as visitas em situação `Agendada`, inclusive vencidas e confirmadas pelo participante. Uma visita com pedido de reagendamento pendente continua contando uma vez. |
 | `withdrawalRatePercent` | Taxa de retirada | 100 × participações em situação `Retirado` ÷ participações já incluídas. Exibir uma casa decimal. Com zero inclusões, retornar `null` e exibir “Sem participantes incluídos”. Um pedido RF20 pendente mantém o numerador anterior. |
 
-**Exemplo de referência.** Estudo 5 com limite de 10 vagas, 12 candidatos e contador de vinculados igual a 8. Das 8 participações, 5 estão ativas, 2 retiradas e 1 concluída. Há 4 visitas realizadas, 3 agendadas (uma vencida) e 1 cancelada. O resultado esperado é:
+**Exemplo de referência.** Estudo `…005` com limite de 10 vagas, 12 candidatos e contador de vinculados igual a 8. Das 8 participações, 5 estão ativas, 2 retiradas e 1 concluída. Há 4 visitas realizadas, 3 agendadas (uma vencida) e 1 cancelada. O resultado esperado é:
 
 ```json
 {
-  "studyId": 5,
+  "studyId": "00000000-0000-4000-8000-000000000005",
   "candidateCount": 12,
   "includedCount": 8,
   "availableSlots": 2,
@@ -216,14 +220,14 @@ O exemplo mostra os campos relevantes do item do estudo. Na integração, conser
 | `recruitment` | Detalhamento por situação de recrutamento com situação e quantidade. A soma dos grupos coincide com `candidateCount`. |
 | `visits` | Detalhamento por situação da visita com situação e quantidade. No exemplo, listar 4 realizadas, 3 agendadas e 1 cancelada. |
 
-#### Resposta completa · HTTP 200 · `GET /studies/5/report`
+#### Resposta completa · HTTP 200 · `GET /studies/00000000-0000-4000-8000-000000000005/report`
 
 Exemplo com dados fictícios do mesmo estudo usado em RF21. Os grupos em `recruitment` representam o estado do candidato. As duas pessoas retiradas continuam no grupo `Incluído`; a retirada é registrada na participação.
 
 ```json
 {
   "study": {
-    "id": 5,
+    "id": "00000000-0000-4000-8000-000000000005",
     "title": "Estudo demonstrativo de acompanhamento"
   },
   "generatedAt": "2026-12-02T09:30:00-03:00",
@@ -264,7 +268,7 @@ Exemplo com dados fictícios do mesmo estudo usado em RF21. Os grupos em `recrui
 
 **Conferência do exemplo.** As 8 fichas incluídas e as 4 inelegíveis totalizam 12 candidatos. Das 8 visitas, 4 foram realizadas, 3 continuam pendentes e 1 foi cancelada. Das 8 participações históricas, 2 foram retiradas, o que dá 25,0%. Com limite 10 e ocupação 8, restam 2 vagas. A impressão usa os mesmos valores apresentados na tela.
 
-**Trabalho por frente.** Lethycia implementa as consultas por estudo e compartilha a lógica de agregação. Marcella consome as respostas reais, mostra carregamento, estudo vazio e erro, e revisa a impressão. Zeton verifica o estudo 5 do exemplo, um estudo vazio e o isolamento entre dois estudos. Para conciliar painel e relatório, usar a mesma massa sem alterações entre as consultas.
+**Trabalho por frente.** Lethycia implementa as consultas por estudo e compartilha a lógica de agregação. Marcella consome as respostas reais, mostra carregamento, estudo vazio e erro, e revisa a impressão. Zeton verifica o estudo `…005` do exemplo, um estudo vazio e o isolamento entre dois estudos. Para conciliar painel e relatório, usar a mesma massa sem alterações entre as consultas.
 
 ## 6. Cenários de aceite
 
@@ -281,7 +285,8 @@ Exemplo com dados fictícios do mesmo estudo usado em RF21. Os grupos em `recrui
 | RF20-03 | Usar a conta de outro participante, um coordenador sem vínculo ou um pesquisador para a operação restrita. | Nenhuma alteração ou exposição de pedido alheio. |
 | RF20-04 | Efetivar duas vezes e entrar novamente no app. | Uma retirada, uma data efetiva e um evento de auditoria. O estado final continua visível. |
 | RF20-05 | Simular falha durante a transação de efetivação. | Pedido continua pendente e participação ativa, sem evento de retirada confirmado. |
+| RF20-06 | Com pedido pendente, registrar a retirada direta (RF16) e depois tentar efetivar na web; repetir com as duas operações simultâneas. | Uma retirada e um evento de auditoria da retirada. O pedido fica `Encerrada por retirada direta` ou `Efetivada`, nunca `Pendente`, e sai da fila. O app mostra a participação retirada sem oferecer novo pedido. Evidência: [evidencias-dv01-dv04](./testes/evidencias-dv01-dv04/). |
 
-**Cenários propostos para RF21/RF22:** conferir os seis valores do estudo 5 no painel e na impressão. Em um estudo vazio com limite de 10, esperar 10 vagas, quatro contadores zerados e taxa `null`. Testar que um coordenador sem vínculo não consegue consultar os dados alterando o ID do estudo na URL.
+**Cenários propostos para RF21/RF22:** conferir os seis valores do estudo `…005` no painel e na impressão. Em um estudo vazio com limite de 10, esperar 10 vagas, quatro contadores zerados e taxa `null`. Testar que um coordenador sem vínculo não consegue consultar os dados alterando o ID do estudo na URL.
 
 **Próxima revisão da S4-PO-01.** Aceite de RF21/RF22 registrado e rotas conferidas pelo PO. Na etapa de versionamento, alinhar os DTOs e exemplos ao OpenAPI e registrar o commit da publicação. Para publicação, seguir o padrão encontrado no backend: decorators dos controllers e DTOs em `backend/src/swagger/api.models.ts`, com conferência do resultado em `/api-json`.

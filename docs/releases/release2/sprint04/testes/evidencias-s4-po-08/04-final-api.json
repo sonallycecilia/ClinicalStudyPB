@@ -1,0 +1,182 @@
+{
+  "at": "2026-12-11T02:36:42.542Z",
+  "sha": "11fb6a3cfe64318950dec53cbf9a157442b9aacd",
+  "studyA": {
+    "id": "8f1b4371-6c9a-428f-9174-f3cee0cf546d",
+    "code": "EST-004",
+    "title": "QA RF12-RF15 2026-12-10 23:30",
+    "dashboard": {
+      "studyId": "8f1b4371-6c9a-428f-9174-f3cee0cf546d",
+      "candidateCount": 4,
+      "includedCount": 3,
+      "availableSlots": 7,
+      "completedVisitCount": 1,
+      "pendingVisitCount": 2,
+      "withdrawalRatePercent": 33.3
+    },
+    "report": {
+      "study": {
+        "id": "8f1b4371-6c9a-428f-9174-f3cee0cf546d",
+        "title": "QA RF12-RF15 2026-12-10 23:30"
+      },
+      "generatedAt": "2026-12-11T02:36:42.522Z",
+      "summary": {
+        "candidateCount": 4,
+        "includedCount": 3,
+        "availableSlots": 7,
+        "completedVisitCount": 1,
+        "pendingVisitCount": 2,
+        "withdrawalRatePercent": 33.3
+      },
+      "recruitment": [
+        {
+          "status": "Elegível",
+          "count": 1
+        },
+        {
+          "status": "Incluído",
+          "count": 3
+        }
+      ],
+      "visits": [
+        {
+          "status": "Agendada",
+          "count": 2
+        },
+        {
+          "status": "Ausente",
+          "count": 1
+        },
+        {
+          "status": "Cancelada",
+          "count": 1
+        },
+        {
+          "status": "Realizada",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "studyB": {
+    "id": "99feac0e-721a-47bb-b51b-5dad19053397",
+    "code": "EST-005",
+    "title": "S4-PO-08 Estudo B vazio mxidcrfz",
+    "dashboard": {
+      "studyId": "99feac0e-721a-47bb-b51b-5dad19053397",
+      "candidateCount": 0,
+      "includedCount": 0,
+      "availableSlots": 10,
+      "completedVisitCount": 0,
+      "pendingVisitCount": 0,
+      "withdrawalRatePercent": null
+    },
+    "report": {
+      "study": {
+        "id": "99feac0e-721a-47bb-b51b-5dad19053397",
+        "title": "S4-PO-08 Estudo B vazio mxidcrfz"
+      },
+      "generatedAt": "2026-12-11T02:36:42.521Z",
+      "summary": {
+        "candidateCount": 0,
+        "includedCount": 0,
+        "availableSlots": 10,
+        "completedVisitCount": 0,
+        "pendingVisitCount": 0,
+        "withdrawalRatePercent": null
+      },
+      "recruitment": [],
+      "visits": []
+    }
+  },
+  "rf19": {
+    "acceptedVisit": {
+      "id": "ec54c77e-e11d-483a-88b5-c97a4be05de4",
+      "participationId": "a1b0f2e5-79ef-4559-ad76-b0a6f09348e6",
+      "studyId": "8f1b4371-6c9a-428f-9174-f3cee0cf546d",
+      "studyTitle": "QA RF12-RF15 2026-12-10 23:30",
+      "plannedVisitName": "Retorno",
+      "plannedVisitOrder": 2,
+      "scheduledAt": "2027-01-10T12:00:00.000Z",
+      "status": "Agendada",
+      "realizedAt": null,
+      "scheduledDate": "2027-01-10",
+      "attendanceConfirmed": false,
+      "confirmedAt": null,
+      "latestRescheduleRequest": {
+        "requestId": "a0954c10-f37f-492f-a19a-d9864cec62db",
+        "requestStatus": "Aceita",
+        "suggestedDate": "2027-01-10"
+      }
+    },
+    "refusedVisit": {
+      "id": "fe244a6b-6554-41c4-bb32-a8c89e825c49",
+      "participationId": "63f823fe-e283-4586-8d70-dd4c6472688b",
+      "studyId": "8f1b4371-6c9a-428f-9174-f3cee0cf546d",
+      "studyTitle": "QA RF12-RF15 2026-12-10 23:30",
+      "plannedVisitName": "Consulta inicial",
+      "plannedVisitOrder": 1,
+      "scheduledAt": "2026-12-17T12:00:00.000Z",
+      "status": "Agendada",
+      "realizedAt": null,
+      "scheduledDate": "2026-12-17",
+      "attendanceConfirmed": true,
+      "confirmedAt": "2026-12-11T02:31:42.562Z",
+      "latestRescheduleRequest": {
+        "requestId": "fcacd05f-8cae-4a17-a3e1-3c9de2ab04b1",
+        "requestStatus": "Recusada",
+        "suggestedDate": "2027-01-12"
+      }
+    }
+  },
+  "rf20": {
+    "participation": {
+      "participationId": "1cbc4c1d-64a5-403a-bf2c-d8e6962d351b",
+      "participationStatus": "Retirado",
+      "includedAt": "2026-12-10",
+      "withdrawnAt": "2026-12-10",
+      "withdrawalReason": "Retirada voluntária solicitada pelo participante",
+      "withdrawalRequest": {
+        "reason": null,
+        "studyId": "8f1b4371-6c9a-428f-9174-f3cee0cf546d",
+        "requestId": "5ce8af15-cd1a-48f7-b9e6-cd5e60a2e69c",
+        "completedAt": "2026-12-11T02:32:55.050726+00:00",
+        "requestedAt": "2026-12-11T02:32:30.48286+00:00",
+        "requestStatus": "Efetivada",
+        "participantName": "Carla Mendes QA caf1",
+        "participationId": "1cbc4c1d-64a5-403a-bf2c-d8e6962d351b",
+        "participationStatus": "Retirado"
+      },
+      "study": {
+        "id": "8f1b4371-6c9a-428f-9174-f3cee0cf546d",
+        "code": "EST-004",
+        "title": "QA RF12-RF15 2026-12-10 23:30",
+        "objective": "Massa fictícia para validar agendamento, situação, resultados e histórico de visitas (RF12–RF15).",
+        "startDate": "2020-01-01",
+        "endDate": "2099-12-31",
+        "status": "recrutamento",
+        "researcher": "Marina Costa"
+      }
+    }
+  },
+  "authorization": {
+    "coordinatorA_dashboardStudyB": 403,
+    "coordinatorA_reportStudyB": 403
+  },
+  "checks": {
+    "rf19AcceptedDate": true,
+    "rf19AcceptedState": true,
+    "rf19AcceptedNeedsConfirmation": true,
+    "rf19RefusedDate": true,
+    "rf19RefusedState": true,
+    "rf19RefusedConfirmationPreserved": true,
+    "rf20Effective": true,
+    "rf20CandidateStillIncluded": true,
+    "rf21AExpected": true,
+    "rf22AEqualsDashboard": true,
+    "rf21BEmpty": true,
+    "rf22BEqualsDashboard": true,
+    "coordinatorA403": true
+  },
+  "ok": true
+}

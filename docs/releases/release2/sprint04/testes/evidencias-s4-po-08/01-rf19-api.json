@@ -1,0 +1,102 @@
+{
+  "at": "2026-12-11T02:31:42.596Z",
+  "studyId": "8f1b4371-6c9a-428f-9174-f3cee0cf546d",
+  "visits": {
+    "acceptance": {
+      "participant": "Ana Ribeiro QA",
+      "id": "ec54c77e-e11d-483a-88b5-c97a4be05de4",
+      "currentDate": "2026-12-24",
+      "confirm1": {
+        "status": 200,
+        "body": {
+          "scheduledVisitId": "ec54c77e-e11d-483a-88b5-c97a4be05de4",
+          "scheduledDate": "2026-12-24",
+          "status": "Agendada",
+          "attendanceConfirmed": true,
+          "confirmedAt": "2026-12-11T02:31:42.462Z"
+        }
+      },
+      "confirm2": {
+        "status": 200,
+        "body": {
+          "scheduledVisitId": "ec54c77e-e11d-483a-88b5-c97a4be05de4",
+          "scheduledDate": "2026-12-24",
+          "status": "Agendada",
+          "attendanceConfirmed": true,
+          "confirmedAt": "2026-12-11T02:31:42.462Z"
+        }
+      },
+      "request": {
+        "status": 201,
+        "body": {
+          "requestId": "a0954c10-f37f-492f-a19a-d9864cec62db",
+          "scheduledVisitId": "ec54c77e-e11d-483a-88b5-c97a4be05de4",
+          "requestStatus": "Pendente",
+          "scheduledDate": "2026-12-24",
+          "suggestedDate": "2027-01-10",
+          "reason": "S4-PO-08 RF19-03 aceite"
+        }
+      },
+      "duplicate": {
+        "status": 200,
+        "body": {
+          "requestId": "a0954c10-f37f-492f-a19a-d9864cec62db",
+          "scheduledVisitId": "ec54c77e-e11d-483a-88b5-c97a4be05de4",
+          "requestStatus": "Pendente",
+          "scheduledDate": "2026-12-24",
+          "suggestedDate": "2027-01-10",
+          "reason": "S4-PO-08 RF19-03 aceite"
+        }
+      },
+      "different": {
+        "status": 409,
+        "body": {
+          "message": "Já existe um pedido de reagendamento pendente para esta visita.",
+          "error": "Conflict",
+          "statusCode": 409
+        }
+      }
+    },
+    "refusal": {
+      "participant": "Bruno Teixeira QA",
+      "id": "fe244a6b-6554-41c4-bb32-a8c89e825c49",
+      "currentDate": "2026-12-17",
+      "confirmation": {
+        "status": 200,
+        "body": {
+          "scheduledVisitId": "fe244a6b-6554-41c4-bb32-a8c89e825c49",
+          "scheduledDate": "2026-12-17",
+          "status": "Agendada",
+          "attendanceConfirmed": true,
+          "confirmedAt": "2026-12-11T02:31:42.562Z"
+        }
+      },
+      "request": {
+        "status": 201,
+        "body": {
+          "requestId": "fcacd05f-8cae-4a17-a3e1-3c9de2ab04b1",
+          "scheduledVisitId": "fe244a6b-6554-41c4-bb32-a8c89e825c49",
+          "requestStatus": "Pendente",
+          "scheduledDate": "2026-12-17",
+          "suggestedDate": "2027-01-12",
+          "reason": "S4-PO-08 RF19-04 recusa"
+        }
+      }
+    }
+  },
+  "checks": {
+    "sameConfirmedAt": true,
+    "duplicateSameRequest": true,
+    "expectedStatuses": [
+      200,
+      200,
+      201,
+      200,
+      409,
+      200,
+      201
+    ]
+  },
+  "ok": true,
+  "sha": "11fb6a3cfe64318950dec53cbf9a157442b9aacd"
+}

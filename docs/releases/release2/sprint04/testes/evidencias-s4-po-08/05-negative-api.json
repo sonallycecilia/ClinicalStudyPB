@@ -1,0 +1,27 @@
+{
+  "at": "2026-12-11T02:36:38.256Z",
+  "sha": "11fb6a3cfe64318950dec53cbf9a157442b9aacd",
+  "results": {
+    "rf19": {
+      "otherParticipantConfirm": 404,
+      "otherParticipantReschedule": 404,
+      "unlinkedCoordinatorDecision": 403,
+      "researcherDecision": 403
+    },
+    "rf20": {
+      "otherParticipantRequest": 404,
+      "unlinkedCoordinatorList": 403,
+      "unlinkedCoordinatorCompletion": 403,
+      "researcherCompletion": 403
+    }
+  },
+  "checks": {
+    "rf19OtherParticipantBlocked": true,
+    "rf19UnlinkedCoordinatorBlocked": true,
+    "rf20OtherParticipantBlocked": true,
+    "rf20UnlinkedCoordinatorBlocked": true,
+    "rf20ResearcherBlocked": true,
+    "rf19ResearcherBlocked": true
+  },
+  "ok": true
+}

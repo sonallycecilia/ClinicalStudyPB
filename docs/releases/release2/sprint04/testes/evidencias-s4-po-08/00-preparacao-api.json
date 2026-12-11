@@ -1,0 +1,205 @@
+{
+  "at": "2026-12-11T02:30:49.263Z",
+  "sha": "11fb6a3cfe64318950dec53cbf9a157442b9aacd",
+  "api": "http://localhost:3000",
+  "studies": {
+    "A": {
+      "id": "8f1b4371-6c9a-428f-9174-f3cee0cf546d",
+      "code": "EST-004",
+      "title": "QA RF12-RF15 2026-12-10 23:30",
+      "participantLimit": 10,
+      "candidates": 4,
+      "included": 3,
+      "plannedVisits": [
+        {
+          "id": "404993c3-29fa-4817-acde-fbc78279cb94",
+          "order": 1,
+          "name": "Consulta inicial",
+          "activities": [
+            "Pressão arterial",
+            "Questionário de sono"
+          ]
+        },
+        {
+          "id": "30f592d9-ca43-43cc-8eb6-cf5ec24f1846",
+          "order": 2,
+          "name": "Retorno",
+          "activities": [
+            "Pressão arterial"
+          ]
+        },
+        {
+          "id": "c72194f6-ba22-4b07-885e-df235acba919",
+          "order": 3,
+          "name": "Encerramento",
+          "activities": [
+            "Avaliação final"
+          ]
+        }
+      ],
+      "participants": {
+        "ana": {
+          "name": "Ana Ribeiro QA caf1",
+          "email": "qa.ana.mxidcaf1@example.test",
+          "candidateId": "833f673a-c3f6-4353-ad6d-fda8f200d8b1",
+          "participationId": "a1b0f2e5-79ef-4559-ad76-b0a6f09348e6"
+        },
+        "bruno": {
+          "name": "Bruno Teixeira QA caf1",
+          "email": "qa.bruno.mxidcaf1@example.test",
+          "candidateId": "e04eeca1-fb00-4f9a-bed9-0e977cb7c4e1",
+          "participationId": "63f823fe-e283-4586-8d70-dd4c6472688b"
+        },
+        "carla": {
+          "name": "Carla Mendes QA caf1",
+          "email": "qa.carla.mxidcaf1@example.test",
+          "candidateId": "e1615a9b-4215-4a12-b7bb-c5257ebbd172",
+          "participationId": "1cbc4c1d-64a5-403a-bf2c-d8e6962d351b"
+        },
+        "davi": {
+          "name": "Davi Rocha QA caf1",
+          "email": "qa.davi.mxidcaf1@example.test",
+          "candidateId": "1ff395eb-dbc1-44dc-9d50-58ebe7ea8019",
+          "participationId": null
+        }
+      },
+      "scheduledVisits": [
+        {
+          "participant": "Ana",
+          "visit": "Consulta inicial",
+          "status": "Realizada",
+          "note": "resultados das 2 atividades registrados"
+        },
+        {
+          "participant": "Ana",
+          "visit": "Retorno",
+          "status": "Agendada",
+          "note": "daqui a 14 dias"
+        },
+        {
+          "participant": "Bruno",
+          "visit": "Consulta inicial",
+          "status": "Ausente",
+          "note": "hoje"
+        },
+        {
+          "participant": "Bruno",
+          "visit": "Consulta inicial",
+          "status": "Agendada",
+          "note": "daqui a 7 dias (novo agendamento após a ausência)"
+        },
+        {
+          "participant": "Carla",
+          "visit": "Consulta inicial",
+          "status": "Cancelada",
+          "note": "era daqui a 3 dias; sem resultados"
+        }
+      ]
+    },
+    "B": {
+      "id": "99feac0e-721a-47bb-b51b-5dad19053397",
+      "code": "EST-005",
+      "title": "S4-PO-08 Estudo B vazio mxidcrfz",
+      "participantLimit": 10,
+      "coordinatorEmail": "coordb.s4po08.mxidcrfz@example.test"
+    }
+  },
+  "checks": {
+    "A_dashboard": {
+      "status": 200,
+      "body": {
+        "studyId": "8f1b4371-6c9a-428f-9174-f3cee0cf546d",
+        "candidateCount": 4,
+        "includedCount": 3,
+        "availableSlots": 7,
+        "completedVisitCount": 1,
+        "pendingVisitCount": 2,
+        "withdrawalRatePercent": 0
+      }
+    },
+    "A_report": {
+      "status": 200,
+      "body": {
+        "study": {
+          "id": "8f1b4371-6c9a-428f-9174-f3cee0cf546d",
+          "title": "QA RF12-RF15 2026-12-10 23:30"
+        },
+        "generatedAt": "2026-12-11T02:30:48.994Z",
+        "summary": {
+          "candidateCount": 4,
+          "includedCount": 3,
+          "availableSlots": 7,
+          "completedVisitCount": 1,
+          "pendingVisitCount": 2,
+          "withdrawalRatePercent": 0
+        },
+        "recruitment": [
+          {
+            "status": "Elegível",
+            "count": 1
+          },
+          {
+            "status": "Incluído",
+            "count": 3
+          }
+        ],
+        "visits": [
+          {
+            "status": "Agendada",
+            "count": 2
+          },
+          {
+            "status": "Ausente",
+            "count": 1
+          },
+          {
+            "status": "Cancelada",
+            "count": 1
+          },
+          {
+            "status": "Realizada",
+            "count": 1
+          }
+        ]
+      }
+    },
+    "B_dashboard": {
+      "status": 200,
+      "body": {
+        "studyId": "99feac0e-721a-47bb-b51b-5dad19053397",
+        "candidateCount": 0,
+        "includedCount": 0,
+        "availableSlots": 10,
+        "completedVisitCount": 0,
+        "pendingVisitCount": 0,
+        "withdrawalRatePercent": null
+      }
+    },
+    "B_report": {
+      "status": 200,
+      "body": {
+        "study": {
+          "id": "99feac0e-721a-47bb-b51b-5dad19053397",
+          "title": "S4-PO-08 Estudo B vazio mxidcrfz"
+        },
+        "generatedAt": "2026-12-11T02:30:49.174Z",
+        "summary": {
+          "candidateCount": 0,
+          "includedCount": 0,
+          "availableSlots": 10,
+          "completedVisitCount": 0,
+          "pendingVisitCount": 0,
+          "withdrawalRatePercent": null
+        },
+        "recruitment": [],
+        "visits": []
+      }
+    },
+    "coordinatorA_dashboard_B": {
+      "status": 403
+    },
+    "coordinatorA_report_B": {
+      "status": 403
+    }
+  }
+}

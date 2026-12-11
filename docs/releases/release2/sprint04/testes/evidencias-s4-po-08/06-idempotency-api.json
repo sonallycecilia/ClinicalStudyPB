@@ -1,0 +1,29 @@
+{
+  "at": "2026-12-11T02:43:23.915Z",
+  "rf19": {
+    "repeatAccept": [
+      200,
+      200
+    ],
+    "reverse": 409,
+    "originalDate": "2026-12-24",
+    "acceptedDate": "2027-01-10"
+  },
+  "rf20": {
+    "repeatCompletion": [
+      200,
+      200
+    ],
+    "sameCompletedAt": true,
+    "completedAt": "2026-12-11T02:32:55.050Z",
+    "audit": {
+      "withdrawalCompletion": 1,
+      "participationStatusChange": 1
+    }
+  },
+  "checks": {
+    "rf19Expected": true,
+    "rf20Expected": true
+  },
+  "ok": true
+}

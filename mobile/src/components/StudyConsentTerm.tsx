@@ -49,7 +49,7 @@ export function StudyConsentTerm({ study, state, onBack, onAccept, onRetry, onCo
         <Icon name="alert" color={colors.alertDark} size={18} />
         <Text style={[styles.errorText, type.bold]}>Não foi possível verificar seu aceite.</Text>
       </View>}
-      {consent && <ScrollView accessibilityLabel="Texto integral do termo do estudo" style={styles.scroll} contentContainerStyle={styles.article}>
+      {consent && <ScrollView accessibilityLabel="Texto integral do termo do estudo" removeClippedSubviews={false} style={styles.scroll} contentContainerStyle={styles.article}>
         <View style={styles.statusRow}>
           <Text style={[styles.eyebrow, type.extraBold]}>ACESSO AO ESTUDO</Text>
           <View style={[styles.statusBadge, state.kind === 'confirmed' ? styles.confirmedBadge : styles.pendingBadge]}>
