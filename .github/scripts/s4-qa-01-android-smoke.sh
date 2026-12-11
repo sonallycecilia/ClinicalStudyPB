@@ -71,6 +71,96 @@ if ! grep -q 'Status: ok' "$out/am-start.txt"; then
 fi
 record "Tempo de abertura (am start -W): $(grep -E 'TotalTime' "$out/am-start.txt" | tr -d '\r')"
 
+# ANR do launcher do emulador (Pixel Launcher) pode abrir um diálogo do sistema que
+# toma o foco do aplicativo. Só esse caso é tratado, e uma única vez: o ANR precisa
+# estar confirmado pelo título da janela em foco, pelo logcat e pelo botão do
+# diálogo na árvore do uiautomator. ANR do próprio aplicativo continua reprovando.
+launcher_package="com.google.android.apps.nexuslauncher"
+launcher_anr_dismissed=""
+launcher_anr_unconfirmed_logged=""
+
+focused_window() {
+  adb shell dumpsys window 2>/dev/null | tr -d '\r' | grep -m1 'mCurrentFocus' | sed 's/^ *//' || true
+}
+
+handle_anr_dialog() {
+  local focus tap
+  focus=$(focused_window)
+  case "$focus" in
+    *"Application Not Responding: $package}"*)
+      record "Janela em foco: $focus"
+      adb logcat -d -v threadtime 2>/dev/null | grep -A8 "ANR in $package" | head -n 30 | tee -a "$result" || true
+      record "Falha: ANR do próprio aplicativo ($package)."
+      finish "REPROVADO"
+      ;;
+    *"Application Not Responding: $launcher_package}"*) ;;
+    *) return 0 ;;
+  esac
+
+  if [ -n "$launcher_anr_dismissed" ]; then
+    record "Janela em foco: $focus"
+    record "Falha: o diálogo de ANR de $launcher_package voltou após ser dispensado uma vez."
+    finish "REPROVADO"
+  fi
+
+  adb logcat -d -v threadtime > "$out/logcat-anr-launcher.txt" 2>&1 || true
+  tap=$(python3 - "$out/ui.xml" <<'PY'
+import re
+import sys
+from xml.etree import ElementTree
+
+try:
+    root = ElementTree.parse(sys.argv[1])
+except ElementTree.ParseError:
+    sys.exit(1)
+
+# Prefere "Fechar app"; "Aguardar" só se o primeiro não existir.
+for button in ('android:id/aerr_close', 'android:id/aerr_wait'):
+    for node in root.iter('node'):
+        if node.get('package') == 'android' and node.get('resource-id') == button:
+            m = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds', ''))
+            if m:
+                x1, y1, x2, y2 = map(int, m.groups())
+                print(button, (x1 + x2) // 2, (y1 + y2) // 2)
+                sys.exit(0)
+sys.exit(1)
+PY
+  ) || tap=""
+
+  if ! grep -q "ANR in $launcher_package" "$out/logcat-anr-launcher.txt" || [ -z "$tap" ]; then
+    if [ -z "$launcher_anr_unconfirmed_logged" ]; then
+      launcher_anr_unconfirmed_logged="sim"
+      record "Aviso: janela de ANR de $launcher_package em foco, mas sem confirmação no logcat e na árvore de UI; o diálogo não foi dispensado."
+    fi
+    return 0
+  fi
+
+  cp "$out/ui.xml" "$out/anr-launcher-ui.xml"
+  adb exec-out screencap -p > "$out/anr-launcher.png" 2>/dev/null || true
+  record "ANR confirmado de $launcher_package com o aplicativo aberto. Janela em foco: $focus"
+  grep -A8 "ANR in $launcher_package" "$out/logcat-anr-launcher.txt" | head -n 20 | tee -a "$result" || true
+  set -- $tap
+  record "Dispensando o diálogo uma única vez: toque em $1 ($2,$3). Evidências: anr-launcher-ui.xml, anr-launcher.png, logcat-anr-launcher.txt."
+  launcher_anr_dismissed="sim"
+  adb shell input tap "$2" "$3"
+
+  local waited=0
+  while [ "$waited" -lt 15 ]; do
+    sleep 1
+    waited=$((waited + 1))
+    focus=$(focused_window)
+    case "$focus" in
+      *" $package/"*)
+        record "Foco recuperado pelo aplicativo após ${waited} s: $focus"
+        return 0
+        ;;
+    esac
+  done
+  record "Janela em foco: $focus"
+  record "Falha: $package não recuperou o foco após dispensar o diálogo de ANR do launcher."
+  finish "REPROVADO"
+}
+
 rendered=""
 ui_dump="/sdcard/s4-qa-01-ui.xml"
 : > "$out/uiautomator.txt"
@@ -108,6 +198,8 @@ PY
       record "Tela de login renderizada (\"$expected_text\") após $((SECONDS - started)) s."
       break
     fi
+    # Texto ausente: verifique se um diálogo de ANR tomou o foco do aplicativo.
+    handle_anr_dialog
   fi
   sleep 2
 done
