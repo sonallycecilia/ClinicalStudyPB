@@ -1,0 +1,32 @@
+APROVADO  R-01 Admin vincula Coordenador em estudo em planejamento (V2) | esperado: 200 | obtido: 200
+APROVADO  SETUP A e B do mesmo Pesquisador, em recrutamento, C1→A e C2→B | esperado: 200/200 | obtido: 200/200
+APROVADO  CT-01 Mesmo Coordenador vinculado a H1 e H2 | esperado: 200/200 e os dois na lista | obtido: 200/200; H1=true H2=true
+APROVADO  CT-02 Admin substitui o Coordenador só em H1 | esperado: 200; H1=C3, H2=Rafael | obtido: 200; H1=C3 H2=Rafael
+APROVADO  CT-03 Duas substituições simultâneas em H1 com o mesmo expectedCoordinatorId | esperado: uma 200 e outra 409; vale a vencedora | obtido: 200/409; vínculo=Rafael
+APROVADO  CT-04 Substituição falha (inativo, expected errado, não Coordenador, expected inválido, none com vínculo) | esperado: 400/409/400/400/409 e vínculo inalterado | obtido: 400/409/400/400/409; inalterado=true
+APROVADO  SETUP-F E em execução; F em execução e depois encerrado | esperado: 200/200/200 | obtido: 200/200/200
+APROVADO  CT-05 C1 consulta detalhes, critérios e visitas previstas de A | esperado: 200/200/200 | obtido: 200/200/200
+APROVADO  CT-06 Listas de C1 (/studies, recrutamento, acompanhamento) não trazem B | esperado: B ausente; A presente | obtido: B presente=false; A em /studies=true
+APROVADO  CT-07 C1 força o ID de B na API e usa recursos de B dentro de A (18 chamadas) | esperado: 403/404 (ou 400) em todas, sem dados de B e sem gravação | obtido: detalhe=403, criterios=403, visitas=403, candidatos=403, cadastroRF08=403, participantes=403, historico=403, agendaRF12=403, situacaoRF13=403, retiradaRF16=403, dashboard=403, relatorio=403, pedidos=403, histBemA=404, agendaBemA=404, situacaoBemA=404, retiradaBemA=404, avaliacaoBemA=404; vazamento=nenhum; auditoria +0; candidatos B +0; visita B=Agendada; participação B2=Ativo
+APROVADO  CT-08 C1 tenta editar o protocolo de A (critério, visita, atividade, fase, novo estudo) | esperado: 403 em todas e nada alterado | obtido: criterio=403, editaCriterio=403, visita=403, editaVisita=403, atividade=403, fase=403, criaEstudo=403; critérios 2->2; fase=recrutamento
+APROVADO  CT-09 C1 cadastra candidato em A durante recrutamento (RF08) | esperado: 201 | obtido: 201
+APROVADO  CT-10 Pesquisador proprietário tenta RF08–RF11 em A | esperado: 403 em todas e nenhuma gravação | obtido: RF08=403, RF08lista=403, RF09=403, RF10=403, RF11=403; contagens inalteradas=true
+APROVADO  CT-11 Pesquisador registra resultado RF14 em A | esperado: 201 | obtido: 201
+APROVADO  CT-12 C1 tenta registrar RF14 em A (antes do Pesquisador) | esperado: 403 e só um resultado gravado | obtido: 403; resultados=1
+APROVADO  R-02 Pesquisador sem vínculo tenta RF14 em B | esperado: 403/404 | obtido: 403
+APROVADO  CT-13 Pesquisador sem vínculo acessa A | esperado: 403/404 em todas; A fora da lista | obtido: detalhe=403, criterios=403, visitas=403, participantes=403, historico=403, agenda=403, dashboard=403, relatorio=403, retirada=403; A na lista=false
+APROVADO  CT-14 C1 e Pesquisador consultam histórico, dashboard, relatório e participantes de A | esperado: 200 em todas, só dados de A | obtido: C1=200/200/200/200; P1=200/200/200/200; dados de outros estudos=nenhum; participantes de A presentes=true
+APROVADO  CT-16 C1 tenta processar pedidos de remarcação e retirada de B (direto e via A) | esperado: 403/404 e pedidos continuam pendentes | obtido: remarcacaoB=403, remarcacaoBviaA=404, retiradaB=403, retiradaBviaA=404, listaRetiradasB=403; remarcação=Pendente; retirada=Pendente
+APROVADO  AC-03 Pesquisador proprietário: RF19, RF20 e retirada direta RF16 em A | esperado: RF19 403, RF20 403, RF16 201; pedidos pendentes; A4 Retirado | obtido: RF19=403 RF20=403 RF16=201; remarcação=Pendente retirada=Pendente A4=Retirado
+APROVADO  CT-17 Participante de A pede remarcação e retirada; C1 processa; /me reflete | esperado: 200/200; visita na nova data; participação Retirado | obtido: 200/200; data=2026-12-21 (pedida 2026-12-21); /me/visits mostra=2026-12-21; A2=Retirado; /me/studies=true
+APROVADO  AC-04 E em execução: aparece no acompanhamento e não no recrutamento | esperado: acompanhamento=sim, recrutamento=não | obtido: acompanhamento=true recrutamento=false; A em ambos=true/true
+APROVADO  V4-EXEC Execução: RF12/RF13 por C1 e Pesquisador, RF16 pelo Pesquisador, RF08 bloqueado, painel e relatório | esperado: agenda 201/201, situação 200/200, RF16 201, RF08 negado, 200/200 | obtido: agendaC1=201, agendaP1=201, situacaoC1=200, situacaoP1=200, retiradaP1=201, RF08=403, dashboard=200, relatorio=200
+APROVADO  V4-PLAN Planejamento: C1 consulta detalhes/critérios/visitas; RF08, participantes, painel e relatório negados | esperado: 200/200/200 e demais >=400 | obtido: detalhe=200, criterios=200, visitas=200, RF08=403, participantes=403, dashboard=403, relatorio=403; G no acompanhamento=false
+APROVADO  V4-ENC Encerrado: consultas liberadas; RF12, RF13 e RF16 negados sem alterar dados | esperado: consultas 200; escritas >=400; visita e participação inalteradas | obtido: detalhe=200, participantes=200, historico=200, dashboard=200, relatorio=200, pedidos=200, agendaRF12=403, situacaoRF13=403, retiradaRF16=403; visita Agendada->Agendada; F1=Ativo
+APROVADO  R-03 Admin lista estudos com o Coordenador; Coordenador não acessa /admin/studies | esperado: 200 com C1 em A; 403 | obtido: 200; A→C1; G→C1; coord=403
+APROVADO  R-04 Coordenador sem nenhum vínculo recebe listas vazias | esperado: 0/0/0 | obtido: 0/0/0
+APROVADO  R-05 Coordenador vinculado é inativado com sessão aberta | esperado: 401/403/404 | obtido: 401
+APROVADO  CT-15 Admin remove C1 de A com a sessão de C1 aberta | esperado: antes 200; DELETE 200; depois 403/404; E e F seguem 200; A fora da lista | obtido: antes=200; DELETE=200 (coordinator=null); depois=403/403/403; E=200 F=200; A na lista=false
+APROVADO  R-06 Admin revincula C1 a A (expectedCoordinatorId=none) | esperado: 200 e acesso volta | obtido: 200; GET A=200
+
+Total 30, reprovados 0. Massa vx61o.
