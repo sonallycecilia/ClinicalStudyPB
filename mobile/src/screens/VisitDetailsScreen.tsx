@@ -58,7 +58,6 @@ export default function VisitDetailsScreen() {
           <Text style={[styles.confirmedText, type.extraBold]}>Presença confirmada</Text>
         </View> : <Pressable accessibilityRole="button" onPress={() => router.push(visitActionPath(visit.id, 'confirmar'))} style={[styles.button, styles.confirm]}><Text style={[styles.buttonText, type.extraBold]}>Confirmar presença</Text></Pressable>}
         {(!pendingRequest || pendingRequest.response.requestStatus !== 'Pendente') && <Pressable accessibilityRole="button" onPress={() => router.push(visitActionPath(visit.id, 'reagendar'))} style={[styles.button, styles.reschedule]}><Text style={[styles.buttonText, { color: colors.brand }, type.extraBold]}>Solicitar reagendamento</Text></Pressable>}
-        {!visit.attendanceConfirmed && <Text style={[styles.development, type.medium]}>Funcionalidade em desenvolvimento</Text>}
       </View>}
     </>}
   </DashboardScaffold>;
@@ -82,7 +81,6 @@ const styles = StyleSheet.create({
   button: { minHeight: 56, paddingHorizontal: 20, paddingVertical: 14, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   confirm: { backgroundColor: colors.success, boxShadow: '0px 12px 28px -12px rgba(22,120,74,0.55)' },
   reschedule: { backgroundColor: colors.white, borderWidth: 2, borderColor: colors.brand }, buttonText: { fontSize: 14, color: colors.white, textAlign: 'center' },
-  development: { fontSize: 12, color: colors.muted, textAlign: 'center' },
   confirmed: { minHeight: 56, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: colors.successSoft, paddingHorizontal: 20, paddingVertical: 14 },
   confirmedText: { fontSize: 14, color: colors.success },
 });

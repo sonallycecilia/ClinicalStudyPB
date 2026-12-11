@@ -2,7 +2,9 @@ import type { AuthenticatedHttpClient } from '../api/http';
 import type { ParticipantStudy } from '../studies/participantStudiesApi';
 import { isRecord } from '../api/validation';
 
-export type WithdrawalRequestStatus = 'Pendente' | 'Efetivada';
+/** Encerrada por retirada direta: a equipe registrou a retirada (RF16) antes da decisão do pedido (DV-04). */
+export const CLOSED_BY_DIRECT_WITHDRAWAL = 'Encerrada por retirada direta';
+export type WithdrawalRequestStatus = 'Pendente' | 'Efetivada' | typeof CLOSED_BY_DIRECT_WITHDRAWAL;
 
 export interface ParticipantWithdrawalRequest {
   requestId: number | string;
@@ -42,13 +44,17 @@ export function isParticipantWithdrawalRequest(value: unknown): value is Partici
     || !isIdentifier(value.requestId)
     || !isIdentifier(value.studyId)
     || !isIdentifier(value.participationId)
-    || (value.requestStatus !== 'Pendente' && value.requestStatus !== 'Efetivada')
+    || (value.requestStatus !== 'Pendente' && value.requestStatus !== 'Efetivada'
+      && value.requestStatus !== CLOSED_BY_DIRECT_WITHDRAWAL)
     || !isTimestamp(value.requestedAt)
     || !(value.completedAt === null || isTimestamp(value.completedAt))
     || !(value.reason === null || typeof value.reason === 'string')) return false;
 
   if (value.requestStatus === 'Pendente') {
-    return value.completedAt === null && value.participationStatus === 'Ativo';
+    // APIs anteriores à DV-04 mantinham o pedido Pendente após uma retirada direta (RF16);
+    // a participação Retirado continua aceita para não quebrar o acompanhamento.
+    return value.completedAt === null
+      && (value.participationStatus === 'Ativo' || value.participationStatus === 'Retirado');
   }
   return value.completedAt !== null && value.participationStatus === 'Retirado';
 }
@@ -90,7 +96,8 @@ export const participantWithdrawalService: ParticipantWithdrawalService = {
     );
     if (!isParticipantWithdrawalRequest(data)
       || !withdrawalRequestMatchesParticipation(data, participation)
-      || data.requestStatus !== 'Pendente') {
+      || data.requestStatus !== 'Pendente'
+      || data.participationStatus !== 'Ativo') {
       throw new Error('O serviço retornou uma resposta inválida para a solicitação.');
     }
     return data;

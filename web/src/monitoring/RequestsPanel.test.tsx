@@ -94,6 +94,19 @@ describe('RequestsPanel — pedidos pendentes (S4-W2-03)', () => {
     await vi.waitFor(() => expect(screen.queryByText('Lucas Martins')).toBeNull());
   });
 
+  it('informa que a retirada já foi registrada diretamente pela equipe e remove o pedido da lista (DV-04)', async () => {
+    const lists = { reschedules: [] as unknown[], withdrawals: [withdrawal] };
+    server(lists, () => {
+      lists.withdrawals = [];
+      return json(200, { requestId: 91, requestStatus: 'Encerrada por retirada direta', participationStatus: 'Retirado' });
+    });
+    panel();
+    fireEvent.click(await screen.findByRole('button', { name: 'Efetivar retirada de Lucas Martins' }));
+    expect(await screen.findByText('A retirada de Lucas Martins já havia sido registrada diretamente pela equipe (RF16). Pedido no estado “Encerrada por retirada direta”.')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    await vi.waitFor(() => expect(screen.queryByText('Lucas Martins')).toBeNull());
+  });
+
   it('impede enviar duas decisões ao mesmo tempo', async () => {
     let finish!: (response: Response) => void;
     server({ reschedules: [reschedule], withdrawals: [withdrawal] }, () => new Promise<Response>((resolve) => { finish = resolve; }));

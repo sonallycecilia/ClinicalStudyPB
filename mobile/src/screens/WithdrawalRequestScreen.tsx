@@ -6,7 +6,7 @@ import { Icon } from '../components/Icon';
 import { colors, shadows, useTypography } from '../ui/theme';
 import { useAuth } from '../auth/AuthContext';
 import { useParticipantWithdrawal } from '../withdrawal/useParticipantWithdrawal';
-import type { ParticipantWithdrawalRequest } from '../withdrawal/participantWithdrawalApi';
+import { CLOSED_BY_DIRECT_WITHDRAWAL, type ParticipantWithdrawalRequest } from '../withdrawal/participantWithdrawalApi';
 
 export default function WithdrawalRequestScreen({ participation, onBack }: {
   participation: ParticipantStudy;
@@ -120,17 +120,25 @@ function RequestStatus({ request, refreshing, onRefresh, error, type }: {
   type: ReturnType<typeof useTypography>;
 }) {
   const effective = request.requestStatus === 'Efetivada';
+  // DV-04: a equipe registrou a retirada direta (RF16) e a API encerrou o pedido.
+  const closedByTeam = request.requestStatus === CLOSED_BY_DIRECT_WITHDRAWAL;
+  // APIs anteriores à DV-04: o pedido seguia Pendente com a participação já encerrada.
+  const withdrawnWhilePending = !effective && !closedByTeam && request.participationStatus === 'Retirado';
   return <View style={styles.statusGroup}>
-    <View style={[styles.statusCard, effective && styles.effectiveCard]}>
+    <View style={[styles.statusCard, (effective || closedByTeam || withdrawnWhilePending) && styles.effectiveCard]}>
       <Text style={[styles.statusEyebrow, type.extraBold]}>ESTADO DA SOLICITAÇÃO</Text>
       <Text accessibilityRole="header" style={[styles.sectionTitle, type.extraBold]}>
-        {effective ? 'Retirada efetivada' : 'Retirada solicitada'}
+        {effective ? 'Retirada efetivada' : closedByTeam || withdrawnWhilePending ? 'Participação retirada' : 'Retirada solicitada'}
       </Text>
       <Text style={[styles.statusValue, type.extraBold]}>{request.requestStatus}</Text>
       <Text style={[styles.body, type.regular]}>
         {effective
         ? 'O coordenador efetivou a retirada desta participação.'
-        : 'O pedido está pendente de decisão do coordenador. Sua participação continua ativa.'}
+        : closedByTeam
+          ? 'A equipe do estudo registrou a sua retirada antes da decisão do pedido. A solicitação foi encerrada e não é necessário enviar um novo pedido.'
+          : withdrawnWhilePending
+            ? 'Sua participação neste estudo já foi encerrada pela equipe do estudo. A solicitação continua registrada como pendente e não é necessário enviar um novo pedido.'
+            : 'O pedido está pendente de decisão do coordenador. Sua participação continua ativa.'}
       </Text>
       <Text style={[styles.participationStatus, type.bold]}>
         Situação da participação: {request.participationStatus}

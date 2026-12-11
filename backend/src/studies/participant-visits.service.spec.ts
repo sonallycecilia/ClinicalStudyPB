@@ -999,6 +999,27 @@ describe('ParticipantVisitsService — RF12, RF13 e RF16', () => {
         });
     }
 
+    it('encerra o pedido RF20 pendente na mesma transação da retirada direta (DV-04)', async () => {
+      queueSuccessfulWithdrawal();
+
+      await expect(
+        service.registerParticipantWithdrawal(
+          studyId,
+          participationId,
+          input,
+          researcherId,
+        ),
+      ).resolves.toEqual(withdrawnParticipant);
+
+      expect(database.transaction).toHaveBeenCalledTimes(1);
+      const closure = database.query.mock.calls[4];
+      expect(closure?.[0]).toMatch(
+        /UPDATE solicitacoes_retirada\s+SET processada_em = clock_timestamp\(\),\s+encerrada_por_retirada_direta = true/,
+      );
+      expect(closure?.[0]).toContain('processada_em IS NULL');
+      expect(closure?.[1]).toEqual([participationId]);
+    });
+
     it('retira participação ativa usando a data civil de São Paulo e altera somente os campos D-07', async () => {
       queueSuccessfulWithdrawal();
 
@@ -1317,6 +1338,10 @@ describe('ParticipantVisitsService — RF12, RF13 e RF16', () => {
       const requestId = '00000000-0000-4000-8000-000000000104';
       database.query
         .mockResolvedValueOnce({
+          rows: [{ id_participacao: participationId }],
+          rowCount: 1,
+        })
+        .mockResolvedValueOnce({
           rows: [{
             participationId,
             processada_em: '2026-12-03T14:00:00.000Z',
@@ -1349,6 +1374,56 @@ describe('ParticipantVisitsService — RF12, RF13 e RF16', () => {
       expect(database.query.mock.calls.some(([sql]) =>
         String(sql).includes('UPDATE participacoes_estudo'),
       )).toBe(false);
+    });
+
+    it('bloqueia a participação antes do pedido e devolve o pedido encerrado por RF16 sem nova retirada (DV-04)', async () => {
+      const requestId = '00000000-0000-4000-8000-000000000105';
+      const closed = {
+        requestId,
+        studyId,
+        participationId,
+        requestStatus: 'Encerrada por retirada direta',
+        participationStatus: 'Retirado',
+        completedAt: '2026-12-04T15:30:00.000Z',
+      };
+      database.query
+        .mockResolvedValueOnce({
+          rows: [{ id_participacao: participationId }],
+          rowCount: 1,
+        })
+        .mockResolvedValueOnce({
+          rows: [{
+            participationId,
+            processada_em: '2026-12-04T15:30:00.000Z',
+            status: 'Retirado',
+            includedAt: '2026-11-01',
+            today: '2026-12-05',
+            motivo: null,
+          }],
+          rowCount: 1,
+        })
+        .mockResolvedValueOnce({ rows: [closed], rowCount: 1 });
+
+      await expect(
+        service.completeWithdrawal(studyId, requestId, researcherId),
+      ).resolves.toEqual(closed);
+      expect(database.query.mock.calls[0]?.[0]).toContain('FOR UPDATE OF p');
+      expect(database.query.mock.calls[0]?.[0]).not.toContain('FOR UPDATE OF p, s');
+      expect(database.query.mock.calls[1]?.[0]).toContain('FOR UPDATE OF s');
+      expect(database.query.mock.calls.some(([sql]) =>
+        /UPDATE (participacoes_estudo|solicitacoes_retirada)/.test(String(sql)),
+      )).toBe(false);
+    });
+
+    it('aceita o filtro de pedidos encerrados por retirada direta (DV-04)', async () => {
+      database.query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
+      await expect(
+        service.listWithdrawalRequests(studyId, researcherId, 'Encerrada por retirada direta'),
+      ).resolves.toEqual([]);
+      expect(database.query.mock.calls[0]?.[1]).toEqual([studyId, 'Encerrada por retirada direta']);
+      await expect(
+        service.listWithdrawalRequests(studyId, researcherId, 'Cancelada'),
+      ).rejects.toThrow('Situação de pedido inválida.');
     });
   });
 });

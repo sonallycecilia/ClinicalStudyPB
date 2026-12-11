@@ -1,0 +1,262 @@
+[
+  {
+    "cenario": "RF16 x efetivacao RF20",
+    "rodada": 1,
+    "rf16": 201,
+    "efetivacao": 200,
+    "pedido": "Encerrada por retirada direta"
+  },
+  {
+    "cenario": "RF16 x efetivacao RF20",
+    "rodada": 2,
+    "rf16": 400,
+    "efetivacao": 200,
+    "pedido": "Efetivada"
+  },
+  {
+    "cenario": "RF16 x efetivacao RF20",
+    "rodada": 3,
+    "rf16": 400,
+    "efetivacao": 200,
+    "pedido": "Efetivada"
+  },
+  {
+    "cenario": "RF16 x efetivacao RF20",
+    "rodada": 4,
+    "rf16": 400,
+    "efetivacao": 200,
+    "pedido": "Efetivada"
+  },
+  {
+    "cenario": "RF16 x efetivacao RF20",
+    "rodada": 5,
+    "rf16": 400,
+    "efetivacao": 200,
+    "pedido": "Efetivada"
+  },
+  {
+    "cenario": "RF16 x efetivacao RF20",
+    "rodada": 6,
+    "rf16": 400,
+    "efetivacao": 200,
+    "pedido": "Efetivada"
+  },
+  {
+    "cenario": "RF16 x efetivacao RF20",
+    "rodada": 7,
+    "rf16": 400,
+    "efetivacao": 200,
+    "pedido": "Efetivada"
+  },
+  {
+    "cenario": "RF16 x efetivacao RF20",
+    "rodada": 8,
+    "rf16": 400,
+    "efetivacao": 200,
+    "pedido": "Efetivada"
+  },
+  {
+    "cenario": "RF16 x efetivacao RF20",
+    "rodada": 9,
+    "rf16": 400,
+    "efetivacao": 200,
+    "pedido": "Efetivada"
+  },
+  {
+    "cenario": "RF16 x efetivacao RF20",
+    "rodada": 10,
+    "rf16": 400,
+    "efetivacao": 200,
+    "pedido": "Efetivada"
+  },
+  {
+    "cenario": "RF16 x efetivacao RF20",
+    "rodada": 11,
+    "rf16": 400,
+    "efetivacao": 200,
+    "pedido": "Efetivada"
+  },
+  {
+    "cenario": "RF16 x efetivacao RF20",
+    "rodada": 12,
+    "rf16": 400,
+    "efetivacao": 200,
+    "pedido": "Efetivada"
+  },
+  {
+    "cenario": "RF16 x efetivacao RF20",
+    "rodada": 13,
+    "rf16": 400,
+    "efetivacao": 200,
+    "pedido": "Efetivada"
+  },
+  {
+    "cenario": "RF16 x efetivacao RF20",
+    "rodada": 14,
+    "rf16": 400,
+    "efetivacao": 200,
+    "pedido": "Efetivada"
+  },
+  {
+    "cenario": "RF16 x efetivacao RF20",
+    "rodada": 15,
+    "rf16": 400,
+    "efetivacao": 200,
+    "pedido": "Efetivada"
+  },
+  {
+    "cenario": "RF16 x efetivacao RF20",
+    "rodada": 16,
+    "rf16": 400,
+    "efetivacao": 200,
+    "pedido": "Efetivada"
+  },
+  {
+    "cenario": "RF16 x efetivacao RF20",
+    "rodada": 17,
+    "rf16": 400,
+    "efetivacao": 200,
+    "pedido": "Efetivada"
+  },
+  {
+    "cenario": "RF16 x efetivacao RF20",
+    "rodada": 18,
+    "rf16": 400,
+    "efetivacao": 200,
+    "pedido": "Efetivada"
+  },
+  {
+    "cenario": "RF16 x efetivacao RF20",
+    "rodada": 19,
+    "rf16": 400,
+    "efetivacao": 200,
+    "pedido": "Efetivada"
+  },
+  {
+    "cenario": "RF16 x efetivacao RF20",
+    "rodada": 20,
+    "rf16": 400,
+    "efetivacao": 200,
+    "pedido": "Efetivada"
+  },
+  {
+    "cenario": "RF16 x solicitacao RF20",
+    "rodada": 1,
+    "rf16": 201,
+    "solicitacao": 201
+  },
+  {
+    "cenario": "RF16 x solicitacao RF20",
+    "rodada": 2,
+    "rf16": 201,
+    "solicitacao": 201
+  },
+  {
+    "cenario": "RF16 x solicitacao RF20",
+    "rodada": 3,
+    "rf16": 201,
+    "solicitacao": 201
+  },
+  {
+    "cenario": "RF16 x solicitacao RF20",
+    "rodada": 4,
+    "rf16": 201,
+    "solicitacao": 201
+  },
+  {
+    "cenario": "RF16 x solicitacao RF20",
+    "rodada": 5,
+    "rf16": 201,
+    "solicitacao": 201
+  },
+  {
+    "cenario": "RF16 x solicitacao RF20",
+    "rodada": 6,
+    "rf16": 201,
+    "solicitacao": 201
+  },
+  {
+    "cenario": "RF16 x solicitacao RF20",
+    "rodada": 7,
+    "rf16": 201,
+    "solicitacao": 201
+  },
+  {
+    "cenario": "RF16 x solicitacao RF20",
+    "rodada": 8,
+    "rf16": 201,
+    "solicitacao": 201
+  },
+  {
+    "cenario": "RF16 x solicitacao RF20",
+    "rodada": 9,
+    "rf16": 201,
+    "solicitacao": 201
+  },
+  {
+    "cenario": "RF16 x solicitacao RF20",
+    "rodada": 10,
+    "rf16": 201,
+    "solicitacao": 201
+  },
+  {
+    "cenario": "RF16 x solicitacao RF20",
+    "rodada": 11,
+    "rf16": 201,
+    "solicitacao": 201
+  },
+  {
+    "cenario": "RF16 x solicitacao RF20",
+    "rodada": 12,
+    "rf16": 201,
+    "solicitacao": 201
+  },
+  {
+    "cenario": "RF16 x solicitacao RF20",
+    "rodada": 13,
+    "rf16": 201,
+    "solicitacao": 201
+  },
+  {
+    "cenario": "RF16 x solicitacao RF20",
+    "rodada": 14,
+    "rf16": 201,
+    "solicitacao": 201
+  },
+  {
+    "cenario": "RF16 x solicitacao RF20",
+    "rodada": 15,
+    "rf16": 201,
+    "solicitacao": 201
+  },
+  {
+    "cenario": "RF16 x solicitacao RF20",
+    "rodada": 16,
+    "rf16": 201,
+    "solicitacao": 201
+  },
+  {
+    "cenario": "RF16 x solicitacao RF20",
+    "rodada": 17,
+    "rf16": 201,
+    "solicitacao": 201
+  },
+  {
+    "cenario": "RF16 x solicitacao RF20",
+    "rodada": 18,
+    "rf16": 201,
+    "solicitacao": 201
+  },
+  {
+    "cenario": "RF16 x solicitacao RF20",
+    "rodada": 19,
+    "rf16": 201,
+    "solicitacao": 201
+  },
+  {
+    "cenario": "RF16 x solicitacao RF20",
+    "rodada": 20,
+    "rf16": 201,
+    "solicitacao": 201
+  }
+]

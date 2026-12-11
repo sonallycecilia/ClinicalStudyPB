@@ -35,6 +35,7 @@ import type {
   ScheduledVisitActivityResult,
   ScheduledVisitResults,
 } from './assessment-results.types.js';
+import { WITHDRAWAL_REQUEST_STATUSES } from './withdrawal-request.dto.js';
 
 interface ParticipantRow extends QueryResultRow, Participant {}
 
@@ -527,7 +528,7 @@ export class ParticipantVisitsService {
       [StudyStatus.Recrutamento, StudyStatus.Execucao, StudyStatus.Encerrado],
       'pedidos de retirada',
     );
-    if (!['Pendente', 'Efetivada'].includes(status)) {
+    if (!WITHDRAWAL_REQUEST_STATUSES.includes(status)) {
       throw new BadRequestException('Situação de pedido inválida.');
     }
     const { rows } = await this.database.query(
@@ -678,6 +679,20 @@ export class ParticipantVisitsService {
         'efetivação de pedidos de retirada',
         client,
       );
+      // Bloqueia a participação antes do pedido, na mesma ordem da retirada direta
+      // (RF16) e da solicitação RF20, para evitar deadlock entre os dois fluxos.
+      const {
+        rows: [target],
+      } = await client.query(
+        `SELECT p.id_participacao FROM solicitacoes_retirada s
+         JOIN participacoes_estudo p ON p.id_participacao = s.id_participacao
+         JOIN candidatos c ON c.id_candidato = p.id_candidato
+         WHERE s.id_solicitacao = $1 AND c.id_estudo = $2
+         FOR UPDATE OF p`,
+        [requestId, studyId],
+      );
+      if (!target)
+        throw new NotFoundException('Pedido de retirada não encontrado.');
       const {
         rows: [locked],
       } = await client.query(
@@ -687,10 +702,9 @@ export class ParticipantVisitsService {
                 s.motivo
          FROM solicitacoes_retirada s
          JOIN participacoes_estudo p ON p.id_participacao = s.id_participacao
-         JOIN candidatos c ON c.id_candidato = p.id_candidato
-         WHERE s.id_solicitacao = $1 AND c.id_estudo = $2
-         FOR UPDATE OF p, s`,
-        [requestId, studyId],
+         WHERE s.id_solicitacao = $1
+         FOR UPDATE OF s`,
+        [requestId],
       );
       if (!locked)
         throw new NotFoundException('Pedido de retirada não encontrado.');
@@ -825,7 +839,22 @@ export class ParticipantVisitsService {
         );
       }
 
-      return this.applyWithdrawal(client, studyId, participationId, input);
+      const participant = await this.applyWithdrawal(
+        client,
+        studyId,
+        participationId,
+        input,
+      );
+      // DV-04: a retirada direta encerra o pedido RF20 pendente na mesma transação,
+      // tirando-o da fila do Coordenador sem apagar o histórico.
+      await client.query(
+        `UPDATE solicitacoes_retirada
+         SET processada_em = clock_timestamp(),
+             encerrada_por_retirada_direta = true
+         WHERE id_participacao = $1 AND processada_em IS NULL`,
+        [participationId],
+      );
+      return participant;
     }, userId);
   }
 

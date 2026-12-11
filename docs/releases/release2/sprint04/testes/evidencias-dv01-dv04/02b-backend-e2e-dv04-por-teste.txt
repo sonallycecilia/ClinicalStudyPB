@@ -1,0 +1,24 @@
+# participant-self-service.e2e-spec.ts
+PASSOU · Consultas autenticadas do participante (E2E) 4137 protege pedidos e relatórios contra IDs de outro estudo (623 ms)
+PASSOU · Consultas autenticadas do participante (E2E) RF21 agrega contagens sem duplicar participantes por visita (576 ms)
+PASSOU · Consultas autenticadas do participante (E2E) aplica a matriz V4 para o Coordenador ativo em planejamento (657 ms)
+PASSOU · Consultas autenticadas do participante (E2E) aplica a matriz V4 para o Coordenador ativo em recrutamento (605 ms)
+PASSOU · Consultas autenticadas do participante (E2E) aplica a matriz V4 para o Coordenador ativo em execução (618 ms)
+PASSOU · Consultas autenticadas do participante (E2E) aplica a matriz V4 para o Coordenador ativo em encerrado (596 ms)
+PASSOU · Consultas autenticadas do participante (E2E) RF20 mantém um pedido pendente até o processamento por RF16 (483 ms)
+PASSOU · Consultas autenticadas do participante (E2E) RF19 aplica a decisão do Coordenador vinculado e invalida só a confirmação antiga (507 ms)
+PASSOU · Consultas autenticadas do participante (E2E) DV-04 · RF20 pendente e depois RF16 encerra o pedido na mesma transação (356 ms)
+PASSOU · Consultas autenticadas do participante (E2E) DV-04 · RF16 antes de qualquer pedido impede o RF20 sem criar pedido (324 ms)
+PASSOU · Consultas autenticadas do participante (E2E) DV-04 · RF20 efetivado e depois RF16 mantém uma única retirada (331 ms)
+PASSOU · Consultas autenticadas do participante (E2E) serializa RF16 e a efetivação RF20 concorrentes sem retirar a participação duas vezes (1618 ms)
+PASSOU · Consultas autenticadas do participante (E2E) serializa RF16 e a solicitação RF20 concorrentes sem deixar pedido pendente (1577 ms)
+PASSOU · Consultas autenticadas do participante (E2E) serializa a decisão do reagendamento com a atualização operacional da visita (331 ms)
+PASSOU · Consultas autenticadas do participante (E2E) RF19 confirma presença e persiste um único pedido pendente sem alterar a visita (269 ms)
+PASSOU · Consultas autenticadas do participante (E2E) RF19 bloqueia ações em visita passada, realizada ou de participação encerrada (165 ms)
+PASSOU · Consultas autenticadas do participante (E2E) E09 lista as participações próprias nos três estados, ordena e retorna vazio sem vínculo (354 ms)
+PASSOU · Consultas autenticadas do participante (E2E) E10 aplica os escopos temporais, estados, ordenação, isolamento e integridade dos vínculos (390 ms)
+PASSOU · Consultas autenticadas do participante (E2E) E09 e E10 exigem autenticação e perfil Participante e validam as queries (394 ms)
+# withdrawal-closure-migration.e2e-spec.ts
+PASSOU · Migration 027 — pedidos de retirada presos após RF16 encerra só os pedidos com retirada direta comprovada e mantém os ambíguos (148 ms)
+
+Total: 20/20 aprovados

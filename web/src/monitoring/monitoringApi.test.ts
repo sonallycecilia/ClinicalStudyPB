@@ -110,6 +110,13 @@ describe('pedidos pendentes (RF19/RF20)', () => {
     expect(request).toHaveBeenCalledTimes(1);
   });
 
+  it('aceita a retirada encerrada pela retirada direta RF16 como resultado final (DV-04)', async () => {
+    const request = vi.fn().mockResolvedValue(json(200, { requestId: 91, requestStatus: 'Encerrada por retirada direta', participationStatus: 'Retirado' }));
+    await expect(decideRequest(request, withdrawal, 'Efetivar')).resolves.toEqual({ id: '91', status: 'Encerrada por retirada direta' });
+    const reschedulePatch = vi.fn().mockResolvedValue(json(200, { requestId: 81, requestStatus: 'Encerrada por retirada direta' }));
+    await expect(decideRequest(reschedulePatch, reschedule, 'Aceitar')).rejects.toThrow(/decisão inválida/);
+  });
+
   it.each([[409, 'Pedido já processado.'], [422, 'Decisão inválida para este pedido.'], [400, 'Dados inválidos.']])('mostra a mensagem de negócio do servidor no status %s', async (status, message) => {
     const error = await decideRequest(vi.fn().mockResolvedValue(json(status, { message })), reschedule, 'Aceitar').catch((e: Error & { status?: number }) => e) as Error & { status?: number };
     expect(error.message).toBe(message);

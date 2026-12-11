@@ -29,7 +29,7 @@ export function DashboardScaffold({ activeTab, children }: { activeTab: Dashboar
   return (
     <SafeAreaView edges={['left', 'right']} style={styles.safe}>
       <KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView key={pathname} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
+        <ScrollView key={pathname} keyboardShouldPersistTaps="handled" removeClippedSubviews={false} contentContainerStyle={styles.scroll}>
           <View style={styles.page}>
             <SafeAreaView edges={['top']} style={styles.header}>
               <View pointerEvents="none" style={styles.decoration} />

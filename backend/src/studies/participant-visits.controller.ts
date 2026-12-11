@@ -56,7 +56,10 @@ import {
 } from '../swagger/api.models.js';
 import { ParticipantVisitsService } from './participant-visits.service.js';
 
-import { WithdrawalRequestResponseDto } from './withdrawal-request.dto.js';
+import {
+  WITHDRAWAL_REQUEST_STATUSES,
+  WithdrawalRequestResponseDto,
+} from './withdrawal-request.dto.js';
 
 import {
   StudyIndicatorsResponseDto,
@@ -305,7 +308,7 @@ export class ParticipantVisitsController {
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
   @ApiParam({ name: 'requestId', description: 'UUID do pedido.', format: 'uuid' })
   @ApiOkResponse({
-    description: 'Retirada efetivada uma única vez; participação passa a Retirado.',
+    description: 'Retirada efetivada uma única vez; participação passa a Retirado. Se a equipe já registrou a retirada direta (RF16), devolve o pedido no estado final Encerrada por retirada direta, sem nova retirada.',
     type: WithdrawalRequestResponseDto,
   })
   @ApiBadRequestResponse({ description: 'Identificador inválido.' })
@@ -329,11 +332,11 @@ export class ParticipantVisitsController {
 
   @Get('withdrawal-requests')
   @Roles('Coordenador')
-  @ApiQuery({ name: 'status', required: false, enum: ['Pendente', 'Efetivada'] })
+  @ApiQuery({ name: 'status', required: false, enum: WITHDRAWAL_REQUEST_STATUSES })
   @ApiOperation({
     summary: 'Listar pedidos de retirada voluntária do estudo (RF20)',
     description:
-      'Exige Coordenador ativo vinculado ao estudo em recrutamento, execução ou encerrado (somente leitura). O filtro aceita Pendente ou Efetivada e, por padrão, retorna pedidos pendentes.',
+      'Exige Coordenador ativo vinculado ao estudo em recrutamento, execução ou encerrado (somente leitura). O filtro aceita Pendente, Efetivada ou Encerrada por retirada direta e, por padrão, retorna pedidos pendentes.',
   })
   @ApiParam({ name: 'studyId', description: 'UUID do estudo.', format: 'uuid' })
   @ApiOkResponse({

@@ -54,6 +54,11 @@ A web fica em `http://localhost:5173` e a API em `http://localhost:3000`. O Comp
 
 ## Documentação
 
-Para mais informações sobre arquitetura, diagramas, requisitos funcionais, funcionalidades implementadas, instalação e execução, banco de dados, testes, documentação da API e processo de desenvolvimento, consulte o **[README da Release 1](docs/releases/release1/README.md)**.
+Cada release tem um README com arquitetura, diagramas, funcionalidades implementadas, instalação e execução, testes, documentação da API, pendências e processo de desenvolvimento:
 
-Esse documento reúne o registro detalhado da primeira entrega do projeto, abrangendo as Sprints 1 e 2 e os requisitos RF01 a RF11.
+| Release | Sprints | Requisitos | Documento |
+|---|---|---|---|
+| Release 1 — Usuários, estudos e recrutamento | 1 e 2 | RF01 a RF11 | **[README da Release 1](docs/releases/release1/README.md)** |
+| Release 2 — Acompanhamento e Mobile | 3 e 4 | RF12 a RF22 | **[README da Release 2](docs/releases/release2/README.md)** |
+
+Na Release 2, o aceite de RF19 e RF20 no aplicativo ainda está pendente. A situação de cada requisito e as pendências estão nas seções 3 e 8 do README da Release 2.
