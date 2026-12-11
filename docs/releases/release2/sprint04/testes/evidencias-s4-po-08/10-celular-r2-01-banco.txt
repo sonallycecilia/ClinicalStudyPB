@@ -1,0 +1,33 @@
+# S4-PO-08 · Execução no celular Android (R2-01) · conferência no banco
+# SHA 4a00e13ae7512b6852a369ed923aad1d4f54d23c · 11/12/2026 · Estudo EST-004 · horários em America/Sao_Paulo
+
+## Visita Retorno de Ana (pedidos de confirmação e reagendamento)
+ visita  |  status  |    data_atual    |     tipo      |  pedido   | pedido_em |  sugerida  
+---------+----------+------------------+---------------+-----------+-----------+------------
+ Retorno | Agendada | 26/12/2026 09:00 | Confirmação   | Cancelada | 04:20     | 
+ Retorno | Agendada | 26/12/2026 09:00 | Reagendamento | Aceita    | 04:24     | 14/12/2026
+ Retorno | Agendada | 26/12/2026 09:00 | Reagendamento | Aceita    | 04:26     | 21/12/2026
+ Retorno | Agendada | 26/12/2026 09:00 | Reagendamento | Recusada  | 04:27     | 14/12/2026
+ Retorno | Agendada | 26/12/2026 09:00 | Reagendamento | Aceita    | 04:29     | 26/12/2026
+ Retorno | Agendada | 26/12/2026 09:00 | Confirmação   | Aceita    | 04:37     | 
+(6 rows)
+
+## Decisões e retirada (auditoria)
+         acao          |   hora   |                                                                               detalhes                                                                                
+-----------------------+----------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ DECIDIR_REAGENDAMENTO | 04:25:46 | {"data_nova": "2026-12-14", "estado_novo": "Aceita", "data_anterior": "2026-12-25", "estado_anterior": "Pendente"}
+ DECIDIR_REAGENDAMENTO | 04:26:59 | {"data_nova": "2026-12-21", "estado_novo": "Aceita", "data_anterior": "2026-12-14", "estado_anterior": "Pendente"}
+ DECIDIR_REAGENDAMENTO | 04:28:23 | {"data_nova": "2026-12-21", "estado_novo": "Recusada", "data_anterior": "2026-12-21", "estado_anterior": "Pendente"}
+ DECIDIR_REAGENDAMENTO | 04:30:00 | {"data_nova": "2026-12-26", "estado_novo": "Aceita", "data_anterior": "2026-12-21", "estado_anterior": "Pendente"}
+ ALTERAR_SITUACAO      | 04:41:11 | {"estado_novo": "Retirado", "estado_anterior": "Ativo"}
+ EFETIVAR_RETIRADA     | 04:41:11 | {"estado_novo": "Efetivada", "processada_em": "2026-12-11T07:41:11.401079+00:00", "solicitada_em": "2026-12-11T07:40:04.565652+00:00", "estado_anterior": "Pendente"}
+(6 rows)
+
+## Participações e pedidos de retirada
+  participante  | participacao | data_retirada |  pedido   | visitas_agendadas 
+----------------+--------------+---------------+-----------+-------------------
+ Ana Ribeiro    | Retirado     | 2026-12-11    | Efetivada |                 1
+ Bruno Teixeira | Ativo        |               |           |                 1
+ Carla Mendes   | Ativo        |               |           |                 0
+(3 rows)
+
